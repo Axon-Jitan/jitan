@@ -39,6 +39,37 @@ Future<Map<String, Object?>> _error(TestApp app, String body) async {
 }
 
 void main() {
+  test('unassigned creation saves without a membership, with global permission', () async {
+    final app = _app();
+    final response = await app.post('/employees', _body());
+    expect(response.statusCode, 201);
+    expect(app.employees.writes, ['insertUser SBW']);
+    expect(app.permissions.checked, [(9, Permission.createEmployee, null)]);
+    expect(app.audit.events.single.references, {EventLogReference.user: 100});
+  });
+
+  test('company permission alone cannot create or claim an unassigned employee', () async {
+    final app = _app();
+    app.permissions.denyGlobal = true;
+    expect((await app.post('/employees', _body())).statusCode, 403);
+    expect((await app.post('/companies/7/employees/100/link', '{}')).statusCode, 403);
+    expect(app.employees.writes, isEmpty);
+  });
+
+  test('linking requires permission in the destination company', () async {
+    final app = _app();
+    app.permissions.deniedCompanies = {7};
+    expect((await app.post('/companies/7/employees/100/link', '{}')).statusCode, 403);
+    expect(app.employees.writes, isEmpty);
+  });
+
+  test('unscoped creation cannot sneak in company assignments', () async {
+    final app = _app();
+    final body = jsonDecode(_body()) as Map<String, dynamic>;
+    body['companyIds'] = [7];
+    expect((await app.post('/employees', jsonEncode(body))).statusCode, 400);
+    expect(app.employees.writes, isEmpty);
+  });
   group('POST /companies/{id}/employees', () {
     test('201: creates the employee, company link, group link and audit entry in one transaction', () async {
       final app = _app();

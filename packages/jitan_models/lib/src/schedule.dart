@@ -61,7 +61,7 @@ class ScheduleRounding {
   factory ScheduleRounding.fromJson(Map<String, Object?> json) =>
       ScheduleRounding(intervalMinutes: json.readInt('intervalMinutes'), roundUp: json.readBool('roundUp'));
 
-  /// `roundingRuleValueInMin`: 5, 10, 15, 30 or 60.
+  /// `roundingRuleValueInMin`: a whole-minute interval allowed by schedule options.
   final int intervalMinutes;
 
   /// `roundingRuleRoundUp`: up to the next mark, or down to the previous one.

@@ -245,9 +245,47 @@ Still open:
 Status: `SETTLED BY DESIGN` (2026-10-08)
 
 The company HR/Admin is working in ("Current company" in Figma `207:292`) cannot be
-removed in its own context, and an employee is managed only through a company they belong
-to, so an employee always keeps at least one company. Removing someone from Jitan
+removed in its own context, so an assigned employee keeps at least one company.
+New employees may be saved before their first company is assigned (decision below).
+Removing someone from Jitan
 altogether is not part of assignment management (that would be disabling the employee).
+
+## PRODUCT-CLARIFY-EMPLOYEE-COMPANY-LATER: Save before assigning a company
+Status: `CONFIRMED` (product owner, 2026-11-27)
+
+HR may save an employee with no company and link one later. The employee form also
+offers "Create it here" without discarding the employee draft, then selects the newly
+created company. The warning "Choose at least one company" applies to the later link
+dialog; it does not block employee creation.
+
+An unassigned employee is a normal `tblUser` without an active `tblUserCompany` link;
+no schema change is needed. Such employees appear under All companies with global
+employee-view permission. Global employee-create permission is required to save them.
+Opening their row offers the first-company link, requiring global assignment permission
+and permission in the destination company. Creation and linking are audited transactions.
+Groups retain the existing schedule synchronization rules. Account setup becomes
+available after linking a company through the usual employee details flow.
+
+Deploy the updated API and HR web build together: the web uses `POST /employees` and
+`POST /companies/{companyId}/employees/{userId}/link` for this flow.
+
+## PRODUCT-CLARIFY-BROWSER-SETUP: Administration without mobile onboarding
+Status: `CONFIRMED` (product owner, 2026-11-27)
+
+External administrators need browser access without installing the employee app,
+scanning a QR, choosing a registration method, or recording time. Account activation
+and access assignment are separate. The existing temporary onboarding credential can
+be copied as a browser setup link; the person confirms their identity and chooses
+their own password. Recovery links use the existing separate recovery flow after HR
+resets access. Both retain the original expiry, replacement and single-use rules.
+
+The link stores its credential in the URL fragment, not the server request path/query.
+It is a credential to share directly with the intended person. Completion does not
+replace the HR user's browser session. The recipient signs in with code and password.
+HR still assigns an access group under Companies, groups and access / Access; setup
+never grants privileges, schedules, time-registration records or a mobile device.
+V1 access remains the existing module-based model (HR/Admin rights across companies).
+No new database tables, account-type flags or permission bypasses are introduced.
 
 ## PRODUCT-CLARIFY-VAN-TRIP: A van trip with several people counted once
 Status: `PARKED` (product owner, 2026-11-11): not in this version. IT: "we only need distance
@@ -265,3 +303,38 @@ Until this is decided, the project report counts every person's trip and its kil
 and its footer leaves the van sentence out. Question for the product owner: should a van
 trip count once, and how does Jitan know who was in the van (for example: only trips
 switched at the same vehicle terminal within a few minutes)?
+
+## PRODUCT-CLARIFY-CUSTOM-ROUNDING: Direction plus editable minutes
+Status: `CONFIRMED` (product owner, 2026-11-27)
+
+Replace the proposed rounding combinations with separate No rounding / Up / Down
+and minutes controls, independently for start and finish. Intervals longer than an
+hour are explicitly allowed. Implementation bounds: 1?1440 whole minutes (one day).
+Blank, zero and out-of-range intervals cannot advance or save. No rounding stores
+no rule. The existing midnight-based grid, actual-time preservation, schedule
+synchronization and audited transactions remain in effect. No schema change.
+The schedule-options endpoint now advertises all supported minute values; deploy
+the updated API with the HR web build so the form and calculation agree.
+
+
+### Create group always reaches review (2026-11-27)
+
+The Group step always continues to Hours, regardless of whether selected employees
+keep their existing hours. Entered hours continue to Rules and Review; the explicit
+Set hours later action goes to Review without hours. Creation happens only on
+Review. This supersedes the previous shortcut that created the group on step one.
+Existing employee schedule-source choices are preserved. GAP-15 still applies on
+the fixed production schema: storing new group hours needs an employee belonging
+to no other group; independent group schedule storage remains development-only.
+Employee picker ink is painted on its own clipped Material surface, and nested
+scroll views use independent scroll positions to avoid hover artifacts outside the list.
+
+
+### Typed time picker with suggestions (2026-11-27)
+
+Group and schedule hours accept compact time entry (830 becomes 08:30), with
+15-minute dropdown suggestions. Suggestions do not restrict manually entered
+minutes. Start/Finish labels remain visible, keyboard Enter commits the value,
+and Escape dismisses the menu. Invalid text is retained for correction. Valid
+same-day ranges show elapsed hours and minutes before breaks; existing backend
+validation, schedule assignment, rounding and break rules are unchanged.

@@ -100,11 +100,8 @@ class CreateGroupController extends ChangeNotifier {
   /// "{n} of {total} employees will work the … hours."
   int get willWorkCount => _selected.values.where(follows).length;
 
-  /// Every chosen employee keeps their own hours (product owner,
-  /// 2026-10-22): nobody would work this group's hours, so step 3 is not
-  /// asked and the first step creates the group. HR can set hours later on the
-  /// group page.
-  bool get skipsHours => _selected.isNotEmpty && willWorkCount == 0;
+  /// Membership choices do not skip the remaining wizard steps.
+  bool get everyoneKeepsHours => _selected.isNotEmpty && willWorkCount == 0;
 
   bool get canContinue => switch (_step) {
     CreateGroupStep.group => _name.trim().isNotEmpty,
@@ -113,13 +110,7 @@ class CreateGroupController extends ChangeNotifier {
     CreateGroupStep.review => false,
   };
 
-  bool get canSubmit =>
-      !_submitting &&
-      switch (_step) {
-        CreateGroupStep.group => skipsHours && _name.trim().isNotEmpty,
-        CreateGroupStep.review => true,
-        _ => false,
-      };
+  bool get canSubmit => !_submitting && _step == CreateGroupStep.review;
 
   /// Whether the group is saved with work hours.
   bool get withHours => !_hoursLater && !_hoursEmpty;
@@ -306,7 +297,11 @@ class CreateGroupController extends ChangeNotifier {
       final minutes = int.tryParse(text.trim());
       if (minutes == null || minutes < 0 || minutes > max) _toleranceErrors[field] = AdminTextKeys.scheduleErrorTolerance;
     }
-    return _toleranceErrors.isEmpty;
+    final intervals = switch (_options) {
+      ScheduleOptionsLoaded(:final options) => options.roundingIntervalMinutes,
+      _ => const <int>[],
+    };
+    return _toleranceErrors.isEmpty && [_startRounding, _finishRounding].every((r) => r == null || intervals.contains(r.intervalMinutes));
   }
 
   int get maxToleranceMinutes => switch (_options) {
@@ -319,8 +314,13 @@ class CreateGroupController extends ChangeNotifier {
   /// the step concerned).
   Future<GroupOverview?> submit() async {
     final loaded = _options;
-    final withoutHours = _step == CreateGroupStep.group || !withHours;
+    final withoutHours = !withHours;
     if (!canSubmit || (!withoutHours && loaded is! ScheduleOptionsLoaded)) return null;
+    if (!withoutHours && !_validTolerances()) {
+      _step = CreateGroupStep.attendance;
+      _notify();
+      return null;
+    }
     _submitting = true;
     _failure = null;
     _hoursFailureKey = null;

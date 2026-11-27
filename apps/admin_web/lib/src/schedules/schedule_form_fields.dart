@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-import 'schedule_summary_text.dart';
+import '../l10n/admin_text_keys.dart';
 
 /// The height of every step of the schedule and Create group wizards
 /// (product owner, 2026-11-11: the pop-ups must not jump between steps):
@@ -106,6 +106,7 @@ class _ScheduleTimeFieldState extends State<ScheduleTimeField> {
     super.initState();
     // Tidy the time when HR leaves the field: "730" → "07:30".
     _focus.addListener(() {
+      setState(() {});
       if (_focus.hasFocus) return;
       final tidy = tidyTime(_controller.text);
       if (tidy != null && tidy != _controller.text) {
@@ -129,61 +130,91 @@ class _ScheduleTimeFieldState extends State<ScheduleTimeField> {
     super.dispose();
   }
 
+  void _commit() {
+    final tidy = tidyTime(_controller.text);
+    if (tidy != null) _controller.text = tidy;
+    widget.onChanged?.call(tidy ?? _controller.text);
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onChanged != null;
-    if (widget.chip) return _chip(enabled);
-    final box = Container(
-      height: JitanDimensions.fieldHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: enabled ? JitanColors.surface : JitanColors.disabledFill,
-        borderRadius: BorderRadius.circular(JitanDimensions.inputRadius),
-        border: Border.all(color: JitanColors.inputBorder),
+    final current = tidyTime(_controller.text);
+    final invalid = !_focus.hasFocus && _controller.text.isNotEmpty && current == null;
+    final box = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Container(
+        width: widget.chip ? 98 : null,
+        height: widget.chip ? 40 : JitanDimensions.fieldHeight,
+        decoration: BoxDecoration(
+          color: enabled ? JitanColors.surface : JitanColors.disabledFill,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: invalid || widget.failed ? JitanColors.error : _focus.hasFocus ? JitanColors.ink : JitanColors.inputBorder),
+        ),
+        child: Row(children: [
+          Expanded(child: TextField(
+            controller: _controller, focusNode: _focus, enabled: enabled,
+            textAlign: TextAlign.center, keyboardType: TextInputType.datetime,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:.]')), LengthLimitingTextInputFormatter(5)],
+            style: JitanTextStyles.inputText.copyWith(fontSize: 14),
+            decoration: InputDecoration.collapsed(hintText: widget.hint ?? '--:--'),
+            onChanged: (text) { widget.onChanged?.call(tidyTime(text) ?? text); setState(() {}); },
+            onEditingComplete: () { _commit(); _focus.nextFocus(); },
+          )),
+          PopupMenuButton<String>(
+            enabled: enabled,
+            tooltip: widget.semanticLabel ?? widget.label ?? context.t(AdminTextKeys.scheduleTimeChoose),
+            initialValue: current ?? '08:00',
+            constraints: const BoxConstraints(minWidth: 140, maxWidth: 180, maxHeight: 280),
+            color: JitanColors.surface, surfaceTintColor: Colors.transparent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            padding: EdgeInsets.zero,
+            style: IconButton.styleFrom(minimumSize: const Size(28, 36), padding: EdgeInsets.zero),
+            icon: const Icon(Icons.keyboard_arrow_down, size: 18, color: JitanColors.inkMuted),
+            onSelected: (time) { _controller.text = time; widget.onChanged?.call(time); setState(() {}); },
+            itemBuilder: (_) => [for (var minutes = 0; minutes < 1440; minutes += 15)
+              PopupMenuItem(value: _timeLabel(minutes), height: 40,
+                child: Row(children: [Expanded(child: Text(_timeLabel(minutes))),
+                  if (_timeLabel(minutes) == current) const Icon(Icons.check, size: 16, color: JitanColors.vermilion),
+                ])),
+            ],
+          ),
+        ]),
       ),
-      child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        enabled: enabled,
-        keyboardType: TextInputType.datetime,
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:.]')), LengthLimitingTextInputFormatter(5)],
-        style: JitanTextStyles.inputText,
-        cursorColor: JitanColors.ink,
-        decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: JitanTextStyles.inputHint),
-        onChanged: (text) => widget.onChanged?.call(tidyTime(text) ?? text),
-      ),
-    );
-    final label = widget.label;
-    return label == null ? box : JitanFieldLabel(label: label, info: widget.info, child: box);
+      if (invalid) Padding(padding: const EdgeInsets.only(top: 4),
+        child: Text(context.t(AdminTextKeys.scheduleTimeInvalid), style: JitanTextStyles.fieldError.copyWith(fontSize: 11))),
+    ]);
+    final field = Semantics(label: widget.semanticLabel, child: box);
+    return widget.label == null ? field : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
+      children: [Text(widget.label!, style: JitanTextStyles.fieldLabel.copyWith(fontSize: 11)), const SizedBox(height: 4), field]);
   }
+}
 
-  Widget _chip(bool enabled) => Semantics(
-    label: widget.semanticLabel,
-    textField: true,
-    child: Container(
-      width: 66,
-      height: 32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: JitanColors.inputFill,
-        borderRadius: BorderRadius.circular(8),
-        border: widget.failed ? Border.all(color: JitanColors.error) : null,
-      ),
-      child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        enabled: enabled,
-        textAlign: TextAlign.center,
-        keyboardType: TextInputType.datetime,
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9:.]')), LengthLimitingTextInputFormatter(5)],
-        style: JitanTextStyles.tableCell.copyWith(color: JitanColors.ink, fontWeight: FontWeight.w500),
-        cursorColor: JitanColors.ink,
-        decoration: InputDecoration.collapsed(hintText: widget.hint, hintStyle: JitanTextStyles.inputHint),
-        onChanged: (text) => widget.onChanged?.call(tidyTime(text) ?? text),
-      ),
-    ),
-  );
+String _timeLabel(int minutes) => '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
+
+class ScheduleTimeRange extends StatelessWidget {
+  const ScheduleTimeRange({super.key, required this.start, required this.finish, required this.children});
+  final String? start, finish;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    int? minutes(String? value) {
+      final time = tidyTime(value ?? '');
+      if (time == null) return null;
+      final parts = time.split(':');
+      return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+    }
+    final from = minutes(start), to = minutes(finish);
+    final duration = from != null && to != null && to > from ? to - from : null;
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: children),
+      if (duration != null) Padding(padding: const EdgeInsets.only(top: 6),
+        child: Text(context.t(AdminTextKeys.scheduleTimeDuration, args: {'hours': duration ~/ 60, 'minutes': duration % 60}),
+          style: JitanTextStyles.stateMessage.copyWith(fontSize: 11))),
+    ]);
+  }
 }
 
 /// A round one-letter day button ("M"), dark when chosen (Figma `1551:2`,
@@ -305,9 +336,6 @@ String? tidyTime(String text) {
   return '${hours.toString().padLeft(2, '0')}:${minutes.toString().padLeft(2, '0')}';
 }
 
-/// The key of a rounding choice: "none", "up:15" or "down:15".
-String _roundingKey(ScheduleRounding? r) => r == null ? 'none' : '${r.roundUp ? 'up' : 'down'}:${r.intervalMinutes}';
-
 /// The soft note above the card (Figma `HR / Schedules V3`: blocked
 /// `1553:257`, already has one `1553:423`, employees differ `1553:588`).
 class ScheduleFormBanner extends StatelessWidget {
@@ -354,31 +382,64 @@ class ScheduleFormBanner extends StatelessWidget {
   );
 }
 
-/// No rounding, or up / down by one of the intervals, as plain text with a
-/// chevron for a settings row (Figma `1552:12`, "Up, every 15 min ⌄").
-class ScheduleRoundingSelect extends StatelessWidget {
+/// Direction and an editable interval, shared by group and schedule wizards.
+class ScheduleRoundingSelect extends StatefulWidget {
   const ScheduleRoundingSelect({super.key, required this.value, required this.intervals, required this.onChanged});
-
   final ScheduleRounding? value;
   final List<int> intervals;
   final ValueChanged<ScheduleRounding?>? onChanged;
+  @override
+  State<ScheduleRoundingSelect> createState() => _ScheduleRoundingSelectState();
+}
 
+class _ScheduleRoundingSelectState extends State<ScheduleRoundingSelect> {
+  late final _minutes = TextEditingController(text: widget.value == null || widget.value!.intervalMinutes == 0 ? '' : '${widget.value!.intervalMinutes}');
+  @override
+  void didUpdateWidget(covariant ScheduleRoundingSelect oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final value = widget.value;
+    if (value != null && value.intervalMinutes != (int.tryParse(_minutes.text) ?? 0)) {
+      _minutes.text = value.intervalMinutes == 0 ? '' : '${value.intervalMinutes}';
+    }
+  }
+  @override
+  void dispose() { _minutes.dispose(); super.dispose(); }
+  void _direction(String? direction) {
+    if (direction == null) return;
+    widget.onChanged?.call(direction == 'none' ? null : ScheduleRounding(intervalMinutes: int.tryParse(_minutes.text) ?? 0, roundUp: direction == 'up'));
+  }
   @override
   Widget build(BuildContext context) {
-    final t = TranslationScope.of(context);
-    final choices = <String, ScheduleRounding?>{
-      'none': null,
-      for (final minutes in intervals) ...{
-        'up:$minutes': ScheduleRounding(intervalMinutes: minutes, roundUp: true),
-        'down:$minutes': ScheduleRounding(intervalMinutes: minutes, roundUp: false),
-      },
-    };
-    return JitanInlineSelect<String>(
-      value: _roundingKey(value),
-      options: [
-        for (final MapEntry(:key, :value) in choices.entries) JitanSelectOption(value: key, label: roundingText(t, value)),
-      ],
-      onChanged: onChanged == null ? null : (key) => onChanged!(choices[key]),
-    );
+    final value = widget.value;
+    final invalid = value != null && !widget.intervals.contains(value.intervalMinutes);
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+        JitanInlineSelect<String>(
+          value: value == null ? 'none' : value.roundUp ? 'up' : 'down',
+          options: [
+            JitanSelectOption(value: 'none', label: context.t(AdminTextKeys.scheduleRoundingNone)),
+            JitanSelectOption(value: 'up', label: context.t(AdminTextKeys.scheduleRoundingDirectionUp)),
+            JitanSelectOption(value: 'down', label: context.t(AdminTextKeys.scheduleRoundingDirectionDown)),
+          ],
+          onChanged: widget.onChanged == null ? null : _direction,
+        ),
+        if (value != null) SizedBox(width: 84, child: TextField(
+          controller: _minutes,
+          enabled: widget.onChanged != null,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+          textAlign: TextAlign.center,
+          style: JitanTextStyles.tableCell,
+          decoration: InputDecoration(isDense: true, hintText: context.t(AdminTextKeys.scheduleFormMinutesUnit),
+            suffixText: context.t(AdminTextKeys.scheduleFormMinutesUnit),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8)),
+          onChanged: (text) => widget.onChanged?.call(ScheduleRounding(intervalMinutes: int.tryParse(text) ?? 0, roundUp: value.roundUp)),
+        )),
+      ]),
+      if (invalid) Padding(padding: const EdgeInsets.only(top: 4), child: Text(
+        context.t(AdminTextKeys.scheduleRoundingCustomError, args: {'max': widget.intervals.isEmpty ? 0 : widget.intervals.reduce((a,b) => a > b ? a : b)}),
+        style: const TextStyle(color: JitanColors.error, fontSize: 12),
+      )),
+    ]);
   }
 }

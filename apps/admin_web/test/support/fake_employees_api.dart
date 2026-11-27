@@ -55,11 +55,16 @@ class FakeEmployeesApi implements EmployeesApi {
   void fail(ApiClientException failure, {int? index}) => _pending[index ?? _pending.length - 1].completeError(failure);
 
   /// (companyId, request) of every create.
-  final creates = <(int, CreateEmployeeRequest)>[];
+  final creates = <(int?, CreateEmployeeRequest)>[];
   final _pendingCreates = <Completer<EmployeeSummary>>[];
 
+  final firstCompanyLinks = <(int, int)>[];
+
   @override
-  Future<EmployeeSummary> create(int companyId, CreateEmployeeRequest request) {
+  Future<void> linkFirstCompany(int companyId, int userId) async => firstCompanyLinks.add((companyId, userId));
+
+  @override
+  Future<EmployeeSummary> create(int? companyId, CreateEmployeeRequest request) {
     creates.add((companyId, request));
     final completer = Completer<EmployeeSummary>();
     _pendingCreates.add(completer);

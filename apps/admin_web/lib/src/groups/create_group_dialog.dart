@@ -103,6 +103,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             SizedBox(
               height: wizardStepHeight(MediaQuery.sizeOf(context)),
               child: SingleChildScrollView(
+                primary: false,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -134,7 +135,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
           ),
         ],
         actions: [
-          if (c.step == CreateGroupStep.review || (c.step == CreateGroupStep.group && c.skipsHours))
+          if (c.step == CreateGroupStep.review)
             JitanPrimaryButton(
               label: context.t(AdminTextKeys.groupsCreateSubmit),
               busy: busy,
@@ -215,7 +216,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                 onChanged: c.submitting ? null : (follows) => c.setFollows(employee.id, follows),
               ),
       ),
-      if (c.skipsHours) ...[
+      if (c.everyoneKeepsHours) ...[
         const SizedBox(height: 12),
         Text(
           context.t(AdminTextKeys.groupsEmployeesAllKeep, args: {'group': name}),
@@ -243,13 +244,13 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     Widget range(String day, ({String? start, String? finish}) hours, ValueChanged<String?> onFrom, ValueChanged<String?> onTo) {
       final from = _minutesOf(hours.start), to = _minutesOf(hours.finish);
       final bad = hoursError != null && from != null && to != null && to <= from;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
+      return ScheduleTimeRange(
+        start: hours.start,
+        finish: hours.finish,
         children: [
-          ScheduleTimeField(chip: true, hint: hint, value: hours.start, onChanged: busy ? null : onFrom, semanticLabel: '$day $start'),
+          ScheduleTimeField(chip: true, label: start, hint: hint, value: hours.start, onChanged: busy ? null : onFrom, semanticLabel: '$day $start'),
           Text('–', style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
-          ScheduleTimeField(chip: true, hint: hint, value: hours.finish, onChanged: busy ? null : onTo, semanticLabel: '$day $finish', failed: bad),
+          ScheduleTimeField(chip: true, label: finish, hint: hint, value: hours.finish, onChanged: busy ? null : onTo, semanticLabel: '$day $finish', failed: bad),
         ],
       );
     }

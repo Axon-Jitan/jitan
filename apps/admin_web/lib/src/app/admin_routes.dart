@@ -2,6 +2,7 @@
 /// listed (ENGINEERING_RULES §31: no dead navigation).
 abstract final class AdminRoutes {
   static const checking = '/checking';
+  static const accountSetup = '/account-setup';
   static const signIn = '/sign-in';
   static const noAccess = '/no-access';
   static const dashboard = '/dashboard';

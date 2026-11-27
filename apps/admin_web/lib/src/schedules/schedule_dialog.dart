@@ -235,13 +235,13 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
       final (fromMinutes, toMinutes) = (_minutesOf(from), _minutesOf(to));
       final badFrom = hoursRefused && fromMinutes == null;
       final badTo = hoursRefused && (toMinutes == null || (fromMinutes != null && toMinutes <= fromMinutes));
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
+      return ScheduleTimeRange(
+        start: from,
+        finish: to,
         children: [
-          ScheduleTimeField(chip: true, hint: hint, value: from, onChanged: busy ? null : onFrom, semanticLabel: '$day $start', failed: badFrom),
+          ScheduleTimeField(chip: true, label: start, hint: hint, value: from, onChanged: busy ? null : onFrom, semanticLabel: '$day $start', failed: badFrom),
           Text('–', style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
-          ScheduleTimeField(chip: true, hint: hint, value: to, onChanged: busy ? null : onTo, semanticLabel: '$day $finish', failed: badTo),
+          ScheduleTimeField(chip: true, label: finish, hint: hint, value: to, onChanged: busy ? null : onTo, semanticLabel: '$day $finish', failed: badTo),
         ],
       );
     }

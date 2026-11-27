@@ -81,12 +81,25 @@ void main() {
       expect((registered.hour, registered.minute), (16, 30));
     });
 
-    test('only 5, 10, 15, 30 and 60 minutes are intervals', () {
+    test('custom whole-minute intervals up to one day are supported', () {
+      for (final minutes in [1, 7, 12, 90, 120, 1440]) { expect(RoundingInterval.fromMinutes(minutes)?.minutes, minutes); }
       expect([5, 10, 15, 30, 60].map(RoundingInterval.fromMinutes), RoundingInterval.values);
-      for (final other in [0, 1, 7, 20, 45, 90]) {
+      for (final other in [-1, 0, 1441]) {
         expect(RoundingInterval.fromMinutes(other), isNull, reason: '$other');
       }
     });
+  });
+
+  test('custom intervals use the midnight grid and preserve the actual instant', () {
+    final seven = RoundingInterval.fromMinutes(7)!;
+    expect(_registered(_t(8, 4), RoundingPolicy(start: _up(seven))), _t(8, 10));
+    expect(_registered(_t(8, 4), RoundingPolicy(start: _down(seven))), _t(8, 3));
+    expect(_registered(_t(8, 4), RoundingPolicy(start: _up(RoundingInterval.fromMinutes(90)!))), _t(9, 0));
+    expect(_registered(_t(8, 4), RoundingPolicy(start: _down(RoundingInterval.fromMinutes(120)!))), _t(8, 0));
+    expect(_registered(_t(23, 59), RoundingPolicy(start: _up(seven))), _t(0, 2, 0, 9));
+    final actual = _t(8, 4, 29);
+    final result = RoundingCalculator.round(actual: actual, boundary: _start, policy: RoundingPolicy(start: _up(seven)));
+    expect(result.actual, actual);
   });
 
   group('generated properties (20 000 random times per interval and direction)', () {

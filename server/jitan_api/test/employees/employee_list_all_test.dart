@@ -40,6 +40,15 @@ TestApp _app({bool allow = true}) {
 /// `GET /employees`: the Employees list when no "Current company" is
 /// chosen (the switcher is only a filter, product owner 2026-10-21).
 void main() {
+  test('unassigned employees require global view permission', () async {
+    final app = _app();
+    app.employees.unassigned = [_kdv];
+    app.employees.byCompany = {};
+    app.permissions.denyGlobal = true;
+    expect(EmployeeListResponse.fromJson(await jsonBody(await app.get('/employees'))).employees, isEmpty);
+    app.permissions.denyGlobal = false;
+    expect(EmployeeListResponse.fromJson(await jsonBody(await app.get('/employees'))).employees.single.id, 2);
+  });
   test('lists the employees of every company, each once, with their companies', () async {
     final app = _app();
 
@@ -66,6 +75,7 @@ void main() {
       [7, 9],
     ]);
     expect(app.permissions.checked.map((c) => (c.$2, c.$3)), [
+      (Permission.viewEmployees, null),
       (Permission.viewEmployees, 7),
       (Permission.viewEmployees, 8),
       (Permission.viewEmployees, 9),

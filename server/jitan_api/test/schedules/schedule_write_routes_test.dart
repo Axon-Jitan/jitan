@@ -53,8 +53,8 @@ void main() {
       ('finish not after start', _workHours(days: const [{'dayId': 1, 'start': '16:30', 'finish': '16:30'}]), 'days'),
       ('a negative arrival tolerance', _workHours(arrivalTolerance: -1), 'arrivalToleranceMinutes'),
       ('a leaving tolerance over 60', _workHours(leavingTolerance: 61), 'leavingToleranceMinutes'),
-      ('a start interval not in the list', _workHours(startRounding: {'intervalMinutes': 7, 'roundUp': true}), 'startRounding'),
-      ('a finish interval not in the list', _workHours(finishRounding: {'intervalMinutes': 45, 'roundUp': false}), 'finishRounding'),
+      ('a start interval not in the list', _workHours(startRounding: {'intervalMinutes': 0, 'roundUp': true}), 'startRounding'),
+      ('a finish interval not in the list', _workHours(finishRounding: {'intervalMinutes': 1441, 'roundUp': false}), 'finishRounding'),
     ]) {
       test('$name → 400 naming "$field"', () async {
         final error = await _error(_app(), '$_path/work-hours', body);

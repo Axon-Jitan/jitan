@@ -47,6 +47,8 @@ class EmployeeRoutes {
     ..get(_path, _list)
     ..get('/employees', _listAll)
     ..post(_path, _create)
+    ..post('/employees', _createUnassigned)
+    ..post('$_employeePath/link', _linkFirstCompany)
     ..post('$_path/import/check', _checkImport)
     ..post('$_path/import', _runImport)
     ..get(_employeePath, _details)
@@ -111,6 +113,7 @@ class EmployeeRoutes {
     final employees = await _employees.listForAllCompanies(
       search: request.url.queryParameters['search'],
       mayView: (companyId) => _authorizer.may(request, Permission.viewEmployees, companyId: companyId),
+      includeUnassigned: await _authorizer.may(request, Permission.viewEmployees),
     );
     return jsonResponse(EmployeeListResponse(companyId: null, employees: employees).toJson());
   }
@@ -126,10 +129,34 @@ class EmployeeRoutes {
     }
     // Adding the employee to other companies needs the right there too.
     for (final other in body.companyIds) {
-      if (other != id) await _authorizer.require(request, Permission.createEmployee, companyId: other);
+      if (other != id) {
+        await _authorizer.require(request, Permission.createEmployee, companyId: other);
+      }
     }
     final created = await _employees.create(identity.userId, id, body);
     return jsonResponse(created.toJson(), statusCode: 201);
+  }
+
+  Future<Response> _createUnassigned(Request request) async {
+    final identity = await _authorizer.require(request, Permission.createEmployee);
+    final CreateEmployeeRequest body;
+    try {
+      body = CreateEmployeeRequest.fromJson(await readJsonObject(request));
+    } on FormatException catch (e) {
+      throw ApiException.badRequest(e.message);
+    }
+    if (body.companyIds.isNotEmpty) {
+      throw const ApiException.validation(CreateEmployeeRequest.fieldCompanyIds, 'Use a company-scoped request when selecting companies.');
+    }
+    return jsonResponse((await _employees.create(identity.userId, null, body)).toJson(), statusCode: 201);
+  }
+
+  Future<Response> _linkFirstCompany(Request request, String companyId, String userId) async {
+    final id = _companyId(companyId);
+    final identity = await _authorizer.require(request, Permission.manageEmployeeAssignments);
+    await _authorizer.require(request, Permission.manageEmployeeAssignments, companyId: id);
+    await _employees.linkFirstCompany(identity.userId, _id(userId), id);
+    return Response(204);
   }
 
   Future<Response> _checkImport(Request request, String companyId) async {

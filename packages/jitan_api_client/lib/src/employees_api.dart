@@ -73,8 +73,11 @@ class EmployeesApi {
   Future<void> reactivate(int companyId, int userId) =>
       _transport.postNoContent('companies/$companyId/employees/$userId/reactivate');
 
-  Future<EmployeeSummary> create(int companyId, CreateEmployeeRequest request) async {
-    final json = await _transport.postJson('companies/$companyId/employees', request.toJson());
+  Future<void> linkFirstCompany(int companyId, int userId) =>
+      _transport.postNoContent('companies/$companyId/employees/$userId/link');
+
+  Future<EmployeeSummary> create(int? companyId, CreateEmployeeRequest request) async {
+    final json = await _transport.postJson(companyId == null ? 'employees' : 'companies/$companyId/employees', request.toJson());
     try {
       return EmployeeSummary.fromJson(json);
     } on FormatException catch (e) {

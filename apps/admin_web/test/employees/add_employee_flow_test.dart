@@ -12,8 +12,18 @@ import '../support/fake_companies_api.dart';
 import '../support/fake_employees_api.dart';
 import '../support/fake_schedules_api.dart';
 
-final _white = groupSchedule(3, 'White collar', work: workDays([1, 2, 3, 4, 5], '08:00', '16:30'), breakDays: breaks([1, 2, 3, 4, 5], '12:00', 30));
-final _drivers = groupSchedule(4, 'Drivers', work: workDays([1, 2, 3, 4, 5], '06:00', '14:30'), breakDays: breaks([1, 2, 3, 4, 5], '10:00', 30));
+final _white = groupSchedule(
+  3,
+  'White collar',
+  work: workDays([1, 2, 3, 4, 5], '08:00', '16:30'),
+  breakDays: breaks([1, 2, 3, 4, 5], '12:00', 30),
+);
+final _drivers = groupSchedule(
+  4,
+  'Drivers',
+  work: workDays([1, 2, 3, 4, 5], '06:00', '14:30'),
+  breakDays: breaks([1, 2, 3, 4, 5], '10:00', 30),
+);
 
 /// Add employee from the Employees page (Figma `1536:2` → `1536:389` →
 /// `1536:569`): details → companies, groups and the hours → the onboarding
@@ -89,7 +99,9 @@ void main() {
   Future<void> choose(WidgetTester tester, String fieldLabel, List<String> options) async {
     // Picking closes the list, so it is opened again for each option.
     for (final option in options) {
-      await tester.tap(find.descendant(of: find.widgetWithText(JitanMultiSelectField<int>, fieldLabel), matching: find.byType(InkWell)).first);
+      await tester.tap(
+        find.descendant(of: find.widgetWithText(JitanMultiSelectField<int>, fieldLabel), matching: find.byType(InkWell)).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(MenuItemButton, option));
       await tester.pumpAndSettle();
@@ -98,6 +110,46 @@ void main() {
   }
 
   Finder inModal(String text) => find.descendant(of: find.byType(JitanModal), matching: find.text(text));
+
+  testWidgets('save with no companies, then finish without losing employee details', (tester) async {
+    await pumpPage(tester);
+    await fillStep1(tester);
+    await continueToStep2(tester, all: []);
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
+    await tester.pump();
+    final (scope, request) = employees.creates.single;
+    expect(scope, isNull);
+    expect(request.companyIds, isEmpty);
+    expect(request.firstName, 'Kevin');
+    employees.createSucceeds(employee(2, 'Kevin', 'De Vos', 'KDV'));
+    await tester.pump();
+    expect(find.textContaining('Employee saved.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Done'));
+    await tester.pump();
+    employees.succeed([employee(2, 'Kevin', 'De Vos', 'KDV')]);
+    await tester.pumpAndSettle();
+    expect(find.byType(JitanModal), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('create a company inside the form and retain the employee draft', (tester) async {
+    await pumpPage(tester);
+    await fillStep1(tester);
+    await continueToStep2(tester, all: []);
+    await tester.tap(find.text('Create it here'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Proceq');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add company'));
+    await tester.pumpAndSettle();
+    expect(companies.writes, ['create Proceq']);
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
+    await tester.pump();
+    final (scope, request) = employees.creates.single;
+    expect(scope, 9);
+    expect(request.companyIds, [9]);
+    expect((request.firstName, request.lastName, request.code), ('Kevin', 'De Vos', 'KDV'));
+  });
 
   testWidgets('step 1 (1536:2): a slim progress, optional marks; a missing field says which, and clears as HR types', (tester) async {
     await pumpPage(tester);
@@ -145,7 +197,9 @@ void main() {
     expect(inModal('Step 2 of 3 · Work'), findsOneWidget);
     expect(find.text('Select companies'), findsOneWidget, reason: 'the Employees filter never chooses');
     expect(inModal('Hours'), findsNothing, reason: 'nothing before a group is chosen');
-    await tester.tap(find.descendant(of: find.widgetWithText(JitanMultiSelectField<int>, 'Companies'), matching: find.byType(InkWell)).first);
+    await tester.tap(
+      find.descendant(of: find.widgetWithText(JitanMultiSelectField<int>, 'Companies'), matching: find.byType(InkWell)).first,
+    );
     await tester.pumpAndSettle();
     expect(find.widgetWithText(MenuItemButton, 'Proceq'), findsNothing, reason: 'an inactive company can’t be chosen');
     await tester.tapAt(Offset.zero);
@@ -172,7 +226,7 @@ void main() {
     expect(request.groupIds, [3, 4]);
     expect(request.scheduleGroupId, 4);
 
-    employees.createSucceeds(employee(2, 'Kevin', 'De Vos', 'KDV', groups: ['White collar', 'Drivers']));
+    employees.createSucceeds(employee(2, 'Kevin', 'De Vos', 'KDV', groups: ['White collar', 'Drivers'], companyIds: [7, 8]));
     await tester.pump();
     await tester.pump();
     expect(inModal('Kevin De Vos is added'), findsOneWidget, reason: '1536:569');
@@ -203,7 +257,7 @@ void main() {
     await choose(tester, 'Companies', ['Almeco']);
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
     await tester.pump();
-    employees.createSucceeds(employee(2, 'Kevin', 'De Vos', 'KDV'));
+    employees.createSucceeds(employee(2, 'Kevin', 'De Vos', 'KDV', companyIds: [7]));
     await tester.pump();
     await tester.pump();
     employees.qrSucceeds('qr', expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)));

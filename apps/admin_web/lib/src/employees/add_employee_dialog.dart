@@ -5,6 +5,7 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../common/api_failure_text.dart';
+import '../companies/add_company_dialog.dart';
 import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
 import '../schedules/schedule_summary_text.dart';
@@ -31,12 +32,8 @@ Future<AddedEmployee?> showAddEmployeeDialog(
   context,
   // A click beside the dialog must not throw away what HR entered.
   barrierDismissible: false,
-  builder: (_) => AddEmployeeDialog(
-    employeesApi: employeesApi,
-    groupsApi: groupsApi,
-    companiesApi: companiesApi,
-    schedulesApi: schedulesApi,
-  ),
+  builder: (_) =>
+      AddEmployeeDialog(employeesApi: employeesApi, groupsApi: groupsApi, companiesApi: companiesApi, schedulesApi: schedulesApi),
 );
 
 /// Figma Add employee: Details (`1536:2`, a missing field `1536:195`), Work
@@ -109,13 +106,8 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     super.dispose();
   }
 
-  void _continue() => _controller.next((
-    firstName: _firstName.text,
-    lastName: _lastName.text,
-    code: _code.text,
-    phone: _phone.text,
-    email: _email.text,
-  ));
+  void _continue() =>
+      _controller.next((firstName: _firstName.text, lastName: _lastName.text, code: _code.text, phone: _phone.text, email: _email.text));
 
   TemporaryQrController _qrFor(EmployeeSummary created) => _qr ??= TemporaryQrController(
     api: widget.employeesApi,
@@ -179,10 +171,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
           TextButton(
             onPressed: c.submitting ? null : (details ? () => Navigator.of(context).pop() : c.back),
             style: TextButton.styleFrom(foregroundColor: JitanColors.ink, padding: const EdgeInsets.symmetric(horizontal: 4)),
-            child: Text(
-              context.t(details ? CommonTextKeys.cancel : CommonTextKeys.back),
-              style: JitanTextStyles.tableCellStrong,
-            ),
+            child: Text(context.t(details ? CommonTextKeys.cancel : CommonTextKeys.back), style: JitanTextStyles.tableCellStrong),
           ),
         ],
         actions: [
@@ -201,6 +190,14 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
 
   /// Step 3 (`1536:569`): added; the onboarding QR, as in the QR pop-up.
   Widget _setUp(BuildContext context, EmployeeSummary created) {
+    if (_controller.createdIn == null) {
+      return JitanModal(
+        width: 560,
+        title: context.t(AdminTextKeys.employeeAddTitle),
+        body: Text(context.t(AdminTextKeys.employeeAddCompanyLater)),
+        actions: [JitanPrimaryButton(label: context.t(AdminTextKeys.temporaryQrDone), onPressed: _done)],
+      );
+    }
     final qr = _qrFor(created);
     final fullName = [created.firstName, created.lastName].whereType<String>().join(' ');
     return ListenableBuilder(
@@ -240,7 +237,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldFirstName) => AdminTextKeys.employeeFieldMissingFirstName,
       (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldLastName) => AdminTextKeys.employeeFieldMissingLastName,
       (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldCode) => AdminTextKeys.employeeFieldMissingCode,
-      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldCompanyIds) => AdminTextKeys.employeeFieldMissingCompany,
+      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldCompanyIds) => AdminTextKeys.employeeAddMissingCompany,
       _ => key,
     });
   }
@@ -284,13 +281,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       onSubmitted: (_) => _continue(),
       errorText: _error(CreateEmployeeRequest.fieldEmail),
     );
-    return [
-      _pair(firstName, lastName),
-      const SizedBox(height: 16),
-      _pair(code, null),
-      const SizedBox(height: 16),
-      _pair(phone, email),
-    ];
+    return [_pair(firstName, lastName), const SizedBox(height: 16), _pair(code, null), const SizedBox(height: 16), _pair(phone, email)];
   }
 
   /// Two fields side by side (Figma `1536:2`); stacked on a phone. [b]
@@ -303,7 +294,10 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 16,
-        children: [Expanded(child: a), Expanded(child: b ?? const SizedBox.shrink())],
+        children: [
+          Expanded(child: a),
+          Expanded(child: b ?? const SizedBox.shrink()),
+        ],
       );
     },
   );
@@ -312,6 +306,12 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   static const _pairMinWidth = 420.0;
 
   /// Step 2 (`1536:389`): companies and groups; the hours follow the groups.
+  Future<void> _createCompany(List<CompanySummary> companies) async {
+    final company = await showAddCompanyDialog(context, api: widget.companiesApi, companies: companies);
+    if (!mounted || company == null) return;
+    _controller.selectCreatedCompany(company);
+  }
+
   List<Widget> _work(BuildContext context) {
     final c = _controller;
     return switch (c.options) {
@@ -325,6 +325,13 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
           values: c.companyIds,
           errorText: _error(CreateEmployeeRequest.fieldCompanyIds),
           onChanged: c.submitting ? null : c.setCompanies,
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: c.submitting ? null : () => _createCompany(companies),
+            child: Text(context.t(AdminTextKeys.employeeAddCreateCompany)),
+          ),
         ),
         const SizedBox(height: 16),
         JitanMultiSelectField<int>(

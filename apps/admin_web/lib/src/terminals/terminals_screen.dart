@@ -81,8 +81,8 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
     await _controller.load();
   }
 
-  bool get _isEmpty => switch (_controller.state) {
-    TerminalsLoaded(terminals: []) => true,
+  bool get _hasRecords => switch (_controller.state) {
+    TerminalsLoaded(:final terminals) => terminals.isNotEmpty,
     _ => false,
   };
 
@@ -100,7 +100,7 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
                 context.tPlural(AdminTextKeys.terminalCount, terminals.length),
               _ => context.t(AdminTextKeys.terminalsSubtitle),
             },
-            action: _isEmpty
+            action: !_hasRecords
                 ? null
                 : JitanPrimaryButton(
                     label: context.t(AdminTextKeys.terminalAdd),
@@ -110,7 +110,7 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
                   ),
           ),
           const SizedBox(height: JitanDimensions.headerToToolbar),
-          if (!_isEmpty) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+          if (_hasRecords) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
         ],
       ),
     ),

@@ -88,7 +88,9 @@ class _EmployeePickerState extends State<EmployeePicker> {
 
   void _toggle(GroupMember employee) {
     final next = {...widget.selected};
-    next.containsKey(employee.id) ? next.remove(employee.id) : next[employee.id] = employee;
+    next.containsKey(employee.id)
+        ? next.remove(employee.id)
+        : next[employee.id] = employee;
     widget.onChanged(next);
   }
 
@@ -110,14 +112,25 @@ class _EmployeePickerState extends State<EmployeePicker> {
   Widget _list(BuildContext context) {
     final employees = _employees;
     final Widget? state = _failure != null
-        ? GroupStateText(context.t(AdminTextKeys.groupsPickerLoadFailed), onRetry: _load)
+        ? GroupStateText(
+            context.t(AdminTextKeys.groupsPickerLoadFailed),
+            onRetry: _load,
+          )
         : employees == null
         ? GroupStateText(context.t(AdminTextKeys.groupsPickerLoading))
         : employees.isEmpty
         ? GroupStateText(context.t(AdminTextKeys.groupsPickerEmptyMessage))
         : null;
     // One height whether loading, empty or full, so the pop-up never jumps.
-    if (state != null) return SizedBox(height: _maxListHeight, child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: state));
+    if (state != null) {
+      return SizedBox(
+        height: _maxListHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: state,
+        ),
+      );
+    }
     return Container(
       height: _maxListHeight,
       decoration: BoxDecoration(
@@ -126,11 +139,20 @@ class _EmployeePickerState extends State<EmployeePicker> {
         border: Border.all(color: JitanColors.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,
-      child: ListView.separated(
-        shrinkWrap: true,
-        itemCount: employees!.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, thickness: 1, color: JitanColors.cardBorder),
-        itemBuilder: (context, index) => _row(context, employees[index]),
+      // Paint row hover/splash on a local, clipped surface, not the dialog.
+      child: Material(
+        color: JitanColors.surface,
+        child: ListView.separated(
+          primary: false,
+          shrinkWrap: true,
+          itemCount: employees!.length,
+          separatorBuilder: (_, _) => const Divider(
+            height: 1,
+            thickness: 1,
+            color: JitanColors.cardBorder,
+          ),
+          itemBuilder: (context, index) => _row(context, employees[index]),
+        ),
       ),
     );
   }
@@ -151,14 +173,28 @@ class _EmployeePickerState extends State<EmployeePicker> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    context.t(AdminTextKeys.groupsPickerName, args: {'name': employee.displayName, 'code': employee.code}),
-                    style: JitanTextStyles.tableCell.copyWith(color: JitanColors.ink, fontWeight: FontWeight.w500),
+                    context.t(
+                      AdminTextKeys.groupsPickerName,
+                      args: {
+                        'name': employee.displayName,
+                        'code': employee.code,
+                      },
+                    ),
+                    style: JitanTextStyles.tableCell.copyWith(
+                      color: JitanColors.ink,
+                      fontWeight: FontWeight.w500,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (employee.groups.isNotEmpty)
                     Text(
-                      context.t(AdminTextKeys.groupsPickerAlsoIn, args: {'groups': employee.groups.join(', ')}),
-                      style: JitanTextStyles.stateMessage.copyWith(fontSize: 12),
+                      context.t(
+                        AdminTextKeys.groupsPickerAlsoIn,
+                        args: {'groups': employee.groups.join(', ')},
+                      ),
+                      style: JitanTextStyles.stateMessage.copyWith(
+                        fontSize: 12,
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
                 ],
@@ -189,9 +225,17 @@ class _Check extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected ? JitanColors.ink : JitanColors.surface,
         borderRadius: BorderRadius.circular(5),
-        border: selected ? null : Border.all(color: JitanColors.inputBorder, width: 1.5),
+        border: selected
+            ? null
+            : Border.all(color: JitanColors.inputBorder, width: 1.5),
       ),
-      child: selected ? const Icon(Icons.check_rounded, size: 13, color: JitanColors.surface) : null,
+      child: selected
+          ? const Icon(
+              Icons.check_rounded,
+              size: 13,
+              color: JitanColors.surface,
+            )
+          : null,
     ),
   );
 }

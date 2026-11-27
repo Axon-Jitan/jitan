@@ -45,12 +45,7 @@ class AssignmentOptionsFailed extends AssignmentOptions {
 /// and is the authority (ENGINEERING_RULES §19). Server errors land on the
 /// field, and the step, they concern.
 class AddEmployeeController extends ChangeNotifier {
-  AddEmployeeController({
-    required this._employeesApi,
-    required this._groupsApi,
-    required this._companiesApi,
-    required this._schedulesApi,
-  });
+  AddEmployeeController({required this._employeesApi, required this._groupsApi, required this._companiesApi, required this._schedulesApi});
 
   final EmployeesApi _employeesApi;
   final GroupsApi _groupsApi;
@@ -152,7 +147,10 @@ class AddEmployeeController extends ChangeNotifier {
       final schedules = await _schedulesApi.groupSchedules();
       _options = AssignmentOptionsLoaded(
         // Only active companies can be chosen (a pick-list shows active rows).
-        companies: [for (final company in companies) if (company.isActive) company],
+        companies: [
+          for (final company in companies)
+            if (company.isActive) company,
+        ],
         groups: groups,
         schedules: {
           for (final s in schedules)
@@ -167,6 +165,24 @@ class AddEmployeeController extends ChangeNotifier {
 
   void setCompanies(List<int> ids) => _change(() => _companyIds = List.unmodifiable(ids));
 
+  /// Keep the employee draft and other choices when a company is created
+  /// inside the wizard. Select the server-confirmed company immediately.
+  void selectCreatedCompany(CompanySummary company) {
+    final options = _options;
+    if (_disposed || _submitting || options is! AssignmentOptionsLoaded || !company.isActive) return;
+    _options = AssignmentOptionsLoaded(
+      companies: [
+        for (final existing in options.companies)
+          if (existing.id != company.id) existing,
+        company,
+      ],
+      groups: options.groups,
+      schedules: options.schedules,
+    );
+    setCompanies({..._companyIds, company.id}.toList());
+    clearError(CreateEmployeeRequest.fieldCompanyIds);
+  }
+
   void setGroups(List<int> ids) => _change(() => _groupIds = List.unmodifiable(ids));
 
   void setScheduleGroup(int? groupId) => _change(() => _scheduleGroupId = groupId);
@@ -175,12 +191,7 @@ class AddEmployeeController extends ChangeNotifier {
   Future<void> create() async {
     final input = _input;
     if (input == null || _submitting || _step != AddEmployeeStep.assignments) return;
-    if (_companyIds.isEmpty) {
-      _fieldErrors = {CreateEmployeeRequest.fieldCompanyIds: AdminTextKeys.employeeFieldErrorRequired};
-      _notify();
-      return;
-    }
-    final [through, ...] = _companyIds;
+    final through = _companyIds.firstOrNull;
     _submitting = true;
     _fieldErrors = const {};
     _formFailure = null;

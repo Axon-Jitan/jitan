@@ -14,8 +14,18 @@ NewEmployeeInput _input({String first = 'Disan', String code = 'SBW', String ema
 ApiClientException _server(int status, String code, {String? field}) =>
     ApiClientException.server(status, ApiError(code: code, message: 'x', field: field));
 
-final _white = groupSchedule(3, 'White collar', work: workDays([1, 2, 3, 4, 5], '08:00', '16:30'), breakDays: breaks([1, 2, 3, 4, 5], '12:00', 30));
-final _drivers = groupSchedule(4, 'Drivers', work: workDays([1, 2, 3, 4, 5], '06:00', '14:30'), breakDays: breaks([1, 2, 3, 4, 5], '10:00', 30));
+final _white = groupSchedule(
+  3,
+  'White collar',
+  work: workDays([1, 2, 3, 4, 5], '08:00', '16:30'),
+  breakDays: breaks([1, 2, 3, 4, 5], '12:00', 30),
+);
+final _drivers = groupSchedule(
+  4,
+  'Drivers',
+  work: workDays([1, 2, 3, 4, 5], '06:00', '14:30'),
+  breakDays: breaks([1, 2, 3, 4, 5], '10:00', 30),
+);
 final _night = groupSchedule(5, 'Night', status: GroupScheduleStatus.noSchedule);
 
 void main() {
@@ -30,12 +40,7 @@ void main() {
     groups = FakeGroupsApi();
     companies = FakeCompaniesApi();
     schedules = FakeSchedulesApi();
-    controller = AddEmployeeController(
-      employeesApi: employees,
-      groupsApi: groups,
-      companiesApi: companies,
-      schedulesApi: schedules,
-    );
+    controller = AddEmployeeController(employeesApi: employees, groupsApi: groups, companiesApi: companies, schedulesApi: schedules);
   });
   tearDown(() => controller.dispose());
 
@@ -45,7 +50,11 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     companies.succeed([company(7, 'Almeco'), company(8, 'PCA')]);
     await Future<void>.delayed(Duration.zero);
-    groups.succeed(const [GroupSummary(id: 3, name: 'White collar'), GroupSummary(id: 4, name: 'Drivers'), GroupSummary(id: 5, name: 'Night')]);
+    groups.succeed(const [
+      GroupSummary(id: 3, name: 'White collar'),
+      GroupSummary(id: 4, name: 'Drivers'),
+      GroupSummary(id: 5, name: 'Night'),
+    ]);
     await Future<void>.delayed(Duration.zero);
     schedules.succeedList([_white, _drivers, _night]);
     await Future<void>.delayed(Duration.zero);
@@ -128,12 +137,24 @@ void main() {
     expect(controller.fieldErrors, {CreateEmployeeRequest.fieldGroupIds: AdminTextKeys.employeeFieldErrorUnavailable});
   });
 
-  test('HR must choose a company; the employee is created through the first chosen', () async {
+  test('save without a company preserves details and groups and defers company-scoped onboarding', () async {
     await toStep2();
+    controller.setGroups([3]);
+    final creating = controller.create();
+    final (through, request) = employees.creates.single;
+    expect(through, isNull);
+    expect(request.companyIds, isEmpty);
+    expect(request.groupIds, [3]);
+    expect(request.code, isNotEmpty);
+    employees.createSucceeds(employee(21, 'Disan', 'Ssebowa', 'SBW'));
+    await creating;
+    expect(controller.createdIn, isNull);
+    expect(controller.created?.id, 21);
+    expect(controller.step, AddEmployeeStep.activation);
+  });
 
-    await controller.create();
-    expect(controller.fieldErrors, {CreateEmployeeRequest.fieldCompanyIds: AdminTextKeys.employeeFieldErrorRequired});
-    expect(employees.creates, isEmpty, reason: 'nothing is sent without a company');
+  test('a selected company is used for creation and onboarding', () async {
+    await toStep2();
 
     controller.setCompanies([8, 7]);
     final creating = controller.create();

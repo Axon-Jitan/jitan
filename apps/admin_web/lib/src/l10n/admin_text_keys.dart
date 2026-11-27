@@ -4,6 +4,27 @@
 /// Keys only. English texts live in `builtInEnglish` (jitan_core); other
 /// languages in `tblTranslation` (I18N-01).
 abstract final class AdminTextKeys {
+  static const scheduleTimeChoose = 'schedule.time.choose';
+  static const scheduleTimeInvalid = 'schedule.time.invalid';
+  static const scheduleTimeDuration = 'schedule.time.duration';
+  static const scheduleRoundingDirectionUp = 'schedule.rounding.direction.up';
+  static const scheduleRoundingDirectionDown = 'schedule.rounding.direction.down';
+  static const scheduleRoundingCustomError = 'schedule.rounding.custom.error';
+  static const setupRetry = 'browser.setupRetry';
+  static const setupSignIn = 'browser.setupSignIn';
+  static const setupDone = 'browser.setupDone';
+  static const setupNetwork = 'browser.setupNetwork';
+  static const setupFailed = 'browser.setupFailed';
+  static const setupPasswordRule = 'browser.setupPasswordRule';
+  static const setupMismatch = 'browser.setupMismatch';
+  static const setupSave = 'browser.setupSave';
+  static const setupConfirm = 'browser.setupConfirm';
+  static const setupPassword = 'browser.setupPassword';
+  static const setupInfo = 'browser.setupInfo';
+  static const setupCopyFailed = 'browser.setupCopyFailed';
+  static const setupCopied = 'browser.setupCopied';
+  static const setupCopy = 'browser.setupCopy';
+  static const setupTitle = 'browser.setupTitle';
   static const appTitle = 'app.admin.title';
   static const configErrorTitle = 'app.config.error.title';
   static const configErrorMessage = 'app.config.error.message';
@@ -355,6 +376,10 @@ abstract final class AdminTextKeys {
   static const employeeFieldCodeHint = 'employee.field.code.hint';
   static const employeeFieldEmail = 'employee.field.email';
   static const employeeFieldCompanies = 'employee.field.companies';
+  static const employeeAddMissingCompany = 'employee.add.missing.company';
+  static const employeeAddCreateCompany = 'employee.add.create.company';
+  static const employeeAddCompanyLater = 'employee.add.company.later';
+  static const employeeLinkCompany = 'employee.link.company';
   static const employeeFieldCompaniesHint = 'employee.field.companies.hint';
   static const employeeFieldGroups = 'employee.field.groups';
   static const employeeFieldGroupsHint = 'employee.field.groups.hint';

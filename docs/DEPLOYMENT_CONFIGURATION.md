@@ -187,6 +187,13 @@ limited to Jitan's web addresses), set when the release is built, never in `app.
 
 ## Serving the HR web
 
+The local web preview also needs `--dart-define=JITAN_MAPBOX_PUBLIC_TOKEN=...`;
+the server's environment variable alone does not configure the Flutter web build.
+Only public `pk.` tokens may be embedded. The page and server use
+`strict-origin-when-cross-origin` so Mapbox can validate domain restrictions while
+setup-link fragments and page paths are not sent to Mapbox. Include the development
+origin in the public token's allowed URLs when testing locally.
+
 Since 2026-11-13 the HR web is built into `jitan-server` and served on the API's own
 address, with the header below sent by the server: no Nginx step, and an update stays
 one file. `dart run tool/build_release.dart --api-url https://10.1.101.65:8080` (in

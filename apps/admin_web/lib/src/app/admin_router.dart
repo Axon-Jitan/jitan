@@ -4,6 +4,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 
 import '../auth/admin_session.dart';
+import '../auth/browser_setup_screen.dart';
 import '../auth/no_access_screen.dart';
 import '../auth/sign_in_screen.dart';
 import '../companies/companies_screen.dart';
@@ -30,6 +31,7 @@ import 'admin_shell.dart';
 String? _redirect(AdminSession session, GoRouterState state) {
   const gates = {AdminRoutes.checking, AdminRoutes.signIn, AdminRoutes.noAccess};
   final path = state.matchedLocation;
+  if (path == AdminRoutes.accountSetup) return null;
   final from = gates.contains(path) ? state.uri.queryParameters['from'] : state.uri.toString();
   String gate(String route) {
     if (path == route) return route;
@@ -59,6 +61,18 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
     redirect: (context, state) => _redirect(services.session, state),
     errorBuilder: (context, state) => shell(AdminRoutes.dashboard, dashboard()),
     routes: [
+      GoRoute(
+        path: AdminRoutes.accountSetup,
+        builder: (context, state) => BrowserSetupScreen(
+          key: const ValueKey('browser-account-setup'),
+          token: state.uri.queryParameters['token'] ?? '',
+          recovery: state.uri.queryParameters['recovery'] == '1',
+          onboarding: services.onboardingApi,
+          recoveryApi: services.recoveryApi,
+          deviceId: services.session.deviceId,
+          onSignIn: () { services.session.signOut(); context.go(AdminRoutes.signIn); },
+        ),
+      ),
       GoRoute(
         path: AdminRoutes.checking,
         builder: (context, state) => const ColoredBox(color: JitanColors.warmWhite),

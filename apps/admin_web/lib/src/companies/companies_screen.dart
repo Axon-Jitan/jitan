@@ -34,6 +34,7 @@ class CompaniesScreen extends StatefulWidget {
 class _CompaniesScreenState extends State<CompaniesScreen> {
   late final CompaniesController _controller = CompaniesController(widget.api)..load();
   Timer? _settle;
+  bool _showListControls = false;
 
   /// How long a company just added stays lit up.
   static const _litFor = Duration(seconds: 3);
@@ -89,6 +90,9 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
     builder: (context, _) {
       final state = _controller.state;
       final nothingYet = state is CompaniesLoaded && state.companies.isEmpty && state.search.isEmpty;
+      // Wait for the first result, then keep the search field mounted during
+      // subsequent requests so typing does not lose focus.
+      if (state is CompaniesLoaded) _showListControls = !nothingYet;
       return JitanListPage(
         top: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,7 +113,7 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
                       onPressed: _add,
                     ),
             ),
-            if (!nothingYet) ...[
+            if (_showListControls) ...[
               const SizedBox(height: 36),
               _toolbar(context),
               const SizedBox(height: 20),

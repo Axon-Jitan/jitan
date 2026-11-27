@@ -121,6 +121,8 @@ class AdminSession extends ChangeNotifier {
   }
 
   /// A random id for this browser, as UUID v4 (like the phone's).
+  String get deviceId => _deviceId();
+
   String _deviceId() {
     final stored = _store.read(_deviceKey);
     if (stored != null) return stored;

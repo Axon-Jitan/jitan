@@ -15,8 +15,9 @@ import '../schedules/employee_schedule_sync.dart';
 import '../schedules/schedule_service.dart';
 import '../temporary_qr/temporary_qr_service.dart';
 import 'personal_qr_code.dart';
+import 'employee_assignment_repository.dart';
 
-/// Employee use cases. Everything is scoped to one company.
+/// Employee use cases, with global access for employees awaiting a company.
 class EmployeeService {
   /// The named lock that serializes new employee codes, also for the import.
   static const codeLock = 'employee-code';
@@ -69,6 +70,7 @@ class EmployeeService {
   Future<List<EmployeeSummary>> listForAllCompanies({
     String? search,
     required Future<bool> Function(int companyId) mayView,
+    bool includeUnassigned = false,
   }) async {
     final term = search?.trim() ?? '';
     if (term.length > maxSearchLength) {
@@ -79,7 +81,7 @@ class EmployeeService {
         if (await mayView(company.id)) company.id,
     ];
     final employees = await _employees.listForCompanies(visible, nameOrCodeContains: term.isEmpty ? null : term);
-    return _withSchedules(employees);
+    return _withSchedules([...employees, if (includeUnassigned) ...await _employees.listUnassigned(search: term.isEmpty ? null : term)]);
   }
 
   Future<List<EmployeeSummary>> _withSchedules(List<EmployeeSummary> employees) async {
@@ -94,8 +96,8 @@ class EmployeeService {
   /// company reveals nothing.
   Future<EmployeeDetails> details(int companyId, int userId) async {
     await _requireCompany(companyId);
-    final details = await _employees.findDetails(companyId, userId) ??
-        (throw ApiException.notFound('Employee $userId is not in company $companyId.'));
+    final details =
+        await _employees.findDetails(companyId, userId) ?? (throw ApiException.notFound('Employee $userId is not in company $companyId.'));
     if (details.isActivated) return details;
     final state = await _transactions.transaction((tx) => _setupState(tx, userId));
     return details.copyWith(accessResetPending: state == AccountSetupState.resetPending);
@@ -118,7 +120,13 @@ class EmployeeService {
   ///
   /// [mayManage] is checked in every company of the employee: the change
   /// reaches all of them (review L3).
-  Future<void> setActive(int actorUserId, int companyId, int userId, {required bool active, required Future<void> Function(int companyId) mayManage}) async {
+  Future<void> setActive(
+    int actorUserId,
+    int companyId,
+    int userId, {
+    required bool active,
+    required Future<void> Function(int companyId) mayManage,
+  }) async {
     if (actorUserId == userId) {
       throw const ApiException.forbidden('You can’t deactivate or reactivate your own account.');
     }
@@ -127,8 +135,7 @@ class EmployeeService {
     await _transactions.transaction((tx) async {
       // Before any plain read: the groups' hours as they are now (M6).
       if (active) await _scheduleSync.lockGroupsOf(tx, userId);
-      if (await _employees.findInCompany(tx, companyId, userId) == null ||
-          !await _employees.setActive(tx, userId, active: active)) {
+      if (await _employees.findInCompany(tx, companyId, userId) == null || !await _employees.setActive(tx, userId, active: active)) {
         throw ApiException.notFound('Employee $userId is not in company $companyId, or already ${active ? 'active' : 'inactive'}.');
       }
       // The group's hours may have changed while the employee was inactive
@@ -196,7 +203,8 @@ class EmployeeService {
   Future<TemporaryQrResponse> temporaryQr(int actorUserId, int companyId, int userId, TemporaryQrPurpose purpose) async {
     await _requireCompany(companyId);
     await _transactions.transaction((tx) async {
-      final employee = await _employees.findInCompany(tx, companyId, userId) ??
+      final employee =
+          await _employees.findInCompany(tx, companyId, userId) ??
           (throw ApiException.notFound('Employee $userId is not in company $companyId.'));
       if (!employee.isActive) {
         throw const ApiException(409, ApiErrorCode.accountInactive, 'This employee is not active.');
@@ -266,19 +274,14 @@ class EmployeeService {
   ///   is not in
   /// - 404 when the company does not exist
   /// - 409 `duplicate_employee_code` when the code is taken
-  Future<EmployeeSummary> create(int actorUserId, int companyId, CreateEmployeeRequest request) async {
+  Future<EmployeeSummary> create(int actorUserId, int? companyId, CreateEmployeeRequest request) async {
     final firstName = _required(
       request.firstName,
       CreateEmployeeRequest.fieldFirstName,
       'First name',
       CreateEmployeeRequest.maxFirstNameLength,
     );
-    final lastName = _required(
-      request.lastName,
-      CreateEmployeeRequest.fieldLastName,
-      'Last name',
-      CreateEmployeeRequest.maxLastNameLength,
-    );
+    final lastName = _required(request.lastName, CreateEmployeeRequest.fieldLastName, 'Last name', CreateEmployeeRequest.maxLastNameLength);
     final code = EmployeeCodes.normalize(
       _required(request.code, CreateEmployeeRequest.fieldCode, 'Employee code', CreateEmployeeRequest.maxCodeLength),
     );
@@ -291,7 +294,9 @@ class EmployeeService {
     final groupIds = request.groupIds.toSet().toList()..sort();
     final scheduleGroupId = request.scheduleGroupId;
 
-    await _requireCompany(companyId);
+    if (companyId != null) {
+      await _requireCompany(companyId);
+    }
     for (final other in otherCompanies) {
       if (!await _companies.exists(other)) {
         throw const ApiException.validation(CreateEmployeeRequest.fieldCompanyIds, 'Choose existing companies.');
@@ -331,15 +336,42 @@ class EmployeeService {
           groupIds: groupIds,
           scheduleGroupId: scheduleGroupId,
         );
-        return await _employees.findInCompany(tx, companyId, userId) ??
+        return (companyId == null ? await _employees.findUnassigned(tx, userId) : await _employees.findInCompany(tx, companyId, userId)) ??
             (throw StateError('Created user $userId is not readable in company $companyId.'));
       });
     } on DatabaseQueryException catch (e) {
       // Another request may take the code between the check and the insert.
       if (e.isDuplicateKey) throw _duplicateCode(code);
-      if (e.isValueTooLong) throw const ApiException.badRequest('A value is longer than allowed.');
+      if (e.isValueTooLong) {
+        throw const ApiException.badRequest('A value is longer than allowed.');
+      }
       rethrow;
     }
+  }
+
+  /// Assign the first company, only while the employee is unassigned.
+  Future<void> linkFirstCompany(int actorUserId, int userId, int companyId) async {
+    await _requireCompany(companyId);
+    await _transactions.transaction((tx) async {
+      if (!await _employees.lockUser(tx, userId) || await _employees.findUnassigned(tx, userId) == null) {
+        throw const ApiException.notFound('Employee is no longer unassigned. Refresh the list.');
+      }
+      final options = await const EmployeeAssignmentRepository().companyOptions(tx, userId);
+      if (!options.any((c) => c.id == companyId && c.isActive)) {
+        throw const ApiException.validation(CreateEmployeeRequest.fieldCompanyIds, 'Choose an active company.');
+      }
+      final link = await const EmployeeAssignmentRepository().addCompany(tx, userId, companyId);
+      if (link != null) {
+        await _audit.record(
+          tx,
+          AuditEvent(
+            type: AuditEventType.companyAssigned,
+            actorUserId: actorUserId,
+            references: {EventLogReference.user: userId, EventLogReference.company: companyId, EventLogReference.userCompany: link},
+          ),
+        );
+      }
+    });
   }
 
   /// Writes one checked employee inside the caller's transaction [tx] and
@@ -353,7 +385,7 @@ class EmployeeService {
   Future<int> createIn(
     SqlExecutor tx,
     int actorUserId,
-    int companyId, {
+    int? companyId, {
     required String firstName,
     required String lastName,
     required String code,
@@ -372,17 +404,13 @@ class EmployeeService {
       phone: phone,
       email: email,
     );
-    final userCompanyId = await _employees.addToCompany(tx, userId, companyId);
+    final userCompanyId = companyId == null ? null : await _employees.addToCompany(tx, userId, companyId);
     await _audit.record(
       tx,
       AuditEvent(
         type: AuditEventType.employeeCreated,
         actorUserId: actorUserId,
-        references: {
-          EventLogReference.user: userId,
-          EventLogReference.company: companyId,
-          EventLogReference.userCompany: userCompanyId,
-        },
+        references: {EventLogReference.user: userId, EventLogReference.company: ?companyId, EventLogReference.userCompany: ?userCompanyId},
       ),
     );
     for (final other in otherCompanies) {
@@ -392,11 +420,7 @@ class EmployeeService {
         AuditEvent(
           type: AuditEventType.companyAssigned,
           actorUserId: actorUserId,
-          references: {
-            EventLogReference.user: userId,
-            EventLogReference.company: other,
-            EventLogReference.userCompany: link,
-          },
+          references: {EventLogReference.user: userId, EventLogReference.company: other, EventLogReference.userCompany: link},
         ),
       );
     }
@@ -413,7 +437,9 @@ class EmployeeService {
     }
     // The employee gets their group's hours; with several groups, those
     // of the group HR chose as "Work schedule".
-    if (groupIds.isNotEmpty) await _scheduleSync.afterGroupChange(tx, actorUserId, userId);
+    if (groupIds.isNotEmpty) {
+      await _scheduleSync.afterGroupChange(tx, actorUserId, userId);
+    }
     if (scheduleGroupId != null && groupIds.length > 1) {
       await _scheduleSync.useGroup(tx, actorUserId, userId, scheduleGroupId);
     }
@@ -461,7 +487,9 @@ class EmployeeService {
 
   static String _required(String value, String field, String label, int maxLength) {
     final trimmed = value.trim();
-    if (trimmed.isEmpty) throw ApiException.validation(field, '$label is required.');
+    if (trimmed.isEmpty) {
+      throw ApiException.validation(field, '$label is required.');
+    }
     return _fitting(trimmed, field, label, maxLength);
   }
 
@@ -480,9 +508,9 @@ class EmployeeService {
   }
 
   static ApiException _duplicateCode(String code) => ApiException(
-        409,
-        ApiErrorCode.duplicateEmployeeCode,
-        'Employee code "$code" is already in use.',
-        field: CreateEmployeeRequest.fieldCode,
-      );
+    409,
+    ApiErrorCode.duplicateEmployeeCode,
+    'Employee code "$code" is already in use.',
+    field: CreateEmployeeRequest.fieldCode,
+  );
 }

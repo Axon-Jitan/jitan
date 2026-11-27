@@ -11,6 +11,7 @@ import '../company_context/company_switcher.dart';
 import '../company_context/current_company.dart';
 import '../l10n/admin_text_keys.dart';
 import 'add_employee_dialog.dart';
+import 'link_employee_company_dialog.dart';
 import 'assignments/manage_assignments_dialog.dart';
 import 'employee_dialog.dart';
 import 'employee_standing.dart';
@@ -108,7 +109,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       schedulesApi: widget.schedulesApi,
     );
     if (added == null || !mounted) return;
-    await _controller?.load();
+    final current = CurrentCompanyScope.of(context);
+    if (added.employee.companyIds.isEmpty && current.company != null) {
+      current.select(null); // didChangeDependencies loads the new scope.
+    } else {
+      await _controller?.load();
+    }
     if (!mounted) return;
     final (:employee, :setUp) = added;
     final name = [employee.firstName, employee.lastName].whereType<String>().join(' ');
@@ -122,14 +128,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   /// the same result in each).
   Future<void> _open(CompanySummary? company, EmployeeSummary employee) async {
     final companyId = company?.id ?? employee.companyIds.firstOrNull;
-    if (companyId == null) return;
-    final result = await showEmployeeDialog(
-      context,
-      api: widget.api,
-      employee: employee,
-      companyId: companyId,
-      companies: _companies,
-    );
+    if (companyId == null) {
+      final linked = await showJitanModal<bool>(
+        context,
+        barrierDismissible: false,
+        builder: (_) => LinkEmployeeCompanyDialog(api: widget.api, companiesApi: widget.companiesApi, employee: employee),
+      );
+      if (linked == true && mounted) await _controller?.load();
+      return;
+    }
+    final result = await showEmployeeDialog(context, api: widget.api, employee: employee, companyId: companyId, companies: _companies);
     if (result == null || !mounted) return;
     final (choice, details) = result;
     final name = [details.firstName, details.lastName].whereType<String>().join(' ');
@@ -137,12 +145,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     switch (choice) {
       case EmployeeChoice.assignments:
         final saved = context.t(AdminTextKeys.assignmentsSaved);
-        if (!await showManageAssignmentsDialog(
-          context,
-          api: widget.assignmentsApi,
-          employee: details,
-          schedulesApi: widget.schedulesApi,
-        )) {
+        if (!await showManageAssignmentsDialog(context, api: widget.assignmentsApi, employee: details, schedulesApi: widget.schedulesApi)) {
           return;
         }
         _say(saved);
@@ -203,8 +206,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         JitanPageHeader(
           title: context.t(AdminTextKeys.employeeTitle),
           subtitle: switch (controller?.state) {
-            EmployeesLoaded(:final employees, search: '') when employees.isNotEmpty =>
-              context.tPlural(AdminTextKeys.employeeCount, employees.length),
+            EmployeesLoaded(:final employees, search: '') when employees.isNotEmpty => context.tPlural(
+              AdminTextKeys.employeeCount,
+              employees.length,
+            ),
             _ => context.t(AdminTextKeys.employeeListSubtitle),
           },
           action: Wrap(
@@ -235,8 +240,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     return JitanListPage(
       top: controller == null ? top() : ListenableBuilder(listenable: controller, builder: (context, _) => top()),
       list: [
-        if (controller != null)
-          ListenableBuilder(listenable: controller, builder: (context, _) => _content(context, company, controller)),
+        if (controller != null) ListenableBuilder(listenable: controller, builder: (context, _) => _content(context, company, controller)),
       ],
     );
   }
@@ -273,12 +277,18 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 12,
-              children: [search, Align(alignment: Alignment.centerLeft, child: status), switcher],
+              children: [
+                search,
+                Align(alignment: Alignment.centerLeft, child: status),
+                switcher,
+              ],
             )
           : Row(
               spacing: 12,
               children: [
-                Flexible(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: search)),
+                Flexible(
+                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: search),
+                ),
                 status,
                 const Spacer(),
                 SizedBox(width: 220, child: switcher),
@@ -287,31 +297,27 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     );
   }
 
-  Widget _content(BuildContext context, CompanySummary? company, EmployeesController controller) =>
-      switch (controller.state) {
-        EmployeesLoading() => _centered(JitanLoadingState(label: context.t(AdminTextKeys.employeeListLoading))),
-        EmployeesFailed(:final failure) => _centered(_error(context, failure, controller)),
-        EmployeesLoaded(employees: [], search: '') => _centered(
-          JitanEmptyState(
-            title: context.t(AdminTextKeys.employeeEmptyTitle),
-            message: company == null
-                ? context.t(AdminTextKeys.employeeEmptyMessageAll)
-                : context.t(AdminTextKeys.employeeEmptyMessage, args: {'company': company.name}),
-          ),
-        ),
-        EmployeesLoaded(:final employees) => switch ([
-          for (final e in employees)
-            if (_status.lets(e)) e,
-        ]) {
-          [] => _centered(
-            JitanEmptyState(
-              title: context.t(AdminTextKeys.employeeNoMatchTitle),
-              message: context.t(AdminTextKeys.employeeNoMatch),
-            ),
-          ),
-          final visible => EmployeesTable(employees: visible, onOpen: (employee) => _open(company, employee)),
-        },
-      };
+  Widget _content(BuildContext context, CompanySummary? company, EmployeesController controller) => switch (controller.state) {
+    EmployeesLoading() => _centered(JitanLoadingState(label: context.t(AdminTextKeys.employeeListLoading))),
+    EmployeesFailed(:final failure) => _centered(_error(context, failure, controller)),
+    EmployeesLoaded(employees: [], search: '') => _centered(
+      JitanEmptyState(
+        title: context.t(AdminTextKeys.employeeEmptyTitle),
+        message: company == null
+            ? context.t(AdminTextKeys.employeeEmptyMessageAll)
+            : context.t(AdminTextKeys.employeeEmptyMessage, args: {'company': company.name}),
+      ),
+    ),
+    EmployeesLoaded(:final employees) => switch ([
+      for (final e in employees)
+        if (_status.lets(e)) e,
+    ]) {
+      [] => _centered(
+        JitanEmptyState(title: context.t(AdminTextKeys.employeeNoMatchTitle), message: context.t(AdminTextKeys.employeeNoMatch)),
+      ),
+      final visible => EmployeesTable(employees: visible, onOpen: (employee) => _open(company, employee)),
+    },
+  };
 
   Widget _error(BuildContext context, ApiClientException failure, EmployeesController controller) {
     final keys = failureTextKeysFor(failure);

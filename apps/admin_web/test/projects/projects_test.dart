@@ -39,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the list (1562:2): SAP number and name, the place, when last used and the status; a count and the pills', (tester) async {
+  testWidgets('the list (1562:2): Project number and name, the place, when last used and the status; a count and the pills', (tester) async {
     await pump(tester);
 
     expect(find.text('P-1042 Office refurbishment'), findsOneWidget);
@@ -55,7 +55,7 @@ void main() {
     expect(find.text('P-1042 Office refurbishment'), findsNothing);
   });
 
-  testWidgets('search narrows by SAP number or name, and says when nothing matches', (tester) async {
+  testWidgets('search narrows by Project number or name, and says when nothing matches', (tester) async {
     await pump(tester);
 
     await tester.enterText(find.byType(TextField), 'p-0990');
@@ -66,7 +66,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'nothing like this');
     await tester.pumpAndSettle();
     expect(find.text('No matching projects'), findsOneWidget);
-    expect(find.text('Try another name or SAP number.'), findsOneWidget);
+    expect(find.text('Try another name or project number.'), findsOneWidget);
   });
 
   testWidgets('nothing yet', (tester) async {
@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Unable to load projects. Try again →'), findsOneWidget);
   });
 
-  testWidgets('Add project at our workshop: SAP number, name and workshop, then it is saved (Figma 1512:305)', (tester) async {
+  testWidgets('Add project at our workshop: Project number, name and workshop, then it is saved (Figma 1512:305)', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Add project'));
     await tester.pumpAndSettle();

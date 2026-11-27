@@ -52,8 +52,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     if (changed) await _controller.load();
   }
 
-  bool get _isEmpty => switch (_controller.state) {
-    ProjectsLoaded(projects: []) => true,
+  bool get _hasRecords => switch (_controller.state) {
+    ProjectsLoaded(:final projects) => projects.isNotEmpty,
     _ => false,
   };
 
@@ -70,7 +70,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               ProjectsLoaded(:final projects) when projects.isNotEmpty => context.tPlural(AdminTextKeys.projectsCount, projects.length),
               _ => context.t(AdminTextKeys.projectsSubtitle),
             },
-            action: _isEmpty
+            action: !_hasRecords
                 ? null
                 : JitanPrimaryButton(
                     label: context.t(AdminTextKeys.projectAdd),
@@ -80,7 +80,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   ),
           ),
           const SizedBox(height: JitanDimensions.headerToToolbar),
-          if (!_isEmpty) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+          if (_hasRecords) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
         ],
       ),
     ),

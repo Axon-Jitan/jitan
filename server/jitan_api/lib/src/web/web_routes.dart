@@ -70,7 +70,7 @@ class WebRoutes {
         HttpHeaders.cacheControlHeader: 'no-cache',
         'content-security-policy': contentSecurityPolicy,
         'x-content-type-options': 'nosniff',
-        'referrer-policy': 'no-referrer',
+        'referrer-policy': 'strict-origin-when-cross-origin',
       },
     );
   }

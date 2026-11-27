@@ -4,8 +4,8 @@ import '../time_registration/rounding/rounding_policy.dart';
 /// Defined once: `GET /schedules/options` sends them to the form and the
 /// server validates against the same values.
 abstract final class ScheduleChoices {
-  /// Rounding intervals HR picks from: 5, 10, 15, 30, 60 minutes.
-  static final roundingIntervalMinutes = [for (final interval in RoundingInterval.values) interval.minutes];
+  /// Every supported whole-minute interval, entered freely by HR.
+  static final roundingIntervalMinutes = [for (var minutes = 1; minutes <= RoundingInterval.maxMinutes; minutes++) minutes];
 
   /// Arrival and leaving tolerance: any whole number of minutes up to this.
   static const maxToleranceMinutes = 60;

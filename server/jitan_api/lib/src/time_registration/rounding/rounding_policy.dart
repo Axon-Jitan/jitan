@@ -7,23 +7,25 @@
 /// means no rounding.
 library;
 
-/// The interval lengths HR/Admin pick from (decision 2026-10-21).
-enum RoundingInterval {
-  minutes5(5),
-  minutes10(10),
-  minutes15(15),
-  minutes30(30),
-  minutes60(60);
-
-  const RoundingInterval(this.minutes);
-
+/// A validated whole-minute interval; custom values use the same midnight grid.
+class RoundingInterval {
+  const RoundingInterval._(this.minutes);
+  static const maxMinutes = 1440;
+  static const minutes5 = RoundingInterval._(5);
+  static const minutes10 = RoundingInterval._(10);
+  static const minutes15 = RoundingInterval._(15);
+  static const minutes30 = RoundingInterval._(30);
+  static const minutes60 = RoundingInterval._(60);
+  /// Previously offered presets, retained for callers of the calculation API.
+  static const values = [minutes5, minutes10, minutes15, minutes30, minutes60];
   final int minutes;
-
   Duration get duration => Duration(minutes: minutes);
-
-  /// The interval for [minutes], or `null` when it is not an allowed value.
   static RoundingInterval? fromMinutes(int minutes) =>
-      RoundingInterval.values.where((i) => i.minutes == minutes).firstOrNull;
+      minutes >= 1 && minutes <= maxMinutes ? RoundingInterval._(minutes) : null;
+  @override
+  bool operator ==(Object other) => other is RoundingInterval && other.minutes == minutes;
+  @override
+  int get hashCode => minutes.hashCode;
 }
 
 /// Which way a time moves to an interval mark (`roundingRuleRoundUp`).

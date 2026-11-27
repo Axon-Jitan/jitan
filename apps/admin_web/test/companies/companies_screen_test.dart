@@ -34,7 +34,7 @@ void main() {
 
     expect(find.text('Companies'), findsOneWidget);
     expect(find.text('View and manage companies in Jitan.'), findsOneWidget);
-    expect(find.text('Search companies'), findsOneWidget);
+    expect(find.text('Search companies'), findsNothing);
     expect(find.text('Loading companies…'), findsOneWidget);
   });
 

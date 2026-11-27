@@ -10,6 +10,7 @@ import 'package:jitan_api/src/schedules/schedule_names.dart';
 import 'package:jitan_api/src/schedules/schedule_repository.dart';
 import 'package:jitan_api/src/schedules/schedule_service.dart';
 import 'package:jitan_api/src/schedules/schedule_write_repository.dart';
+import 'package:jitan_api/src/time_registration/registration_rounding.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:test/test.dart';
 
@@ -320,6 +321,21 @@ void main() {
     expect((monday.start!.rounding!.intervalMinutes, monday.start!.rounding!.roundUp), (5, true));
     expect(monday.finish!.rounding, isNull);
     expect((monday.start!.toleranceMinutes, monday.finish!.toleranceMinutes), (1, 5));
+  });
+
+  test('custom start and finish intervals survive database save and are used for registration', () async {
+    final saved = await editing.setWorkHours(users['actor']!, groups['blue']!, SetWorkHoursRequest(
+      days: [WorkHoursDay(dayId: dayIds['Monday']!, start: '08:00', finish: '16:30')],
+      arrivalToleranceMinutes: 0, leavingToleranceMinutes: 0,
+      startRounding: const ScheduleRounding(intervalMinutes: 7, roundUp: true),
+      finishRounding: const ScheduleRounding(intervalMinutes: 90, roundUp: false),
+    ));
+    final day = saved.variants.single.workDays.single;
+    expect(day.start!.rounding!.intervalMinutes, 7);
+    expect(day.finish!.rounding!.intervalMinutes, 90);
+    final policy = await RegistrationRounding(ScheduleRepository(db)).policyOn(users['A']!, 1);
+    expect(policy.start!.interval.minutes, 7);
+    expect(policy.finish!.interval.minutes, 90);
   });
 
   test('an unknown group is 404', () async {

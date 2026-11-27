@@ -95,15 +95,24 @@ class JitanLabelText extends StatelessWidget {
   }
 }
 
-/// A small ⓘ that shows [message] on hover, tap or keyboard focus.
-class JitanInfoIcon extends StatelessWidget {
+/// A small ⓘ that shows help on hover or immediately on click, tap or keyboard activation.
+class JitanInfoIcon extends StatefulWidget {
   const JitanInfoIcon({super.key, required this.message});
 
   final String message;
 
   @override
+  State<JitanInfoIcon> createState() => _JitanInfoIconState();
+}
+
+class _JitanInfoIconState extends State<JitanInfoIcon> {
+  final _tooltip = GlobalKey<TooltipState>();
+
+  @override
   Widget build(BuildContext context) => Tooltip(
-        message: message,
+        key: _tooltip,
+        message: widget.message,
+        excludeFromSemantics: true,
         triggerMode: TooltipTriggerMode.tap,
         showDuration: const Duration(seconds: 8),
         waitDuration: const Duration(milliseconds: 200),
@@ -112,6 +121,12 @@ class JitanInfoIcon extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(color: JitanColors.ink, borderRadius: BorderRadius.circular(10)),
         textStyle: JitanTextStyles.inputText.copyWith(color: JitanColors.surface, fontSize: 13, height: 1.4),
-        child: const Icon(Icons.info_outline, size: 15, color: JitanColors.inkMuted),
+        child: IconButton(
+          onPressed: () => _tooltip.currentState?.ensureTooltipVisible(),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+          style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap, minimumSize: const Size.square(24)),
+          icon: Icon(Icons.info_outline, size: 15, color: JitanColors.inkMuted, semanticLabel: widget.message),
+        ),
       );
 }

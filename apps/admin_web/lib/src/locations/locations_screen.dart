@@ -74,8 +74,8 @@ class _LocationsScreenState extends State<LocationsScreen> {
     await _controller.load();
   }
 
-  bool get _isEmpty => switch (_controller.state) {
-    LocationsLoaded(locations: []) => true,
+  bool get _hasRecords => switch (_controller.state) {
+    LocationsLoaded(:final locations) => locations.isNotEmpty,
     _ => false,
   };
 
@@ -93,7 +93,7 @@ class _LocationsScreenState extends State<LocationsScreen> {
                 context.tPlural(AdminTextKeys.locationsCount, locations.length),
               _ => context.t(AdminTextKeys.locationsSubtitle),
             },
-            action: _isEmpty
+            action: !_hasRecords
                 ? null
                 : JitanPrimaryButton(
                     label: context.t(AdminTextKeys.locationAdd),
@@ -103,7 +103,7 @@ class _LocationsScreenState extends State<LocationsScreen> {
                   ),
           ),
           const SizedBox(height: JitanDimensions.headerToToolbar),
-          if (!_isEmpty) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+          if (_hasRecords) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
         ],
       ),
     ),

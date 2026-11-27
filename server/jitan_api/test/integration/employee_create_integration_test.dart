@@ -36,39 +36,33 @@ void main() {
   late int actorId;
 
   EmployeeService service({AuditLogRepository audit = const AuditLogRepository()}) => EmployeeService(
-        employees: EmployeeRepository(db),
-        companies: CompanyRepository(db),
-        groups: GroupRepository(db),
-        audit: audit,
-        transactions: db,
-        temporaryQr: TemporaryQrService(tokens: TemporaryQrTokens.withRandomKey(), store: InMemoryTemporaryTokenStore()),
-        scheduleSync: const EmployeeScheduleSync(),
-      );
+    employees: EmployeeRepository(db),
+    companies: CompanyRepository(db),
+    groups: GroupRepository(db),
+    audit: audit,
+    transactions: db,
+    temporaryQr: TemporaryQrService(tokens: TemporaryQrTokens.withRandomKey(), store: InMemoryTemporaryTokenStore()),
+    scheduleSync: const EmployeeScheduleSync(),
+  );
 
   CreateEmployeeRequest request(String code, {int? group}) =>
       CreateEmployeeRequest(firstName: 'Test', lastName: 'Employee $code', code: 'DT$stamp$code', groupIds: [?group]);
 
-  Future<int> scalar(String sql, Map<String, Object?> params, String column) async =>
-      (await db.query(sql, params)).single.readInt(column);
+  Future<int> scalar(String sql, Map<String, Object?> params, String column) async => (await db.query(sql, params)).single.readInt(column);
 
   setUpAll(() async {
     db = TestDatabase.connect();
-    companyId = (await db.execute(
-      'INSERT INTO tblCompany (companyName, companyActive, companyMFD) VALUES (:n, 1, 0)',
-      {'n': '[DEV-TEST] $stamp Company'},
-    ))
-        .lastInsertId;
-    groupId = (await db.execute(
-      'INSERT INTO tblGroup (groupName, groupActive, groupMFD) VALUES (:n, 1, 0)',
-      {'n': '[DEV-TEST] $stamp Group'},
-    ))
-        .lastInsertId;
+    companyId = (await db.execute('INSERT INTO tblCompany (companyName, companyActive, companyMFD) VALUES (:n, 1, 0)', {
+      'n': '[DEV-TEST] $stamp Company',
+    })).lastInsertId;
+    groupId = (await db.execute('INSERT INTO tblGroup (groupName, groupActive, groupMFD) VALUES (:n, 1, 0)', {
+      'n': '[DEV-TEST] $stamp Group',
+    })).lastInsertId;
     actorId = (await db.execute(
       'INSERT INTO tblUser (userName, userSurname, userCode, userQRcode, userActive, userMFD) '
       "VALUES ('[DEV-TEST]', 'Actor', :c, :q, 1, 0)",
       {'c': 'DT${stamp}ACT', 'q': 'DEV-TEST-${stamp}ACT'},
-    ))
-        .lastInsertId;
+    )).lastInsertId;
   });
 
   tearDownAll(() async {
@@ -93,11 +87,9 @@ void main() {
   });
 
   test('email and a second company are stored with the employee', () async {
-    final second = (await db.execute(
-      'INSERT INTO tblCompany (companyName, companyActive, companyMFD) VALUES (:n, 1, 0)',
-      {'n': '[DEV-TEST] $stamp Second'},
-    ))
-        .lastInsertId;
+    final second = (await db.execute('INSERT INTO tblCompany (companyName, companyActive, companyMFD) VALUES (:n, 1, 0)', {
+      'n': '[DEV-TEST] $stamp Second',
+    })).lastInsertId;
     extraCompanies.add(second);
     final created = await service().create(
       actorId,
@@ -127,6 +119,33 @@ void main() {
     expect(listed.map((e) => (e.id, e.companyIds.join(','))), [(created.id, '$companyId,$second')], reason: 'once, with both companies');
   });
 
+  test('an employee can be saved without a company, found, then linked with audit', () async {
+    final employee = await service().create(actorId, null, request('LATER', group: groupId));
+    expect(employee.companyIds, isEmpty);
+    expect(employee.groups, isNotEmpty);
+    final hidden = await service().listForAllCompanies(search: employee.code, mayView: (_) async => false);
+    expect(hidden, isEmpty, reason: 'global access must explicitly include unassigned people');
+    final visible = await service().listForAllCompanies(search: employee.code, mayView: (_) async => false, includeUnassigned: true);
+    expect(visible.single.id, employee.id);
+    expect(await scalar('SELECT COUNT(*) AS n FROM tblUserCompany WHERE userID = :id', {'id': employee.id}, 'n'), 0);
+    await service().linkFirstCompany(actorId, employee.id, companyId);
+    expect((await EmployeeRepository(db).listForCompany(companyId)).any((e) => e.id == employee.id), isTrue);
+    expect(await EmployeeRepository(db).listUnassigned(search: employee.code), isEmpty);
+    expect(
+      await scalar('SELECT COUNT(*) AS n FROM tblEventLog WHERE userIDTarget = :id', {'id': employee.id}, 'n'),
+      greaterThanOrEqualTo(3),
+    );
+    await expectLater(service().linkFirstCompany(actorId, employee.id, companyId), throwsA(isA<ApiException>()));
+  });
+
+  test('unassigned creation and first-company linking roll back when audit fails', () async {
+    await expectLater(service(audit: _FailingAudit()).create(actorId, null, request('UNROLL')), throwsA(isA<StateError>()));
+    expect(await scalar('SELECT COUNT(*) AS n FROM tblUser WHERE userCode = :c', {'c': 'DT${stamp}UNROLL'}, 'n'), 0);
+    final employee = await service().create(actorId, null, request('LINKROLL'));
+    await expectLater(service(audit: _FailingAudit()).linkFirstCompany(actorId, employee.id, companyId), throwsA(isA<StateError>()));
+    expect(await scalar('SELECT COUNT(*) AS n FROM tblUserCompany WHERE userID = :id', {'id': employee.id}, 'n'), 0);
+  });
+
   test('creates the user, company and group links, and an audit entry', () async {
     final created = await service().create(actorId, companyId, request('A1', group: groupId));
 
@@ -134,45 +153,45 @@ void main() {
     expect(created.groups, ['[DEV-TEST] $stamp Group']);
     expect(created.isActive, isTrue);
 
-    final qr = (await db.query('SELECT userQRcode FROM tblUser WHERE userID = :id', {'id': created.id}))
-        .single
-        .readString('userQRcode');
+    final qr = (await db.query('SELECT userQRcode FROM tblUser WHERE userID = :id', {'id': created.id})).single.readString('userQRcode');
     expect(qr, hasLength(24));
 
     expect(
-      await scalar(
-        'SELECT COUNT(*) AS n FROM tblEventLog WHERE userIDInit = :a AND userIDTarget = :u AND companyID = :c',
-        {'a': actorId, 'u': created.id, 'c': companyId},
-        'n',
-      ),
+      await scalar('SELECT COUNT(*) AS n FROM tblEventLog WHERE userIDInit = :a AND userIDTarget = :u AND companyID = :c', {
+        'a': actorId,
+        'u': created.id,
+        'c': companyId,
+      }, 'n'),
       1,
     );
   });
 
-  test('values of the maximum length fit their columns (no MySQL 1406), counted as MySQL counts; the phone is stored in one readable form', () async {
-    final code = 'DT${stamp}M'.padRight(CreateEmployeeRequest.maxCodeLength, 'X');
-    final lastName = '😀' * CreateEmployeeRequest.maxLastNameLength;
+  test(
+    'values of the maximum length fit their columns (no MySQL 1406), counted as MySQL counts; the phone is stored in one readable form',
+    () async {
+      final code = 'DT${stamp}M'.padRight(CreateEmployeeRequest.maxCodeLength, 'X');
+      final lastName = '😀' * CreateEmployeeRequest.maxLastNameLength;
 
-    final created = await service().create(
-      actorId,
-      companyId,
-      CreateEmployeeRequest(
-        firstName: 'T' * CreateEmployeeRequest.maxFirstNameLength,
-        lastName: lastName,
-        code: code,
-        phone: '+256772123456',
-      ),
-    );
+      final created = await service().create(
+        actorId,
+        companyId,
+        CreateEmployeeRequest(
+          firstName: 'T' * CreateEmployeeRequest.maxFirstNameLength,
+          lastName: lastName,
+          code: code,
+          phone: '+256772123456',
+        ),
+      );
 
-    final row = (await db.query(
-      'SELECT userSurname, userCode, userCellphoneNumber FROM tblUser WHERE userID = :id',
-      {'id': created.id},
-    )).single;
-    expect(
-      (row.readString('userSurname'), row.readString('userCode'), row.readString('userCellphoneNumber')),
-      (lastName, code, '+256 772 123456'),
-    );
-  });
+      final row = (await db.query('SELECT userSurname, userCode, userCellphoneNumber FROM tblUser WHERE userID = :id', {
+        'id': created.id,
+      })).single;
+      expect(
+        (row.readString('userSurname'), row.readString('userCode'), row.readString('userCellphoneNumber')),
+        (lastName, code, '+256 772 123456'),
+      );
+    },
+  );
 
   test('the code is stored in capitals, and the same code in other capitals is refused (CLARIFY-16)', () async {
     final created = await service().create(actorId, companyId, request('cap$stamp'.toLowerCase()));
@@ -209,11 +228,11 @@ void main() {
     final again = (await db.query('SELECT userActive FROM tblUser WHERE userID = :id', {'id': created.id})).single;
     expect(again.readBool('userActive'), isTrue);
     expect(
-      await scalar(
-        'SELECT COUNT(*) AS n FROM tblEventLog WHERE userIDTarget = :id AND userIDInit = :actor AND companyID = :company',
-        {'id': created.id, 'actor': actorId, 'company': companyId},
-        'n',
-      ),
+      await scalar('SELECT COUNT(*) AS n FROM tblEventLog WHERE userIDTarget = :id AND userIDInit = :actor AND companyID = :company', {
+        'id': created.id,
+        'actor': actorId,
+        'company': companyId,
+      }, 'n'),
       3,
       reason: 'created, deactivated and reactivated',
     );

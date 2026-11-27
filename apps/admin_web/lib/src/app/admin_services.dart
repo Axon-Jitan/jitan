@@ -23,6 +23,8 @@ class AdminServices {
     required this.terminalsApi,
     required this.listsApi,
     required this.session,
+    required this.onboardingApi,
+    required this.recoveryApi,
     this.locationMaps,
   });
 
@@ -46,6 +48,8 @@ class AdminServices {
   /// The fixed lists (the Lists page).
   final FixedListsApi listsApi;
   final AdminSession session;
+  final OnboardingApi onboardingApi;
+  final RecoveryApi recoveryApi;
 
   /// The Locations map; `null` when the build has no Mapbox token.
   final LocationMaps? locationMaps;

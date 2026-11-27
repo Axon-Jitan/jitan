@@ -255,6 +255,8 @@ void main() {
     expect(find.byType(ScheduleTimeField), findsNWidgets(10), reason: 'start and finish for five days');
     expect(tester.widget<ScheduleTimeField>(find.byType(ScheduleTimeField).at(9)).value, '16:00', reason: 'starts from the shared hours');
 
+    await tester.ensureVisible(find.text('Use the same hours every day'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Use the same hours every day'));
     await tester.pumpAndSettle();
     expect(find.byType(ScheduleTimeField), findsNWidgets(2));
@@ -272,6 +274,8 @@ void main() {
     await tester.tap(find.text('Set hours per day'));
     await tester.pumpAndSettle();
     expect(size(), first, reason: 'hours per day');
+    await tester.ensureVisible(find.text('Use the same hours every day'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Use the same hours every day'));
     await tester.pumpAndSettle();
     await _continue(tester);

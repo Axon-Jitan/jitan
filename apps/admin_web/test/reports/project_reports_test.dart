@@ -95,7 +95,7 @@ void main() {
     expect(find.text('—'), findsNWidgets(3));
   });
 
-  testWidgets('search narrows by SAP number or name', (tester) async {
+  testWidgets('search narrows by Project number or name', (tester) async {
     await openProjects(tester);
 
     await tester.enterText(find.byType(TextField), 'p-0990');
@@ -106,7 +106,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'nothing like it');
     await tester.pumpAndSettle();
     expect(find.text('No matching projects'), findsOneWidget);
-    expect(find.text('Try another name or SAP number.'), findsOneWidget);
+    expect(find.text('Try another name or project number.'), findsOneWidget);
   });
 
   testWidgets('a row opens the project’s month: its numbers and each employee (Figma 1515:190)', (tester) async {
@@ -162,7 +162,7 @@ void main() {
     final (name, bytes, _) = downloads.single;
     expect(name, 'jitan-projects-2026-10-01_2026-10-23.csv');
     final lines = utf8.decode(bytes.skip(3).toList()).trim().split('\r\n');
-    expect(lines.first, 'SAP number;Project;Place;Employees;Worked hours;Travel hours;Trips;Kilometres;Trips without a distance');
+    expect(lines.first, 'Project number;Project;Place;Employees;Worked hours;Travel hours;Trips;Kilometres;Trips without a distance');
     expect(lines[1], 'P-1042;Office refurbishment;Mouscron;1;312.5;18.67;9;412.0;0');
     expect(lines, hasLength(3));
   });

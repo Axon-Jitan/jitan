@@ -78,14 +78,14 @@ class EmployeeRepository {
   /// The companies [userId] currently belongs to, for checking the right in
   /// each of them (rule §28a.5, review L3).
   Future<List<int>> companyIdsOf(int userId) async => [
-        for (final row in await _db.query(
-          'SELECT uc.companyID FROM tblUserCompany uc '
-          'JOIN tblCompany c ON c.companyID = uc.companyID AND c.companyMFD = 0 '
-          'WHERE uc.userID = :u AND ${MembershipFilters.activeCompany('uc')} ORDER BY uc.companyID',
-          {'u': userId},
-        ))
-          row.readInt('companyID'),
-      ];
+    for (final row in await _db.query(
+      'SELECT uc.companyID FROM tblUserCompany uc '
+      'JOIN tblCompany c ON c.companyID = uc.companyID AND c.companyMFD = 0 '
+      'WHERE uc.userID = :u AND ${MembershipFilters.activeCompany('uc')} ORDER BY uc.companyID',
+      {'u': userId},
+    ))
+      row.readInt('companyID'),
+  ];
 
   /// Whether any user, in any company and including MFD users, has [code]
   /// (`tblUser.userCode` is unique across the table).
@@ -101,7 +101,10 @@ class EmployeeRepository {
   Future<List<String>> existingCodes(Iterable<String> codes, {SqlExecutor? executor}) async {
     if (codes.isEmpty) return const [];
     final list = SqlInList('c', codes);
-    final rows = await (executor ?? _db).query('SELECT userCode FROM tblUser WHERE userCode $ignoringCaseAndAccents IN (${list.placeholders})', list.params);
+    final rows = await (executor ?? _db).query(
+      'SELECT userCode FROM tblUser WHERE userCode $ignoringCaseAndAccents IN (${list.placeholders})',
+      list.params,
+    );
     return [for (final row in rows) row.readString('userCode')];
   }
 
@@ -115,81 +118,82 @@ class EmployeeRepository {
     required String personalQrCode,
     required String? phone,
     String? email,
-  }) async =>
-      (await tx.execute(
-        'INSERT INTO tblUser (userName, userSurname, userCode, userQRcode, userCellphoneNumber, userEmail, '
-        'userKioskMode, userActive, userMFD) '
-        'VALUES (:firstName, :lastName, :code, :qr, :phone, :email, 0, 1, 0)',
-        {'firstName': firstName, 'lastName': lastName, 'code': code, 'qr': personalQrCode, 'phone': phone, 'email': email},
-      ))
-          .lastInsertId;
+  }) async => (await tx.execute(
+    'INSERT INTO tblUser (userName, userSurname, userCode, userQRcode, userCellphoneNumber, userEmail, '
+    'userKioskMode, userActive, userMFD) '
+    'VALUES (:firstName, :lastName, :code, :qr, :phone, :email, 0, 1, 0)',
+    {'firstName': firstName, 'lastName': lastName, 'code': code, 'qr': personalQrCode, 'phone': phone, 'email': email},
+  )).lastInsertId;
 
   /// Switches [userId] on or off (`userActive`): an inactive user stays in
   /// every list as Inactive and is refused at sign-in and at the terminal;
   /// the row and everything that refers to it stay. `false` when it already
   /// was.
   Future<bool> setActive(SqlExecutor tx, int userId, {required bool active}) async =>
-      (await tx.execute(
-            'UPDATE tblUser SET userActive = :active WHERE userID = :userId AND userActive <> :active AND userMFD = 0',
-            {'userId': userId, 'active': active ? 1 : 0},
-          ))
-          .affectedRows ==
+      (await tx.execute('UPDATE tblUser SET userActive = :active WHERE userID = :userId AND userActive <> :active AND userMFD = 0', {
+        'userId': userId,
+        'active': active ? 1 : 0,
+      })).affectedRows ==
       1;
 
   /// Links [userId] to [companyId]; returns the `userCompanyID`.
   Future<int> addToCompany(SqlExecutor tx, int userId, int companyId) async => (await tx.execute(
-        'INSERT INTO tblUserCompany (userID, companyID, userCompanyActive, userCompanyMFD) '
-        'VALUES (:userId, :companyId, 1, 0)',
-        {'userId': userId, 'companyId': companyId},
-      ))
-          .lastInsertId;
+    'INSERT INTO tblUserCompany (userID, companyID, userCompanyActive, userCompanyMFD) '
+    'VALUES (:userId, :companyId, 1, 0)',
+    {'userId': userId, 'companyId': companyId},
+  )).lastInsertId;
 
   /// Links [userId] to [groupId]; returns the `userGroupID`.
   Future<int> addToGroup(SqlExecutor tx, int userId, int groupId) async => (await tx.execute(
-        'INSERT INTO tblUserGroup (userID, groupID, userGroupActive, userGroupMFD) VALUES (:userId, :groupId, 1, 0)',
-        {'userId': userId, 'groupId': groupId},
-      ))
-          .lastInsertId;
+    'INSERT INTO tblUserGroup (userID, groupID, userGroupActive, userGroupMFD) VALUES (:userId, :groupId, 1, 0)',
+    {'userId': userId, 'groupId': groupId},
+  )).lastInsertId;
+
+  Future<List<EmployeeSummary>> listUnassigned({String? search}) => _list(_db, const [], nameOrCodeContains: search, unassigned: true);
+
+  Future<EmployeeSummary?> findUnassigned(SqlExecutor tx, int userId) async =>
+      (await _list(tx, const [], userId: userId, unassigned: true)).firstOrNull;
 
   Future<List<EmployeeSummary>> _list(
     SqlExecutor executor,
     List<int> companyIds, {
     String? nameOrCodeContains,
     int? userId,
+    bool unassigned = false,
   }) async {
-    final companies = SqlInList('co', companyIds);
+    final companies = companyIds.isEmpty ? null : SqlInList('co', companyIds);
     final searchFilter = nameOrCodeContains == null
         ? ''
         : 'AND (u.userName $ignoringCaseAndAccents LIKE :pattern $likeEscape OR u.userSurname $ignoringCaseAndAccents LIKE :pattern $likeEscape '
-            'OR u.userCode $ignoringCaseAndAccents LIKE :pattern $likeEscape '
-            "OR CONCAT_WS(' ', u.userName, u.userSurname) $ignoringCaseAndAccents LIKE :pattern $likeEscape) ";
+              'OR u.userCode $ignoringCaseAndAccents LIKE :pattern $likeEscape '
+              "OR CONCAT_WS(' ', u.userName, u.userSurname) $ignoringCaseAndAccents LIKE :pattern $likeEscape) ";
     final userFilter = userId == null ? '' : 'AND u.userID = :userId ';
     // One row per membership; an employee of several listed companies is
     // merged below.
-    final memberships = await executor.query(
-      'SELECT u.userID, u.userName, u.userSurname, u.userCode, u.userActive, '
-      '(u.userPassword IS NOT NULL) AS isActivated, uc.companyID '
-      'FROM tblUser u JOIN tblUserCompany uc ON uc.userID = u.userID AND ${MembershipFilters.activeCompany('uc')} '
-      'WHERE uc.companyID IN (${companies.placeholders}) AND u.userMFD = 0 '
-      '$searchFilter'
-      '$userFilter'
-      'ORDER BY u.userSurname, u.userName, u.userID, uc.companyID',
-      {
-        ...companies.params,
-        if (nameOrCodeContains != null) 'pattern': containsLikePattern(nameOrCodeContains),
-        'userId': ?userId,
-      },
-    );
+    final membershipSql = unassigned
+        ? 'SELECT u.userID, u.userName, u.userSurname, u.userCode, u.userActive, '
+              '(u.userPassword IS NOT NULL) AS isActivated, NULL AS companyID '
+              'FROM tblUser u WHERE u.userMFD = 0 AND NOT EXISTS ('
+              'SELECT 1 FROM tblUserCompany uc JOIN tblCompany c ON c.companyID = uc.companyID '
+              'WHERE uc.userID = u.userID AND ${MembershipFilters.activeCompany('uc')} AND c.companyMFD = 0) '
+        : 'SELECT u.userID, u.userName, u.userSurname, u.userCode, u.userActive, '
+              '(u.userPassword IS NOT NULL) AS isActivated, uc.companyID '
+              'FROM tblUser u JOIN tblUserCompany uc ON uc.userID = u.userID AND ${MembershipFilters.activeCompany('uc')} '
+              'WHERE uc.companyID IN (${companies!.placeholders}) AND u.userMFD = 0 ';
+    final memberships = await executor.query('$membershipSql$searchFilter$userFilter ORDER BY u.userSurname, u.userName, u.userID', {
+      if (!unassigned) ...companies!.params,
+      if (nameOrCodeContains != null) 'pattern': containsLikePattern(nameOrCodeContains),
+      'userId': ?userId,
+    });
     if (memberships.isEmpty) return const [];
 
+    final users = SqlInList('listedUser', memberships.map((r) => r.readInt('userID')).toSet().toList());
     final groupRows = await executor.query(
       'SELECT DISTINCT ug.userID, g.groupID, g.groupName FROM tblUserGroup ug '
       'JOIN tblGroup g ON g.groupID = ug.groupID '
-      'JOIN tblUserCompany uc ON uc.userID = ug.userID AND ${MembershipFilters.activeCompany('uc')} '
-      'WHERE uc.companyID IN (${companies.placeholders}) AND ${MembershipFilters.activeGroup('ug')} '
-      'AND g.groupActive = 1 AND g.groupMFD = 0 '
-      'ORDER BY g.groupName, g.groupID',
-      companies.params,
+      'WHERE ug.userID IN (${users.placeholders}) AND ${MembershipFilters.activeGroup('ug')} '
+      'AND g.groupActive = 1 AND g.groupMFD = 0 ORDER BY g.groupName, g.groupID',
+      users.params,
     );
     final groupsByUser = <int, List<String>>{};
     for (final row in groupRows) {
@@ -201,7 +205,8 @@ class EmployeeRepository {
     for (final row in memberships) {
       final id = row.readInt('userID');
       firstRow.putIfAbsent(id, () => row);
-      companiesByUser.putIfAbsent(id, () => []).add(row.readInt('companyID'));
+      final ids = companiesByUser.putIfAbsent(id, () => []);
+      if (!unassigned) ids.add(row.readInt('companyID'));
     }
     return [
       for (final MapEntry(key: id, value: row) in firstRow.entries)

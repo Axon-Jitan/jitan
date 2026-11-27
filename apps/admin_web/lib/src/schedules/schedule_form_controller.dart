@@ -340,6 +340,11 @@ class ScheduleFormController extends ChangeNotifier {
           }
         }
       case ScheduleStep.attendance:
+        for (final (field, rounding) in [(SetWorkHoursRequest.fieldStartRounding, _startRounding), (SetWorkHoursRequest.fieldFinishRounding, _finishRounding)]) {
+          if (rounding != null && !options.roundingIntervalMinutes.contains(rounding.intervalMinutes)) {
+            _error(field, AdminTextKeys.scheduleRoundingCustomError, {'max': options.roundingIntervalMinutes.last});
+          }
+        }
         for (final (field, text) in [(fieldArrival, arrivalTolerance), (fieldLeaving, leavingTolerance)]) {
           final minutes = int.tryParse(text.trim());
           if (minutes == null || minutes < 0 || minutes > options.maxToleranceMinutes) {
@@ -356,6 +361,8 @@ class ScheduleFormController extends ChangeNotifier {
     switch (error?.code) {
       case ApiErrorCode.validationFailed:
         final (step, field) = switch (error!.field) {
+          SetWorkHoursRequest.fieldStartRounding => (ScheduleStep.attendance, SetWorkHoursRequest.fieldStartRounding),
+          SetWorkHoursRequest.fieldFinishRounding => (ScheduleStep.attendance, SetWorkHoursRequest.fieldFinishRounding),
           SetWorkHoursRequest.fieldArrivalTolerance => (ScheduleStep.attendance, fieldArrival),
           SetWorkHoursRequest.fieldLeavingTolerance => (ScheduleStep.attendance, fieldLeaving),
           SetGroupScheduleRequest.fieldBreakMinutes => (ScheduleStep.hours, fieldBreak),

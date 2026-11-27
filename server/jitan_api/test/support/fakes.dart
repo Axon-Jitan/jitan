@@ -60,6 +60,12 @@ class FakeCompanyRepository implements CompanyRepository {
 }
 
 class FakeEmployeeRepository implements EmployeeRepository {
+  List<EmployeeSummary> unassigned = [];
+  @override
+  Future<List<EmployeeSummary>> listUnassigned({String? search}) async => unassigned;
+
+  @override
+  Future<EmployeeSummary?> findUnassigned(SqlExecutor tx, int userId) async => byCompany[-userId]?.firstOrNull;
   /// companyId → employees.
   Map<int, List<EmployeeSummary>> byCompany = {};
 
@@ -693,6 +699,7 @@ class FixedPermissionEvaluator implements PermissionEvaluator {
 
   /// Companies where every permission is refused even when [allow] is true.
   Set<int> deniedCompanies = {};
+  bool denyGlobal = false;
 
   /// (userId, permission, companyId) of every check.
   final checked = <(int, Permission, int?)>[];
@@ -700,7 +707,7 @@ class FixedPermissionEvaluator implements PermissionEvaluator {
   @override
   Future<bool> isAllowed(RequestIdentity identity, Permission permission, {int? companyId}) async {
     checked.add((identity.userId, permission, companyId));
-    return allow && !deniedCompanies.contains(companyId);
+    return allow && !(denyGlobal && companyId == null) && !deniedCompanies.contains(companyId);
   }
 }
 

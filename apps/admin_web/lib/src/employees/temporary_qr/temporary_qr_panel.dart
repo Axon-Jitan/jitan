@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
@@ -7,6 +8,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../../common/api_failure_text.dart';
 import '../../l10n/admin_text_keys.dart';
 import 'temporary_qr_controller.dart';
+import '../../auth/browser_setup_link.dart';
 
 /// The QR of a temporary QR (Figma `1532:181`, also Add employee step 3,
 /// `1536:569`): the code in a plain card, one instruction, and "Works once ·
@@ -84,6 +86,19 @@ class TemporaryQrPanel extends StatelessWidget {
               style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 15),
             ),
             const SizedBox(height: 6),
+            if (!expired)
+              TextButton.icon(
+                icon: const Icon(Icons.link),
+                label: Text(context.t(AdminTextKeys.setupCopy)),
+                onPressed: () async {
+                  try {
+                    await Clipboard.setData(ClipboardData(text: browserSetupLink(Uri.base, qr.qrCode, recovery: _recovery).toString()));
+                    if (context.mounted) showJitanToast(context, context.t(AdminTextKeys.setupCopied));
+                  } catch (_) {
+                    if (context.mounted) showJitanToast(context, context.t(AdminTextKeys.setupCopyFailed), failed: true);
+                  }
+                },
+              ),
             Text(
               expired
                   ? context.t(AdminTextKeys.temporaryQrExpiredText)

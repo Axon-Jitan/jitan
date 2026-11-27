@@ -73,7 +73,7 @@ void main() {
       expect(response.statusCode, 200);
       final options = ScheduleOptions.fromJson(await jsonBody(response));
       expect([for (final d in options.days) (d.id, d.name, d.weekday)], [(1, 'Monday', 1), (2, 'Tuesday', 2), (7, 'Sunday', 7)]);
-      expect(options.roundingIntervalMinutes, [5, 10, 15, 30, 60]);
+      expect(options.roundingIntervalMinutes, [for (var i = 1; i <= 1440; i++) i]);
       expect(options.maxToleranceMinutes, 60);
       expect(options.breakLengthMinutes, [15, 30, 45, 60]);
       expect(app.permissions.checked.last, (1, Permission.viewSchedules, null));

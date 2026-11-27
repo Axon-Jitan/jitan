@@ -37,7 +37,7 @@ class FakeSchedulesApi implements SchedulesApi {
 
   void succeedList(List<GroupSchedule> groups) => _lists.last.complete(groups);
   void failList(ApiClientException failure) => _lists.last.completeError(failure);
-  void succeedOptions([ScheduleOptions options = testOptions]) => _options.last.complete(options);
+  void succeedOptions([ScheduleOptions? options]) => _options.last.complete(options ?? testOptions);
   void failOptions(ApiClientException failure) => _options.last.completeError(failure);
   void finishWrite() => _heldWrite?.complete();
 
@@ -77,9 +77,9 @@ const _days = [
   ScheduleDay(id: 17, name: 'Sunday', weekday: 7),
 ];
 
-const testOptions = ScheduleOptions(
+final testOptions = ScheduleOptions(
   days: _days,
-  roundingIntervalMinutes: [5, 10, 15, 30, 60],
+  roundingIntervalMinutes: [for (var i = 1; i <= 1440; i++) i],
   maxToleranceMinutes: 60,
   breakLengthMinutes: [15, 30, 45, 60],
 );

@@ -18,8 +18,10 @@ import 'fake_time_records_api.dart';
 
 /// [AdminServices] wired to fakes; the fakes stay reachable for assertions.
 class TestServices {
-  TestServices({AdminSession? session}) {
+  TestServices({AdminSession? session, OnboardingApi? onboardingApi}) {
     services = AdminServices(
+        onboardingApi: onboardingApi ?? OnboardingApi(ApiTransport(baseUri: Uri.parse('http://test.invalid/'))),
+        recoveryApi: RecoveryApi(ApiTransport(baseUri: Uri.parse('http://test.invalid/'))),
       companiesApi: companies,
       employeesApi: employees,
       groupsApi: groups,

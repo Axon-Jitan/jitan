@@ -35,6 +35,8 @@ void main() {
     AdminBootstrap(
       translationService: TranslationService(LanguagesApi(transport)),
       services: AdminServices(
+        onboardingApi: OnboardingApi(transport),
+        recoveryApi: RecoveryApi(transport),
         companiesApi: CompaniesApi(transport),
         employeesApi: EmployeesApi(transport),
         groupsApi: GroupsApi(transport),

@@ -129,11 +129,11 @@ void main() {
     await tester.pump();
     expect(find.text('Also in White collar'), findsOneWidget);
     expect(
-      find.text('Everyone keeps their current hours, so Van drivers needs no work hours now. You can set them later on the group page.'),
+      find.text('Everyone keeps their current hours. Continue to configure Van drivers, or choose Set hours later on the next step.'),
       findsOneWidget,
       reason: 'Fabian keeps White collar hours by default',
     );
-    expect(_primary(tester, 'Create group').onPressed, isNotNull, reason: 'no hours to ask: the first step creates the group');
+    expect(_primary(tester, 'Continue').onPressed, isNotNull, reason: 'all steps remain available');
     expect(find.text('Hours: White collar'), findsOneWidget, reason: 'his choice, on his line');
     await tester.tap(find.text('Kevin De Vos · KDV'));
     await tester.pump();
@@ -169,7 +169,13 @@ void main() {
     await tester.enterText(find.descendant(of: find.byType(ScheduleMinutesChip).first, matching: find.byType(TextField)), '5');
     await tester.pump();
     tester.widget<ScheduleRoundingSelect>(find.byType(ScheduleRoundingSelect).first).onChanged!(
-      const ScheduleRounding(intervalMinutes: 15, roundUp: true),
+      const ScheduleRounding(intervalMinutes: 0, roundUp: true),
+    );
+    await tester.pump();
+    await _tapPrimary(tester, 'Continue');
+    expect(find.text('Arrival tolerance'), findsOneWidget, reason: 'missing minutes cannot reach review');
+    tester.widget<ScheduleRoundingSelect>(find.byType(ScheduleRoundingSelect).first).onChanged!(
+      const ScheduleRounding(intervalMinutes: 90, roundUp: true),
     );
     await tester.pump();
     await _tapPrimary(tester, 'Continue');
@@ -178,7 +184,7 @@ void main() {
     expect(find.text('Mon–Fri'), findsOneWidget);
     expect(find.text('08:00 – 16:30'), findsOneWidget);
     expect(find.text('5 min arriving · 0 min leaving'), findsOneWidget);
-    expect(find.text('Start: Up, every 15 min · Finish: No rounding'), findsOneWidget);
+    expect(find.text('Start: Up, every 90 min · Finish: No rounding'), findsOneWidget);
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Create group'));
     await tester.pump();
     await tester.pump();
@@ -187,7 +193,7 @@ void main() {
     final sent = fakes.groupManagement.created!;
     expect(sent.followEmployeeIds, [11], reason: 'Fabian uses the new hours');
     expect(sent.schedule!.breakMinutes, 30);
-    expect((sent.schedule!.workHours.arrivalToleranceMinutes, sent.schedule!.workHours.startRounding?.intervalMinutes), (5, 15));
+    expect((sent.schedule!.workHours.arrivalToleranceMinutes, sent.schedule!.workHours.startRounding?.intervalMinutes), (5, 90));
     expect([for (final d in sent.schedule!.workHours.days) (d.start, d.finish)], List.filled(5, ('08:00', '16:30')));
     fakes.schedules.succeedList([_blue, _white, _drivers]);
     await tester.pumpAndSettle();
@@ -439,7 +445,7 @@ void main() {
     expect(find.text('1 chosen'), findsOneWidget, reason: 'nothing lost');
   });
 
-  testWidgets('Create group where everyone keeps their hours: no work hours step', (tester) async {
+  testWidgets('Create group where everyone keeps their hours: explicit hours and review steps', (tester) async {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
     await _tapPrimary(tester, 'Add group');
@@ -448,17 +454,56 @@ void main() {
     await tester.tap(find.text('Fabian Peeters · FPT'));
     await tester.pump();
     expect(find.text('Hours: White collar'), findsOneWidget);
-    expect(find.widgetWithText(JitanPrimaryButton, 'Continue'), findsNothing);
+    expect(find.widgetWithText(JitanPrimaryButton, 'Create group'), findsNothing);
+    await _tapPrimary(tester, 'Continue');
+    fakes.schedules.succeedOptions();
+    await tester.pumpAndSettle();
+    expect(find.text('Work days'), findsOneWidget);
+    expect(fakes.groupManagement.created, isNull);
+    await tester.tap(find.text('Set hours later'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set later on the group page'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Create group'));
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Work days'), findsNothing, reason: 'the hours step is never shown');
+    expect(find.text('Work days'), findsNothing, reason: 'review follows an explicit skip');
     final sent = fakes.groupManagement.created!;
     expect((sent.name, sent.schedule), ('Testing', null));
     expect(sent.employeeIds, [11]);
     expect(sent.followEmployeeIds, isEmpty, reason: 'Fabian keeps White collar hours');
+  });
+
+  testWidgets('keeping existing hours still allows configuring rules and review', (tester) async {
+    final fakes = _fakes();
+    await _pump(tester, fakes, '/groups');
+    await _tapPrimary(tester, 'Add group');
+    await tester.enterText(_dialogField(0), 'Testing');
+    await tester.pump();
+    await tester.tap(find.text('Fabian Peeters \u00b7 FPT'));
+    await tester.pump();
+    await _tapPrimary(tester, 'Continue');
+    fakes.schedules.succeedOptions();
+    await tester.pumpAndSettle();
+    await _days(tester, ['Mon']);
+    final times = tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList();
+    times[0].onChanged!('08:00');
+    times[1].onChanged!('16:30');
+    tester.widgetList<JitanInlineSelect<int>>(find.byType(JitanInlineSelect<int>)).last.onChanged!(30);
+    await tester.pump();
+    await _tapPrimary(tester, 'Continue');
+    expect(find.text('Arrival tolerance'), findsOneWidget);
+    expect(fakes.groupManagement.created, isNull);
+    await _tapPrimary(tester, 'Continue');
+    expect(find.widgetWithText(JitanPrimaryButton, 'Create group'), findsOneWidget);
+    expect(fakes.groupManagement.created, isNull, reason: 'review does not save automatically');
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Create group'));
+    await tester.pump();
+    await tester.pump();
+    expect(fakes.groupManagement.created!.schedule, isNotNull);
+    expect(fakes.groupManagement.created!.followEmployeeIds, isEmpty,
+        reason: 'configuring hours must not silently change existing assignments');
   });
 
   testWidgets('Create group with only a name: employees and hours left empty', (tester) async {
