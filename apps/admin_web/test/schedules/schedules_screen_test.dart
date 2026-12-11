@@ -266,8 +266,8 @@ void main() {
     final api = await _pump(tester);
     await _loaded(tester, api);
     await _openAdd(tester, api);
-    // The white pop-up itself, not the screen-wide Dialog around it.
-    Size size() => tester.getSize(find.descendant(of: find.byType(Dialog), matching: find.byType(Material)).first);
+    // The panel itself.
+    Size size() => tester.getSize(find.byType(JitanSidePanel));
 
     final first = size();
     await _fillHours(tester);

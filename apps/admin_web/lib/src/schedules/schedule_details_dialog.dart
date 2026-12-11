@@ -11,7 +11,7 @@ enum ScheduleRowAction { edit, openGroup, removeWorkHours, removeBreaks }
 
 /// Opens [row]'s pop-up.
 Future<ScheduleRowAction?> showScheduleDetailsDialog(BuildContext context, {required ScheduleRow row}) =>
-    showJitanModal<ScheduleRowAction>(context, builder: (_) => _ScheduleDetailsDialog(row: row));
+    showJitanSidePanel<ScheduleRowAction>(context, builder: (_) => _ScheduleDetailsDialog(row: row));
 
 /// Figma `HR / Schedules V3 — a schedule` (`1552:386`): the group's days,
 /// hours, break, tolerance and rounding in one calm card; Remove hours and
@@ -87,8 +87,7 @@ class _ScheduleDetailsDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
-    return JitanModal(
-      width: 520,
+    return JitanSidePanel(
       title: row.group.name,
       subtitle: _statusLine(context),
       onClose: () => Navigator.of(context).pop(),

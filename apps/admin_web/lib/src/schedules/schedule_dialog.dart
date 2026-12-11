@@ -20,7 +20,7 @@ Future<GroupSchedule?> showScheduleDialog(
   GroupSchedule? group,
   int? groupId,
   bool fromGroupPage = false,
-}) => showJitanModal<GroupSchedule>(
+}) => showJitanSidePanel<GroupSchedule>(
   context,
   // A click beside the wizard must not throw away what HR entered.
   barrierDismissible: false,
@@ -113,8 +113,7 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
     listenable: _controller,
     builder: (context, _) {
       final c = _controller;
-      return JitanModal(
-        width: 520,
+      return JitanSidePanel(
         title: context.t(c.editing ? AdminTextKeys.scheduleFormEditTitle : AdminTextKeys.scheduleFormCreateTitle),
         subtitle: c.groupLocked ? c.group?.group.name : null,
         onClose: c.submitting ? null : () => Navigator.of(context).pop(),
@@ -129,7 +128,7 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
             // One height on every step, so the pop-up never jumps; a long
             // step (hours per day) scrolls inside it.
             SizedBox(
-              height: wizardStepHeight(MediaQuery.sizeOf(context)),
+              height: panelWizardStepHeight(MediaQuery.sizeOf(context)),
               child: SingleChildScrollView(
                 child: switch (c.options) {
                   ScheduleOptionsLoading() => JitanLoadingState(label: context.t(AdminTextKeys.scheduleFormOptionsLoading)),

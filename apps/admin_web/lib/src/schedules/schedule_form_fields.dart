@@ -5,14 +5,10 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 
-/// The height of every step of the schedule and Create group wizards
-/// (product owner, 2026-11-11: the pop-ups must not jump between steps):
-/// room for the employee list of Create group; less on a short window, so
-/// the pop-up still fits.
-double wizardStepHeight(Size screen) => (screen.height - 330).clamp(260.0, 470.0);
-
-/// The same in a side panel: every step as tall as the panel leaves under
-/// its title, step bar and buttons, so a long list uses the whole height.
+/// The height of every step of the schedule and Create group wizards in
+/// their side panel (product owner, 2026-11-11: steps must not jump): as
+/// tall as the panel leaves under its title, step bar and buttons, so a
+/// long list uses the whole height.
 double panelWizardStepHeight(Size screen) => (screen.height - 300).clamp(260.0, double.infinity);
 
 /// The wizard's progress: one bar per step, filled up to the current one,
