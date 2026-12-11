@@ -6,19 +6,16 @@ import '../l10n/admin_text_keys.dart';
 import '../schedules/schedule_form_controller.dart';
 import 'group_name_error.dart';
 
-/// The steps of Create group, in order (Figma `HR / Groups V2`: Group
-/// `1555:2`, Hours `1556:556`, then the Rules and Review of Schedules).
-enum CreateGroupStep { group, hours, attendance, review }
-
-/// State of Create group (Figma `HR / Employee groups — Create group`): the
-/// name, the employees from every company, the work hours and break, the
-/// attendance rules (tolerance, rounding) and a review, sent in **one**
-/// request that the server saves in one transaction (`POST /groups`). HR
-/// sets up a whole group in one pass (product owner, 2026-10-22).
+/// State of Create group, one page (Figma `HR / Groups V3 — create group,
+/// one page`, 2026-12-11): the name, the employees from every company, the
+/// work hours and break, the attendance rules (tolerance, rounding), sent in
+/// **one** request that the server saves in one transaction (`POST
+/// /groups`). HR sets up a whole group in one pass (product owner,
+/// 2026-10-22).
 ///
-/// Employees and work hours are optional (product owner, 2026-10-21): "Set
-/// hours later" goes from step 3 straight to the review, and the group page
-/// sets them later. The checks
+/// Employees and work hours are optional (product owner, 2026-10-21): hours
+/// left empty are set later on the group page; hours begun must be complete.
+/// The checks
 /// here only give HR quick feedback; the server checks everything again and
 /// is the authority (e.g. hours on IT's database as it is still need an
 /// employee who is in no other group, ERD_GAPS GAP-15).
@@ -29,9 +26,6 @@ class CreateGroupController extends ChangeNotifier {
   final SchedulesApi _schedulesApi;
 
   static final _time = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$');
-
-  CreateGroupStep _step = CreateGroupStep.group;
-  CreateGroupStep get step => _step;
 
   String _name = '';
   String get name => _name;
@@ -49,7 +43,6 @@ class CreateGroupController extends ChangeNotifier {
 
   ScheduleOptionsState _options = const ScheduleOptionsLoading();
   ScheduleOptionsState get options => _options;
-  bool _optionsRequested = false;
 
   final Set<int> _dayIds = {};
   Set<int> get dayIds => Set.unmodifiable(_dayIds);
@@ -65,16 +58,12 @@ class CreateGroupController extends ChangeNotifier {
   int? _breakLength;
   int? get breakLength => _breakLength;
 
-  /// Step 4: minutes as typed, and the rounding of start and finish.
+  /// Rules: minutes as typed, and the rounding of start and finish.
   String arrivalTolerance = '0';
   String leavingTolerance = '0';
   ScheduleRounding? _startRounding, _finishRounding;
   ScheduleRounding? get startRounding => _startRounding;
   ScheduleRounding? get finishRounding => _finishRounding;
-
-  /// "Set hours later" was chosen: no hours, no attendance step.
-  bool _hoursLater = false;
-  bool get hoursLater => _hoursLater;
 
   /// A text key under a tolerance field, by field ("arrival", "leaving").
   final Map<String, String> _toleranceErrors = {};
@@ -83,11 +72,11 @@ class CreateGroupController extends ChangeNotifier {
   bool _submitting = false;
   bool get submitting => _submitting;
 
-  /// A refusal shown on the current step.
+  /// A refusal not tied to a field.
   ApiClientException? _failure;
   ApiClientException? get failure => _failure;
 
-  /// A text key for a refusal of the work hours, shown on step 3.
+  /// A text key for a refusal of the work hours, shown under them.
   String? _hoursFailureKey;
   String? get hoursFailureKey => _hoursFailureKey;
 
@@ -100,33 +89,21 @@ class CreateGroupController extends ChangeNotifier {
   /// "{n} of {total} employees will work the … hours."
   int get willWorkCount => _selected.values.where(follows).length;
 
-  /// Membership choices do not skip the remaining wizard steps.
+  /// Every chosen employee keeps the hours of their other group.
   bool get everyoneKeepsHours => _selected.isNotEmpty && willWorkCount == 0;
 
-  bool get canContinue => switch (_step) {
-    CreateGroupStep.group => _name.trim().isNotEmpty,
-    CreateGroupStep.hours => _options is ScheduleOptionsLoaded && _hoursComplete && hoursErrorKey == null && breakErrorKey == null,
-    CreateGroupStep.attendance => true,
-    CreateGroupStep.review => false,
-  };
+  /// Whether Create group may be pressed: a name, and hours either left
+  /// empty or complete.
+  bool get canSubmit =>
+      !_submitting &&
+      _name.trim().isNotEmpty &&
+      (_hoursEmpty ||
+          (_options is ScheduleOptionsLoaded && _hoursComplete && hoursErrorKey == null && breakErrorKey == null));
 
-  bool get canSubmit => !_submitting && _step == CreateGroupStep.review;
+  /// Whether the group is saved with work hours: some were entered.
+  bool get withHours => !_hoursEmpty;
 
-  /// Whether the group is saved with work hours.
-  bool get withHours => !_hoursLater && !_hoursEmpty;
-
-  /// The hours as entered, for the review: (day id, start, finish).
-  List<(int, String, String)> get enteredHours => [
-    for (final day in _optionDays)
-      if (_dayIds.contains(day.id)) (day.id, hoursOf(day.id).start ?? '', hoursOf(day.id).finish ?? ''),
-  ];
-
-  List<ScheduleDay> get _optionDays => switch (_options) {
-    ScheduleOptionsLoaded(:final options) => options.days,
-    _ => const [],
-  };
-
-  /// Nothing entered on step 3: the group is created without work hours.
+  /// No hours entered: the group is created without work hours.
   bool get _hoursEmpty =>
       _dayIds.isEmpty &&
       (_start ?? '').isEmpty &&
@@ -225,57 +202,8 @@ class CreateGroupController extends ChangeNotifier {
   static const _fieldArrival = 'arrival';
   static const _fieldLeaving = 'leaving';
 
-  /// "Set hours later" (Figma 1461:5): the group is created without hours;
-  /// the review comes next.
-  void setHoursLater() {
-    if (_submitting || _step != CreateGroupStep.hours) return;
-    _hoursLater = true;
-    _step = CreateGroupStep.review;
-    _failure = null;
-    _notify();
-  }
-
-  /// Group → Hours → Rules → Review; the name is checked before leaving
-  /// the first step.
-  void next() {
-    switch (_step) {
-      case CreateGroupStep.group:
-        final problem = groupNameProblem(_name);
-        if (problem != null) {
-          _nameError = problem;
-        } else {
-          _step = CreateGroupStep.hours;
-          _hoursLater = false;
-          if (!_optionsRequested) loadOptions();
-        }
-      case CreateGroupStep.hours:
-        if (!canContinue) return;
-        _step = CreateGroupStep.attendance;
-      case CreateGroupStep.attendance:
-        if (!_validTolerances()) {
-          _notify();
-          return;
-        }
-        _step = CreateGroupStep.review;
-      case CreateGroupStep.review:
-        return;
-    }
-    _failure = null;
-    _notify();
-  }
-
-  void back() {
-    if (_submitting || _step == CreateGroupStep.group) return;
-    // From the review without hours: back to the hours step.
-    _step = _step == CreateGroupStep.review && !withHours ? CreateGroupStep.hours : CreateGroupStep.values[_step.index - 1];
-    if (_step == CreateGroupStep.hours) _hoursLater = false;
-    _failure = null;
-    _notify();
-  }
-
   /// The days, and the allowed break lengths, from the server.
   Future<void> loadOptions() async {
-    _optionsRequested = true;
     _options = const ScheduleOptionsLoading();
     _notify();
     try {
@@ -309,15 +237,17 @@ class CreateGroupController extends ChangeNotifier {
     _ => 0,
   };
 
-  /// Creates the group with its employees, work hours and attendance rules;
-  /// the group as the server stored it, or `null` when refused (shown on
-  /// the step concerned).
+  /// Checks the name and, with hours, the rules; then creates the group with
+  /// its employees, work hours and attendance rules. The group as the server
+  /// stored it, or `null` when refused (shown next to the field concerned).
   Future<GroupOverview?> submit() async {
     final loaded = _options;
     final withoutHours = !withHours;
     if (!canSubmit || (!withoutHours && loaded is! ScheduleOptionsLoaded)) return null;
-    if (!withoutHours && !_validTolerances()) {
-      _step = CreateGroupStep.attendance;
+    final problem = groupNameProblem(_name);
+    final rulesWrong = !withoutHours && !_validTolerances();
+    if (problem != null || rulesWrong) {
+      _nameError = problem;
       _notify();
       return null;
     }
@@ -359,16 +289,14 @@ class CreateGroupController extends ChangeNotifier {
     }
   }
 
-  /// Takes HR back to the step a refusal is about.
+  /// Shows a refusal next to what it is about.
   void _refused(ApiClientException failure) {
     final error = failure.error;
     if (groupNameErrorKey(failure) case final key?) {
-      _step = CreateGroupStep.group;
       _nameError = key;
     } else if (withHours &&
         (error?.code == ApiErrorCode.groupWithoutEmployees || error?.field == CreateGroupRequest.fieldEmployeeIds)) {
       // The hours have nobody to be kept on (IT's database as it is).
-      _step = CreateGroupStep.hours;
       _hoursFailureKey = AdminTextKeys.groupsErrorHoursNeedEmployee;
     } else {
       _failure = failure;

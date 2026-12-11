@@ -566,7 +566,6 @@ abstract final class AdminTextKeys {
   static const scheduleErrorDays = 'schedule.error.days';
   static const scheduleFormTimeHint = 'schedule.form.timeHint';
   static const scheduleFormMinutesUnit = 'schedule.form.minutesUnit';
-  static const scheduleStepReview = 'schedule.step.review';
   static const scheduleColumnDaysHours = 'schedule.column.daysHours';
   static const scheduleColumnBreak = 'schedule.column.break';
   static const scheduleBreakMinutes = 'schedule.breakMinutes';
@@ -641,11 +640,7 @@ abstract final class AdminTextKeys {
   static const groupPageRename = 'group.page.rename';
   static const groupPageDeactivate = 'group.page.deactivate';
   static const groupPageReactivate = 'group.page.reactivate';
-  static const groupsHoursLater = 'groups.hoursLater';
-  static const groupsReviewEmployees = 'groups.review.employees';
-  static const groupsReviewNoEmployees = 'groups.review.noEmployees';
-  static const groupsReviewKeeps = 'groups.review.keeps';
-  static const groupsReviewHoursLater = 'groups.review.hoursLater';
+  static const groupsHoursOptional = 'groups.hoursOptional';
   static const groupsReviewNote = 'groups.review.note';
   static const groupsEmployeesField = 'groups.employees.field';
   static const groupsEmployeesAllKeep = 'groups.employees.allKeep';

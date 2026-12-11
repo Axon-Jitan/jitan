@@ -111,45 +111,42 @@ void main() {
     expect(find.widgetWithText(JitanPrimaryButton, 'Add group'), findsOneWidget, reason: 'one button, not two');
   });
 
-  testWidgets('Create group: name and employees, hours, rules, review; saved together', (tester) async {
+  testWidgets('Create group, one page: name and employees, hours, rules; saved together', (tester) async {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
 
     await _tapPrimary(tester, 'Add group');
-    for (final step in ['Group', 'Hours', 'Rules', 'Review']) {
-      expect(find.text(step), findsWidgets, reason: step);
+    fakes.schedules.succeedOptions();
+    await tester.pumpAndSettle();
+    for (final section in ['Group', 'Hours', 'Rules']) {
+      expect(find.text(section), findsWidgets, reason: section);
     }
-    expect(_primary(tester, 'Continue').onPressed, isNull, reason: 'no name yet');
+    expect(find.text('Review'), findsNothing, reason: 'no steps any more');
+    expect(find.text('Continue'), findsNothing);
+    expect(_primary(tester, 'Create group').onPressed, isNull, reason: 'no name yet');
     await tester.enterText(_dialogField(0), '  Van drivers ');
     await tester.pump();
     expect(fakes.groupMembers.calls, contains('candidates new'), reason: 'the group does not exist yet');
+    expect(_primary(tester, 'Create group').onPressed, isNotNull, reason: 'a name is enough: employees and hours are optional');
 
-    // Step 1: the employees, on the same step.
     await tester.tap(find.text('Fabian Peeters · FPT'));
     await tester.pump();
     expect(find.text('Also in White collar'), findsOneWidget);
     expect(
-      find.text('Everyone keeps their current hours. Continue to configure Van drivers, or choose Set hours later on the next step.'),
+      find.text('Everyone keeps their current hours. Set the hours of Van drivers below, or leave them empty for later.'),
       findsOneWidget,
       reason: 'Fabian keeps White collar hours by default',
     );
-    expect(_primary(tester, 'Continue').onPressed, isNotNull, reason: 'all steps remain available');
     expect(find.text('Hours: White collar'), findsOneWidget, reason: 'his choice, on his line');
     await tester.tap(find.text('Kevin De Vos · KDV'));
     await tester.pump();
     expect(find.text('2 chosen'), findsOneWidget);
     await _hoursFrom(tester, 'Hours: Van drivers');
-    await _tapPrimary(tester, 'Continue');
 
-    // Step 2: work hours and break.
-    fakes.schedules.succeedOptions();
-    await tester.pumpAndSettle();
-    expect(find.text('Work days'), findsOneWidget);
-    expect(find.text('Van drivers'), findsWidgets, reason: 'the name under the title');
-    expect(find.text('Set hours later'), findsOneWidget, reason: 'hours are optional');
-    expect(_primary(tester, 'Continue').onPressed, isNull, reason: 'no hours entered yet');
+    // Hours: begun, so they must be complete.
+    expect(find.text('Optional: leave empty to set the hours on the group page later.'), findsOneWidget);
     await _days(tester, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
-    expect(_primary(tester, 'Continue').onPressed, isNull, reason: 'days chosen but no times yet');
+    expect(_primary(tester, 'Create group').onPressed, isNull, reason: 'days chosen but no times yet');
     final times = tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList();
     times[0].onChanged!('08:00');
     times[1].onChanged!('07:30');
@@ -158,33 +155,22 @@ void main() {
     tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList()[1].onChanged!('16:30');
     tester.widgetList<JitanInlineSelect<int>>(find.byType(JitanInlineSelect<int>)).last.onChanged!(30);
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
 
-    // Step 3: tolerance and rounding.
-    expect(find.text('Arrival tolerance'), findsOneWidget);
-    await tester.enterText(find.descendant(of: find.byType(ScheduleMinutesChip).first, matching: find.byType(TextField)), '99');
+    // Rules, on the same page: checked when saving.
+    final arrival = find.descendant(of: find.byType(ScheduleMinutesChip).first, matching: find.byType(TextField));
+    await tester.ensureVisible(arrival);
+    await tester.enterText(arrival, '99');
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
+    await _tapPrimary(tester, 'Create group');
     expect(find.textContaining('Enter 0 to'), findsOneWidget, reason: 'beyond the allowed tolerance');
-    await tester.enterText(find.descendant(of: find.byType(ScheduleMinutesChip).first, matching: find.byType(TextField)), '5');
+    expect(fakes.groupManagement.created, isNull);
+    await tester.enterText(arrival, '5');
     await tester.pump();
-    tester.widget<ScheduleRoundingSelect>(find.byType(ScheduleRoundingSelect).first).onChanged!(
-      const ScheduleRounding(intervalMinutes: 0, roundUp: true),
-    );
-    await tester.pump();
-    await _tapPrimary(tester, 'Continue');
-    expect(find.text('Arrival tolerance'), findsOneWidget, reason: 'missing minutes cannot reach review');
     tester.widget<ScheduleRoundingSelect>(find.byType(ScheduleRoundingSelect).first).onChanged!(
       const ScheduleRounding(intervalMinutes: 90, roundUp: true),
     );
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
-
-    // Step 4: the review.
-    expect(find.text('Mon–Fri'), findsOneWidget);
-    expect(find.text('08:00 – 16:30'), findsOneWidget);
-    expect(find.text('5 min arriving · 0 min leaving'), findsOneWidget);
-    expect(find.text('Start: Up, every 90 min · Finish: No rounding'), findsOneWidget);
+    expect(find.text('Applies from now. You can change the hours later on the group page.'), findsOneWidget, reason: 'above the button');
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Create group'));
     await tester.pump();
     await tester.pump();
@@ -202,31 +188,27 @@ void main() {
     expect(fakes.groupManagement.calls.where((c) => c == 'overview'), hasLength(2), reason: 'the list reloads');
   });
 
-  testWidgets('a duplicate name found at the save is shown under the name, on the first step', (tester) async {
+  testWidgets('a duplicate name found at the save is shown under the name', (tester) async {
     final fakes = _fakes();
     fakes.groupManagement.failNext =
         const ApiClientException.server(409, ApiError(code: ApiErrorCode.duplicateGroupName, message: 'x', field: 'name'));
     await _pump(tester, fakes, '/groups');
 
     await _tapPrimary(tester, 'Add group');
+    fakes.schedules.succeedOptions();
+    await tester.pumpAndSettle();
     await tester.enterText(_dialogField(0), 'Blue collar');
     await tester.pump();
     await tester.tap(find.text('Kevin De Vos · KDV'));
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
-    fakes.schedules.succeedOptions();
-    await tester.pumpAndSettle();
     await _days(tester, ['Mon']);
     final times = tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList();
     times[0].onChanged!('08:00');
     times[1].onChanged!('16:30');
     tester.widgetList<JitanInlineSelect<int>>(find.byType(JitanInlineSelect<int>)).last.onChanged!(30);
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
-    await _tapPrimary(tester, 'Continue');
     await _tapPrimary(tester, 'Create group');
 
-    expect(find.text('Name'), findsOneWidget, reason: 'back on the first step');
     expect(find.text('A group with this name already exists.'), findsOneWidget);
   });
 
@@ -411,23 +393,23 @@ void main() {
     expect(fakes.groupManagement.calls, contains('reactivate 4'));
   });
 
-  testWidgets('Create group keeps one size on every step, so it never jumps', (tester) async {
+  testWidgets('Create group keeps one size as the hours fill in', (tester) async {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
     await _tapPrimary(tester, 'Add group');
-    // The white pop-up itself, not the screen-wide Dialog around it.
-    Size size() => tester.getSize(find.descendant(of: find.byType(JitanSidePanel), matching: find.byType(Material)).first);
+    fakes.schedules.succeedOptions();
+    await tester.pumpAndSettle();
+    Size size() => tester.getSize(find.byType(JitanSidePanel));
     final first = size();
     await tester.enterText(_dialogField(0), 'Drivers');
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
-    fakes.schedules.succeedOptions();
-    await tester.pumpAndSettle();
-    // (Hours is checked in the browser: in the test font its three buttons
-    // need two lines.)
-    await tester.tap(find.text('Set hours later'));
-    await tester.pumpAndSettle();
-    expect(size(), first, reason: 'Review');
+    await _days(tester, ['Mon']);
+    final times = tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList();
+    times[0].onChanged!('08:00');
+    times[1].onChanged!('16:30');
+    tester.widgetList<JitanInlineSelect<int>>(find.byType(JitanInlineSelect<int>)).last.onChanged!(30);
+    await tester.pump();
+    expect(size(), first);
   });
 
   testWidgets('Create group: a click outside the dialog changes nothing', (tester) async {
@@ -445,59 +427,47 @@ void main() {
     expect(find.text('1 chosen'), findsOneWidget, reason: 'nothing lost');
   });
 
-  testWidgets('Create group where everyone keeps their hours: explicit hours and review steps', (tester) async {
+  testWidgets('Create group where everyone keeps their hours, hours left empty', (tester) async {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
     await _tapPrimary(tester, 'Add group');
+    fakes.schedules.succeedOptions();
+    await tester.pumpAndSettle();
     await tester.enterText(_dialogField(0), 'Testing');
     await tester.pump();
     await tester.tap(find.text('Fabian Peeters · FPT'));
     await tester.pump();
     expect(find.text('Hours: White collar'), findsOneWidget);
-    expect(find.widgetWithText(JitanPrimaryButton, 'Create group'), findsNothing);
-    await _tapPrimary(tester, 'Continue');
-    fakes.schedules.succeedOptions();
-    await tester.pumpAndSettle();
-    expect(find.text('Work days'), findsOneWidget);
-    expect(fakes.groupManagement.created, isNull);
-    await tester.tap(find.text('Set hours later'));
-    await tester.pumpAndSettle();
-    expect(find.text('Set later on the group page'), findsOneWidget);
+    expect(find.text('Work days'), findsOneWidget, reason: 'the hours on the same page');
 
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Create group'));
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Work days'), findsNothing, reason: 'review follows an explicit skip');
     final sent = fakes.groupManagement.created!;
     expect((sent.name, sent.schedule), ('Testing', null));
     expect(sent.employeeIds, [11]);
     expect(sent.followEmployeeIds, isEmpty, reason: 'Fabian keeps White collar hours');
   });
 
-  testWidgets('keeping existing hours still allows configuring rules and review', (tester) async {
+  testWidgets('keeping existing hours still allows setting the group hours and rules', (tester) async {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
     await _tapPrimary(tester, 'Add group');
+    fakes.schedules.succeedOptions();
+    await tester.pumpAndSettle();
     await tester.enterText(_dialogField(0), 'Testing');
     await tester.pump();
     await tester.tap(find.text('Fabian Peeters \u00b7 FPT'));
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
-    fakes.schedules.succeedOptions();
-    await tester.pumpAndSettle();
     await _days(tester, ['Mon']);
     final times = tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList();
     times[0].onChanged!('08:00');
     times[1].onChanged!('16:30');
     tester.widgetList<JitanInlineSelect<int>>(find.byType(JitanInlineSelect<int>)).last.onChanged!(30);
     await tester.pump();
-    await _tapPrimary(tester, 'Continue');
     expect(find.text('Arrival tolerance'), findsOneWidget);
-    expect(fakes.groupManagement.created, isNull);
-    await _tapPrimary(tester, 'Continue');
-    expect(find.widgetWithText(JitanPrimaryButton, 'Create group'), findsOneWidget);
-    expect(fakes.groupManagement.created, isNull, reason: 'review does not save automatically');
+    expect(fakes.groupManagement.created, isNull, reason: 'nothing is saved before Create group');
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Create group'));
     await tester.pump();
     await tester.pump();
@@ -510,16 +480,11 @@ void main() {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
     await _tapPrimary(tester, 'Add group');
-    await tester.enterText(_dialogField(0), 'Cleaners');
-    await tester.pump();
-    expect(_primary(tester, 'Continue').onPressed, isNotNull, reason: 'employees are optional');
-    await _tapPrimary(tester, 'Continue');
     fakes.schedules.succeedOptions();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Set hours later'));
-    await tester.pumpAndSettle();
-    expect(find.text('Set later on the group page'), findsOneWidget, reason: 'the review, without attendance rules');
-    expect(find.text('Rounding'), findsNothing);
+    await tester.enterText(_dialogField(0), 'Cleaners');
+    await tester.pump();
+    expect(_primary(tester, 'Create group').onPressed, isNotNull, reason: 'employees and hours are optional');
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Create group'));
     await tester.pump();
     await tester.pump();

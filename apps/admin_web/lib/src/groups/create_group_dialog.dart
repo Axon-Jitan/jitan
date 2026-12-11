@@ -28,11 +28,11 @@ Future<GroupOverview?> showCreateGroupDialog(
   builder: (_) => CreateGroupDialog(groupsApi: groupsApi, membersApi: membersApi, schedulesApi: schedulesApi),
 );
 
-/// Figma `HR / Groups V2`: Group (`1555:2`, the name and the employees),
-/// Hours (`1556:556`, with "Set hours later"), then Rules and Review as in
-/// Schedules (`1552:12`, `1552:201`). "Create group" saves everything
-/// together, so HR sets up a whole group in one pass (product owner,
-/// 2026-10-22); employees and hours may be left for later.
+/// Create group in the side panel, one page (Figma `HR / Groups V3 — create
+/// group, one page`, 2026-12-11): Group (the name and the employees), Hours
+/// and Rules as in Schedules. "Create group" saves everything together, so
+/// HR sets up a whole group in one pass (product owner, 2026-10-22);
+/// employees and hours may be left for later.
 class CreateGroupDialog extends StatefulWidget {
   const CreateGroupDialog({super.key, required this.groupsApi, required this.membersApi, required this.schedulesApi});
 
@@ -56,6 +56,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     _name.addListener(() => _controller.setName(_name.text));
     _arrival.addListener(() => _controller.setArrivalTolerance(_arrival.text));
     _leaving.addListener(() => _controller.setLeavingTolerance(_leaving.text));
+    _controller.loadOptions();
   }
 
   @override
@@ -71,13 +72,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     final created = await _controller.submit();
     if (created != null && mounted) Navigator.of(context).pop(created);
   }
-
-  static const _stepNames = [
-    AdminTextKeys.scheduleStepGroup,
-    AdminTextKeys.scheduleStepHours,
-    AdminTextKeys.scheduleStepRules,
-    AdminTextKeys.scheduleStepReview,
-  ];
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -95,68 +89,41 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ScheduleStepper(current: c.step.index, labels: [for (final key in _stepNames) context.t(key)]),
-            const SizedBox(height: 22),
-            // One height on every step, as in the schedule wizard, so the
-            // pop-up never jumps; a long step scrolls inside it.
-            SizedBox(
-              height: panelWizardStepHeight(MediaQuery.sizeOf(context)),
-              child: SingleChildScrollView(
-                primary: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ...switch (c.step) {
-                      CreateGroupStep.group => _group(context),
-                      CreateGroupStep.hours => _hours(context),
-                      CreateGroupStep.attendance => _rules(context),
-                      CreateGroupStep.review => _review(context),
-                    },
-                    if (failure != null) ...[
-                      const SizedBox(height: 16),
-                      Builder(
-                        builder: (context) {
-                          final keys = failureTextKeysFor(failure);
-                          return JitanInlineError(title: context.t(keys.title), message: context.t(keys.message));
-                        },
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            JitanPanelSection(first: true, title: context.t(AdminTextKeys.scheduleStepGroup), children: _group(context)),
+            JitanPanelSection(
+              title: context.t(AdminTextKeys.scheduleStepHours),
+              children: [
+                Text(context.t(AdminTextKeys.groupsHoursOptional), style: JitanTextStyles.stateMessage.copyWith(fontSize: 13)),
+                const SizedBox(height: 12),
+                ..._hours(context),
+                if (c.hoursFailureKey case final key?) _error(context.t(key)),
+              ],
             ),
+            JitanPanelSection(title: context.t(AdminTextKeys.scheduleStepRules), children: _rules(context)),
+            if (failure != null) ...[
+              const SizedBox(height: 16),
+              Builder(
+                builder: (context) {
+                  final keys = failureTextKeysFor(failure);
+                  return JitanInlineError(title: context.t(keys.title), message: context.t(keys.message));
+                },
+              ),
+            ],
           ],
         ),
+        footer: Text(context.t(AdminTextKeys.groupsReviewNote), style: JitanTextStyles.stateMessage.copyWith(fontSize: 13)),
         leadingActions: [
           JitanSecondaryButton(
-            label: context.t(c.step == CreateGroupStep.group ? CommonTextKeys.cancel : CommonTextKeys.back),
-            onPressed: busy ? null : () => c.step == CreateGroupStep.group ? Navigator.of(context).pop() : c.back(),
+            label: context.t(CommonTextKeys.cancel),
+            onPressed: busy ? null : () => Navigator.of(context).pop(),
           ),
         ],
         actions: [
-          if (c.step == CreateGroupStep.review)
-            JitanPrimaryButton(
-              label: context.t(AdminTextKeys.groupsCreateSubmit),
-              busy: busy,
-              onPressed: c.canSubmit ? _submit : null,
-            )
-          else if (c.step == CreateGroupStep.hours)
-            // "Set hours later" sits next to Continue (1556:556).
-            Wrap(
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                TextButton(
-                  onPressed: busy ? null : c.setHoursLater,
-                  child: Text(context.t(AdminTextKeys.groupsHoursLater), style: JitanTextStyles.buttonLabel.copyWith(color: JitanColors.ink)),
-                ),
-                JitanPrimaryButton(label: context.t(CommonTextKeys.continueAction), onPressed: c.canContinue ? c.next : null),
-              ],
-            )
-          else
-            JitanPrimaryButton(label: context.t(CommonTextKeys.continueAction), onPressed: c.canContinue ? c.next : null),
+          JitanPrimaryButton(
+            label: context.t(AdminTextKeys.groupsCreateSubmit),
+            busy: busy,
+            onPressed: c.canSubmit ? _submit : null,
+          ),
         ],
       );
     },
@@ -174,7 +141,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     child: Text(text, style: JitanTextStyles.fieldError),
   );
 
-  /// Step 1 (1555:2): the name and the employees from every company. A
+  /// Group: the name and the employees from every company. A
   /// ticked employee in other groups chooses whose hours they work.
   List<Widget> _group(BuildContext context) {
     final c = _controller;
@@ -189,7 +156,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         enabled: !c.submitting,
         maxLength: GroupNameRequest.maxNameLength,
         style: JitanTextStyles.inputText,
-        onSubmitted: (_) => _controller.next(),
         decoration: jitanFieldDecoration(
           hintText: context.t(AdminTextKeys.groupsFieldNameHint),
           errorText: error == null ? null : context.t(error),
@@ -202,8 +168,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       ),
       const SizedBox(height: 8),
       EmployeePicker(
-        // The rest of the step: under the name and the search.
-        listHeight: (panelWizardStepHeight(MediaQuery.sizeOf(context)) - 190).clamp(200.0, double.infinity),
         enabled: !c.submitting,
         load: (search) => widget.membersApi.candidates(null, search: search),
         selected: c.selected,
@@ -227,7 +191,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     ];
   }
 
-  /// Step 2 (1556:556): the days, the hours and the break, as in Schedules.
+  /// Hours: the days, the hours and the break, as in Schedules.
   List<Widget> _hours(BuildContext context) => switch (_controller.options) {
     ScheduleOptionsLoading() => [GroupStateText(context.t(AdminTextKeys.scheduleFormOptionsLoading))],
     ScheduleOptionsFailed() => [GroupStateText(context.t(AdminTextKeys.groupsPickerLoadFailed), onRetry: _controller.loadOptions)],
@@ -333,7 +297,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     ];
   }
 
-  /// Step 3: tolerance and rounding, as in Schedules (1552:12).
+  /// Rules: tolerance and rounding, as in Schedules.
   List<Widget> _rules(BuildContext context) {
     final c = _controller;
     final busy = c.submitting;
@@ -375,55 +339,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         ],
       ),
       if (toleranceError != null) _error(context.t(toleranceError, args: {'max': c.maxToleranceMinutes})),
-    ];
-  }
-
-  /// Step 4: everything that will be saved, in the card of Schedules.
-  List<Widget> _review(BuildContext context) {
-    final c = _controller;
-    final t = TranslationScope.of(context);
-    final days = switch (c.options) {
-      ScheduleOptionsLoaded(:final options) => {for (final d in options.days) d.id: d},
-      _ => const <int, ScheduleDay>{},
-    };
-    final employees = [
-      for (final e in c.selected.values)
-        e.groups.isEmpty || c.follows(e) ? e.displayName : context.t(AdminTextKeys.groupsReviewKeeps, args: {'name': e.displayName}),
-    ];
-    final variant = ScheduleVariant(
-      employeeCount: 0,
-      breaks: const [],
-      workDays: [
-        for (final (id, start, finish) in c.enteredHours)
-          if (days[id] case final day?)
-            WorkDaySchedule(
-              day: day,
-              start: WorkBoundary(time: start, toleranceMinutes: 0),
-              finish: WorkBoundary(time: finish, toleranceMinutes: 0),
-            ),
-      ],
-    );
-    Widget row(String labelKey, String value) => JitanSettingsRow(label: context.t(labelKey), value: JitanSettingsRow.text(value));
-    return [
-      JitanSettingsCard(
-        rows: [
-          row(AdminTextKeys.groupsReviewEmployees, employees.isEmpty ? context.t(AdminTextKeys.groupsReviewNoEmployees) : employees.join(', ')),
-          if (c.withHours) ...[
-            row(AdminTextKeys.scheduleRowWorkDays, workDaysText(t, variant)),
-            row(AdminTextKeys.scheduleRowHours, workHoursText(t, variant)),
-            row(AdminTextKeys.scheduleRowBreak, context.t(AdminTextKeys.scheduleFormLengthOption, args: {'minutes': c.breakLength ?? 0})),
-            row(
-              AdminTextKeys.scheduleRowTolerance,
-              toleranceText(t, int.tryParse(c.arrivalTolerance.trim()) ?? 0, int.tryParse(c.leavingTolerance.trim()) ?? 0),
-            ),
-            row(AdminTextKeys.scheduleRowRounding, roundingShortText(t, c.startRounding, c.finishRounding)),
-          ] else
-            row(AdminTextKeys.scheduleRowHours, context.t(AdminTextKeys.groupsReviewHoursLater)),
-        ],
-      ),
-      const SizedBox(height: 14),
-      Text(context.t(AdminTextKeys.groupsReviewNote), style: JitanTextStyles.stateMessage.copyWith(fontSize: 13)),
-      if (c.hoursFailureKey case final key?) _error(context.t(key)),
     ];
   }
 

@@ -5,56 +5,6 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 
-/// The height of every step of the schedule and Create group wizards in
-/// their side panel (product owner, 2026-11-11: steps must not jump): as
-/// tall as the panel leaves under its title, step bar and buttons, so a
-/// long list uses the whole height.
-double panelWizardStepHeight(Size screen) => (screen.height - 300).clamp(260.0, double.infinity);
-
-/// The wizard's progress: one bar per step, filled up to the current one,
-/// with the step's name under it (the current one bold).
-class ScheduleStepper extends StatelessWidget {
-  const ScheduleStepper({super.key, required this.labels, required this.current});
-
-  final List<String> labels;
-  final int current;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (final (index, label) in labels.indexed) ...[
-        if (index > 0) const SizedBox(width: 14),
-        Expanded(
-          child: Semantics(
-            selected: index == current,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: index <= current ? JitanColors.vermilion : JitanColors.inputBorder,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  label,
-                  style: index == current
-                      ? JitanTextStyles.fieldLabel.copyWith(color: JitanColors.ink, fontWeight: FontWeight.w600)
-                      : JitanTextStyles.fieldLabel,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    ],
-  );
-}
-
 /// A time HR types in ("0730" or "7:30" becomes "07:30"), in the same
 /// outlined box as the other fields. [onChanged] gets the text as typed;
 /// the form checks it is a valid HH:mm.

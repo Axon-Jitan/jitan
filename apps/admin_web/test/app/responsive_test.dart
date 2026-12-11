@@ -398,18 +398,14 @@ void main() {
       _fitsTheWindow(tester, width, 'Groups');
 
       await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add group'));
+      await tester.pump();
+      schedules.succeedOptions();
       await tester.pumpAndSettle();
       await tester.enterText(find.descendant(of: find.byType(JitanSidePanel), matching: find.byType(TextField)).first, 'Drivers');
       await tester.pump();
       await tester.tap(find.text('Fabian Peeters · FPT'));
       await tester.pump();
-      _fitsTheWindow(tester, width, 'Create group, Group');
-      await tester.ensureVisible(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.pump();
-      schedules.succeedOptions();
-      await tester.pumpAndSettle();
-      _fitsTheWindow(tester, width, 'Create group, Hours');
+      _fitsTheWindow(tester, width, 'Create group, one page');
       for (final dot in tester.widgetList<ScheduleDayDot>(find.byType(ScheduleDayDot)).take(5).toList()) {
         dot.onPressed!();
       }
@@ -426,16 +422,9 @@ void main() {
       times[1].onChanged!('16:30');
       tester.widgetList<JitanInlineSelect<int>>(find.byType(JitanInlineSelect<int>)).last.onChanged!(30);
       await tester.pump();
-      await tester.ensureVisible(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.pumpAndSettle();
       expect(find.text('Arrival tolerance'), findsOneWidget);
-      _fitsTheWindow(tester, width, 'Create group, Rules');
-      await tester.ensureVisible(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.pumpAndSettle();
       expect(find.text('Create group'), findsWidgets);
-      _fitsTheWindow(tester, width, 'Create group, Review');
+      _fitsTheWindow(tester, width, 'Create group, filled in');
     });
 
     testWidgets('a group page at $width px', (tester) async {
