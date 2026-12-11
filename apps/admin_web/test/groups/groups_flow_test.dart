@@ -54,7 +54,7 @@ Future<void> _tapPrimary(WidgetTester tester, String label) async {
 }
 
 /// The text fields of the open dialog: the name first, then the search.
-Finder _dialogField(int index) => find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)).at(index);
+Finder _dialogField(int index) => find.descendant(of: find.byWidgetPredicate((w) => w is Dialog || w is JitanSidePanel), matching: find.byType(TextField)).at(index);
 
 /// Chooses the working days by their round buttons.
 Future<void> _days(WidgetTester tester, List<String> names) async {
@@ -416,7 +416,7 @@ void main() {
     await _pump(tester, fakes, '/groups');
     await _tapPrimary(tester, 'Add group');
     // The white pop-up itself, not the screen-wide Dialog around it.
-    Size size() => tester.getSize(find.descendant(of: find.byType(Dialog), matching: find.byType(Material)).first);
+    Size size() => tester.getSize(find.descendant(of: find.byType(JitanSidePanel), matching: find.byType(Material)).first);
     final first = size();
     await tester.enterText(_dialogField(0), 'Drivers');
     await tester.pump();

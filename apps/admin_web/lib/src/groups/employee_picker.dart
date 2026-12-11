@@ -23,6 +23,7 @@ class EmployeePicker extends StatefulWidget {
     required this.onChanged,
     this.enabled = true,
     this.trailing,
+    this.listHeight = 280,
   });
 
   /// The employees matching a search (`null`: no search).
@@ -36,15 +37,16 @@ class EmployeePicker extends StatefulWidget {
   /// Shown on the right of a ticked employee's line; `null` adds nothing.
   final Widget? Function(GroupMember employee)? trailing;
 
+  /// The list area's one height (loading, empty or full alike); a long list
+  /// scrolls inside the card. A side panel passes what it has room for.
+  final double listHeight;
+
   @override
   State<EmployeePicker> createState() => _EmployeePickerState();
 }
 
 class _EmployeePickerState extends State<EmployeePicker> {
   static const _searchDelay = Duration(milliseconds: 300);
-
-  /// The list area's one height; a long list scrolls inside the card.
-  static const _maxListHeight = 280.0;
 
   List<GroupMember>? _employees;
   ApiClientException? _failure;
@@ -124,7 +126,7 @@ class _EmployeePickerState extends State<EmployeePicker> {
     // One height whether loading, empty or full, so the pop-up never jumps.
     if (state != null) {
       return SizedBox(
-        height: _maxListHeight,
+        height: widget.listHeight,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: state,
@@ -132,7 +134,7 @@ class _EmployeePickerState extends State<EmployeePicker> {
       );
     }
     return Container(
-      height: _maxListHeight,
+      height: widget.listHeight,
       decoration: BoxDecoration(
         color: JitanColors.surface,
         borderRadius: BorderRadius.circular(14),

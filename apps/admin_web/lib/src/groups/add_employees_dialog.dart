@@ -16,7 +16,7 @@ Future<List<GroupMember>?> showAddEmployeesDialog(
   required GroupMembersApi membersApi,
   required GroupOverview group,
   bool groupHasHours = false,
-}) => showJitanModal<List<GroupMember>>(
+}) => showJitanSidePanel<List<GroupMember>>(
   context,
   // A click beside the dialog must not throw away what HR entered.
   barrierDismissible: false,
@@ -70,8 +70,7 @@ class _AddEmployeesDialogState extends State<AddEmployeesDialog> {
   @override
   Widget build(BuildContext context) {
     final failure = _failure;
-    return JitanModal(
-      width: 520,
+    return JitanSidePanel(
       title: context.t(AdminTextKeys.groupsPickerTitle),
       subtitle: context.t(AdminTextKeys.groupsPickerSubtitle, args: {'group': widget.group.name}),
       onClose: _busy ? null : () => Navigator.of(context).pop(),
@@ -79,6 +78,8 @@ class _AddEmployeesDialogState extends State<AddEmployeesDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           EmployeePicker(
+            // The panel's height, under its title and search, above the buttons.
+            listHeight: (MediaQuery.sizeOf(context).height - 330).clamp(200.0, double.infinity),
             enabled: !_busy,
             load: (search) => widget.membersApi.candidates(widget.group.id, search: search),
             selected: _selected,

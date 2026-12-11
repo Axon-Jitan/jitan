@@ -11,6 +11,10 @@ import '../l10n/admin_text_keys.dart';
 /// the pop-up still fits.
 double wizardStepHeight(Size screen) => (screen.height - 330).clamp(260.0, 470.0);
 
+/// The same in a side panel: every step as tall as the panel leaves under
+/// its title, step bar and buttons, so a long list uses the whole height.
+double panelWizardStepHeight(Size screen) => (screen.height - 300).clamp(260.0, double.infinity);
+
 /// The wizard's progress: one bar per step, filled up to the current one,
 /// with the step's name under it (the current one bold).
 class ScheduleStepper extends StatelessWidget {

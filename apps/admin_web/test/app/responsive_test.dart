@@ -405,7 +405,7 @@ void main() {
 
       await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add group'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)).first, 'Drivers');
+      await tester.enterText(find.descendant(of: find.byType(JitanSidePanel), matching: find.byType(TextField)).first, 'Drivers');
       await tester.pump();
       await tester.tap(find.text('Fabian Peeters · FPT'));
       await tester.pump();

@@ -21,7 +21,7 @@ Future<GroupOverview?> showCreateGroupDialog(
   required GroupManagementApi groupsApi,
   required GroupMembersApi membersApi,
   required SchedulesApi schedulesApi,
-}) => showJitanModal<GroupOverview>(
+}) => showJitanSidePanel<GroupOverview>(
   context,
   // A click beside the dialog must not throw away what HR entered.
   barrierDismissible: false,
@@ -87,8 +87,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       final busy = c.submitting;
       final failure = c.failure;
       final name = c.name.trim();
-      return JitanModal(
-        width: 520,
+      return JitanSidePanel(
         title: context.t(AdminTextKeys.groupsCreateTitle),
         // On every step, so the pop-up keeps one size: the name as typed.
         subtitle: name.isEmpty ? context.t(AdminTextKeys.groupsNewGroup) : name,
@@ -101,7 +100,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             // One height on every step, as in the schedule wizard, so the
             // pop-up never jumps; a long step scrolls inside it.
             SizedBox(
-              height: wizardStepHeight(MediaQuery.sizeOf(context)),
+              height: panelWizardStepHeight(MediaQuery.sizeOf(context)),
               child: SingleChildScrollView(
                 primary: false,
                 child: Column(
@@ -203,6 +202,8 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       ),
       const SizedBox(height: 8),
       EmployeePicker(
+        // The rest of the step: under the name and the search.
+        listHeight: (panelWizardStepHeight(MediaQuery.sizeOf(context)) - 190).clamp(200.0, double.infinity),
         enabled: !c.submitting,
         load: (search) => widget.membersApi.candidates(null, search: search),
         selected: c.selected,
