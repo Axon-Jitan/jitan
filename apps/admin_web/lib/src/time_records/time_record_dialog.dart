@@ -12,7 +12,7 @@ import 'time_record_timeline.dart';
 /// Opens a day. Returns the correction HR chose from it ("Correct time" or
 /// "Review correction"), or `null` when HR only closed it.
 Future<TimeCorrectionStep?> showTimeRecordDialog(BuildContext context, {required TimeRecordDay day, required bool mayCorrect}) =>
-    showJitanModal<TimeCorrectionStep>(context, builder: (_) => TimeRecordDialog(day: day, mayCorrect: mayCorrect));
+    showJitanSidePanel<TimeCorrectionStep>(context, builder: (_) => TimeRecordDialog(day: day, mayCorrect: mayCorrect));
 
 /// Figma `HR / Time records V2 — a day` (`1566:2`): the employee and the
 /// day, the start and finish as registered (actual) and as they count

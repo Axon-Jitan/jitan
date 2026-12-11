@@ -12,7 +12,7 @@ import 'report_popup_numbers.dart';
 import 'report_text.dart';
 
 Future<void> showProjectReportDialog(BuildContext context, {required ProjectReportProject project, required ChosenPeriod period}) =>
-    showJitanModal<void>(context, builder: (_) => ProjectReportDialog(project: project, period: period));
+    showJitanSidePanel<void>(context, builder: (_) => ProjectReportDialog(project: project, period: period));
 
 /// One project's period (Figma `HR / Reports V2 — a project` `1572:593`):
 /// its numbers, then each employee who worked on it or travelled for it, in
@@ -40,7 +40,6 @@ class ProjectReportDialog extends StatelessWidget {
     final phone = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
     return TimeRecordPopup(
       width: ReportEmployeeDialog.width,
-      height: ReportEmployeeDialog.height,
       title: project.project.fullName,
       subtitle: _subtitle(context),
       body: [

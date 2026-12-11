@@ -100,7 +100,7 @@ Future<void> _reason(WidgetTester tester, String text) async {
 
 /// The pop-up's white surface.
 Size _popupSize(WidgetTester tester) =>
-    tester.getSize(find.descendant(of: find.byType(Dialog).last, matching: find.byType(Material)).first);
+    tester.getSize(find.byType(JitanSidePanel).last);
 
 void main() {
   test('a typed time is arranged as HH:mm', () {

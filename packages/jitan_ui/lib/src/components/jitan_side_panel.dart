@@ -49,6 +49,8 @@ class JitanSidePanel extends StatelessWidget {
     this.actions = const [],
     this.leadingActions = const [],
     this.onClose,
+    this.footer,
+    this.panelWidth = width,
   });
 
   static const width = 560.0;
@@ -67,6 +69,13 @@ class JitanSidePanel extends StatelessWidget {
   /// The ✕ at the top right; `null` hides it (while saving, for example).
   final VoidCallback? onClose;
 
+  /// A line kept above the buttons, outside the scrolling body (a note on
+  /// what saving does, for example).
+  final Widget? footer;
+
+  /// [width] unless a page needs more room (a report's table).
+  final double panelWidth;
+
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context).width;
@@ -80,7 +89,7 @@ class JitanSidePanel extends StatelessWidget {
           boxShadow: [BoxShadow(color: Color(0x1F000000), blurRadius: 32, offset: Offset(-8, 0))],
         ),
         child: SizedBox(
-          width: phone ? screen : width,
+          width: phone ? screen : panelWidth,
           height: double.infinity,
           child: ColoredBox(
             color: JitanColors.surface,
@@ -92,6 +101,7 @@ class JitanSidePanel extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(side, 0, side, 24), child: body),
                 ),
+                if (footer case final footer?) Padding(padding: EdgeInsets.fromLTRB(side, 0, side, 4), child: footer),
                 if (actions.isNotEmpty || leadingActions.isNotEmpty)
                   Padding(padding: EdgeInsets.fromLTRB(side, 12, side, side), child: _footer()),
               ],

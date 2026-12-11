@@ -39,7 +39,7 @@ Future<bool> showTimeCorrection(
   required int companyId,
   required TimeCorrectionStep step,
 }) async {
-  final outcome = await showJitanModal<TimeCorrectionOutcome>(
+  final outcome = await showJitanSidePanel<TimeCorrectionOutcome>(
     context,
     // A tap beside the window must not lose what HR typed, or hide a save.
     barrierDismissible: false,

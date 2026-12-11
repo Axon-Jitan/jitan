@@ -12,7 +12,7 @@ import 'report_popup_numbers.dart';
 import 'report_text.dart';
 
 Future<void> showReportEmployeeDialog(BuildContext context, {required HoursReportEmployee employee, required ChosenPeriod period}) =>
-    showJitanModal<void>(context, builder: (_) => ReportEmployeeDialog(employee: employee, period: period));
+    showJitanSidePanel<void>(context, builder: (_) => ReportEmployeeDialog(employee: employee, period: period));
 
 /// One employee's period (Figma `HR / Reports V2 — an employee` `1572:240`):
 /// their numbers, then their days in one card. 640 × 600 for every
@@ -24,7 +24,6 @@ class ReportEmployeeDialog extends StatelessWidget {
   final ChosenPeriod period;
 
   static const width = 640.0;
-  static const height = 600.0;
 
   Widget _status(BuildContext context, HoursReportDay day) {
     final away = day.awayMinutes > 0 && day.status == TimeRecordStatus.complete;
@@ -48,7 +47,6 @@ class ReportEmployeeDialog extends StatelessWidget {
     final phone = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
     return TimeRecordPopup(
       width: width,
-      height: height,
       title: ReportText.name(employee),
       subtitle: '${PeriodText.range(context, period.from, period.to)} · ${employee.code}',
       body: [
