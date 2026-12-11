@@ -89,6 +89,27 @@ class TripKilometres {
     return totals;
   }
 
+  /// The totals of [userIds] from [from] up to [to], per employee and
+  /// workplace day: one read of the activities and one of the places for
+  /// all of them, however many days (the dashboard, Time records).
+  Future<Map<(int, DateTime), TripTotals>> byUserDay(List<int> userIds, DateTime from, DateTime to) async {
+    final rows = await _activities.ofUsers(_executor, userIds, from, to);
+    if (rows.isEmpty) return const {};
+    final points = await _points();
+    final totals = <(int, DateTime), TripTotals>{};
+    for (final MapEntry(key: userId, value: activities) in rows.entries) {
+      final days = <DateTime, List<ActivityRow>>{};
+      for (final row in activities) {
+        final local = _clock.wallClockOf(row.at);
+        days.putIfAbsent(DateTime.utc(local.year, local.month, local.day), () => []).add(row);
+      }
+      for (final MapEntry(key: date, value: day) in days.entries) {
+        totals[(userId, date)] = await _total(tripsOf(day), points);
+      }
+    }
+    return totals;
+  }
+
   Future<Map<int, GeoPoint>> _points() async => {
     for (final location in await _locations.all(_executor))
       if (location.point != null) location.id: location.point!,

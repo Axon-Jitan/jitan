@@ -140,7 +140,7 @@ class TimeRecordService {
       from: first,
       to: last,
     );
-    return [for (final day in days) await _withTrips(day.pending.isEmpty ? day : await _withPreview(day))];
+    return _withTrips([for (final day in days) day.pending.isEmpty ? day : await _withPreview(day)]);
   }
 
   /// ISO weekdays on which each employee has a "Work – start" schedule.
@@ -183,15 +183,29 @@ class TimeRecordService {
     );
   }
 
-  /// [day] with its trips and their distance (D23, D46), when it had travel.
-  Future<TimeRecordDay> _withTrips(TimeRecordDay day) async {
+  /// [days] with their trips and distance (D23, D46) where they had travel.
+  /// Looked up once for all of them, not day by day: a period of many days
+  /// took one query per day before (2026-12-11).
+  Future<List<TimeRecordDay>> _withTrips(List<TimeRecordDay> days) async {
     final kilometres = _kilometres;
-    if (kilometres == null || day.transportMinutes == 0) return day;
-    final from = _clock.utcOf(DateTime(day.date.year, day.date.month, day.date.day));
-    final to = _clock.utcOf(DateTime(day.date.year, day.date.month, day.date.day + 1));
-    final totals = (await kilometres.ofUsers([day.employeeId], from, to))[day.employeeId];
-    if (totals == null) return day;
-    return day.copyWith(trips: totals.trips, distanceMetres: totals.metres, tripsWithoutDistance: totals.unknown);
+    final travel = [for (final day in days) if (day.transportMinutes > 0) day];
+    if (kilometres == null || travel.isEmpty) return days;
+    var first = travel.first.date, last = travel.first.date;
+    for (final day in travel) {
+      if (day.date.isBefore(first)) first = day.date;
+      if (day.date.isAfter(last)) last = day.date;
+    }
+    final totals = await kilometres.byUserDay(
+      {for (final day in travel) day.employeeId}.toList(),
+      _clock.utcOf(DateTime(first.year, first.month, first.day)),
+      _clock.utcOf(DateTime(last.year, last.month, last.day + 1)),
+    );
+    TimeRecordDay withTotals(TimeRecordDay day) {
+      final t = day.transportMinutes > 0 ? totals[(day.employeeId, day.date)] : null;
+      return t == null ? day : day.copyWith(trips: t.trips, distanceMetres: t.metres, tripsWithoutDistance: t.unknown);
+    }
+
+    return [for (final day in days) withTotals(day)];
   }
 
   static DateTime _parseDate(String? value, String field) {
