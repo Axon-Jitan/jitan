@@ -29,12 +29,13 @@ class ScheduleOptionsFailed extends ScheduleOptionsState {
 /// A text key and its arguments, shown under the form.
 typedef ScheduleFormMessage = ({String key, Map<String, Object> args});
 
-/// The steps of the schedule wizard, in order (Figma `HR / Schedules V3`):
-/// Hours (the group, days, hours and break), Rules, Review.
-enum ScheduleStep { hours, attendance, review }
+/// The parts of the schedule form, each with its own checks (Figma
+/// `HR / Schedules V4 — create schedule, one page`): Hours (the group, days,
+/// hours and break) and Rules.
+enum ScheduleSection { hours, rules }
 
-/// State of the Create / Edit schedule wizard: a group's whole schedule in
-/// one pass, Hours → Rules → Review, and
+/// State of the Create / Edit schedule form: a group's whole schedule on one
+/// page (Hours and Rules, 2026-12-11; a wizard before), and
 /// one save (`PUT /schedules/groups/{groupId}`, hours and break together in
 /// one transaction). Every schedule has a break; HR only chooses its length
 /// and the server places it in the middle of each working day (product
@@ -83,11 +84,6 @@ class ScheduleFormController extends ChangeNotifier {
   /// Editing a group's schedule: the group is fixed.
   bool _editing = false;
   bool get editing => _editing;
-
-  ScheduleStep _step = ScheduleStep.hours;
-  bool get onFirstStep => _step == ScheduleStep.hours;
-  ScheduleStep get step => _step;
-  bool get onLastStep => _step == ScheduleStep.review;
 
   final Set<int> _dayIds = {};
   Set<int> get dayIds => Set.unmodifiable(_dayIds);
@@ -144,17 +140,15 @@ class ScheduleFormController extends ChangeNotifier {
   bool get conflict =>
       !_editing && group != null && (hasSchedule(group!, ScheduleKind.workHours) || hasSchedule(group!, ScheduleKind.breaks));
 
-  /// Whether "Continue" may be pressed on the current step.
-  bool get canContinue =>
+  /// Whether Save may be pressed: a group that can hold a schedule, and at
+  /// least one day. Everything else is checked when saving.
+  bool get canSave =>
       !_submitting &&
-      switch (_step) {
-        ScheduleStep.hours =>
-          group != null && !blocked && !conflict && _options is ScheduleOptionsLoaded && _dayIds.isNotEmpty,
-        ScheduleStep.attendance => true,
-        ScheduleStep.review => false,
-      };
-
-  bool get canSave => onLastStep && !_submitting && group != null && !blocked;
+      group != null &&
+      !blocked &&
+      !conflict &&
+      _options is ScheduleOptionsLoaded &&
+      _dayIds.isNotEmpty;
 
   ({String? start, String? finish}) hoursOf(int dayId) => _dayHours[dayId] ?? (start: null, finish: null);
 
@@ -213,27 +207,6 @@ class ScheduleFormController extends ChangeNotifier {
 
   void setFinishRounding(ScheduleRounding? rounding) => _change(() => _finishRounding = rounding);
 
-  /// Goes to the next step when the current one is complete; otherwise
-  /// [fieldErrors] say what is missing.
-  void next() {
-    final current = group;
-    final loaded = _options;
-    if (!canContinue || current == null || loaded is! ScheduleOptionsLoaded) return;
-    _fieldErrors.clear();
-    _failure = null;
-    _validate(_step, loaded.options);
-    if (_fieldErrors.isEmpty) _step = ScheduleStep.values[_step.index + 1];
-    _notify();
-  }
-
-  void back() {
-    if (onFirstStep || _submitting) return;
-    _step = ScheduleStep.values[_step.index - 1];
-    _fieldErrors.clear();
-    _failure = null;
-    _notify();
-  }
-
   /// Switches to editing the selected group's schedule, filled in with it.
   /// When the employees differ, the set most of them have.
   void editExisting() {
@@ -261,22 +234,21 @@ class ScheduleFormController extends ChangeNotifier {
     _change(() {});
   }
 
-  /// Saves the whole schedule. The group's schedule as the server stored
-  /// it, or `null` when it was refused ([fieldErrors] / [failure] say why,
-  /// on the step concerned).
+  /// Checks both parts and saves the whole schedule. The group's schedule as
+  /// the server stored it, or `null` when it was refused ([fieldErrors] /
+  /// [failure] say why, next to the field concerned).
   Future<GroupSchedule?> submit() async {
     final current = group;
     final loaded = _options;
     if (current == null || loaded is! ScheduleOptionsLoaded || _submitting) return null;
     _fieldErrors.clear();
     _failure = null;
-    for (final step in [ScheduleStep.hours, ScheduleStep.attendance]) {
-      _validate(step, loaded.options);
-      if (_fieldErrors.isNotEmpty) {
-        _step = step;
-        _notify();
-        return null;
-      }
+    for (final section in ScheduleSection.values) {
+      _validate(section, loaded.options);
+    }
+    if (_fieldErrors.isNotEmpty) {
+      _notify();
+      return null;
     }
 
     final days = _selectedDays(loaded.options);
@@ -312,11 +284,11 @@ class ScheduleFormController extends ChangeNotifier {
     for (final day in options.days) if (_dayIds.contains(day.id)) day,
   ];
 
-  /// The checks of one step (the review step has none).
-  void _validate(ScheduleStep step, ScheduleOptions options) {
+  /// The checks of one part of the form.
+  void _validate(ScheduleSection section, ScheduleOptions options) {
     final days = _selectedDays(options);
-    switch (step) {
-      case ScheduleStep.hours:
+    switch (section) {
+      case ScheduleSection.hours:
         if (days.isEmpty) _error(fieldDays, AdminTextKeys.scheduleErrorNoDays);
         for (final day in days) {
           final start = _minutes(effectiveHoursOf(day.id).start), finish = _minutes(effectiveHoursOf(day.id).finish);
@@ -326,7 +298,7 @@ class ScheduleFormController extends ChangeNotifier {
             _error(fieldHours, AdminTextKeys.scheduleErrorFinishBeforeStart);
           }
         }
-        // The break is on the same step as the hours.
+        // The break is in the same part as the hours.
         final length = _breakLength;
         if (length == null) {
           _error(fieldBreak, AdminTextKeys.scheduleErrorBreakIncomplete);
@@ -339,7 +311,7 @@ class ScheduleFormController extends ChangeNotifier {
             _error(fieldBreak, AdminTextKeys.scheduleErrorBreakOutside);
           }
         }
-      case ScheduleStep.attendance:
+      case ScheduleSection.rules:
         for (final (field, rounding) in [(SetWorkHoursRequest.fieldStartRounding, _startRounding), (SetWorkHoursRequest.fieldFinishRounding, _finishRounding)]) {
           if (rounding != null && !options.roundingIntervalMinutes.contains(rounding.intervalMinutes)) {
             _error(field, AdminTextKeys.scheduleRoundingCustomError, {'max': options.roundingIntervalMinutes.last});
@@ -351,27 +323,24 @@ class ScheduleFormController extends ChangeNotifier {
             _error(field, AdminTextKeys.scheduleErrorTolerance, {'max': options.maxToleranceMinutes});
           }
         }
-      case ScheduleStep.review:
     }
   }
 
-  /// Shows a refusal from the server on the step whose field it concerns.
+  /// Shows a refusal from the server next to the field it concerns.
   void _serverFailure(GroupSchedule current, ApiClientException failure) {
     final error = failure.error;
     switch (error?.code) {
       case ApiErrorCode.validationFailed:
-        final (step, field) = switch (error!.field) {
-          SetWorkHoursRequest.fieldStartRounding => (ScheduleStep.attendance, SetWorkHoursRequest.fieldStartRounding),
-          SetWorkHoursRequest.fieldFinishRounding => (ScheduleStep.attendance, SetWorkHoursRequest.fieldFinishRounding),
-          SetWorkHoursRequest.fieldArrivalTolerance => (ScheduleStep.attendance, fieldArrival),
-          SetWorkHoursRequest.fieldLeavingTolerance => (ScheduleStep.attendance, fieldLeaving),
-          SetGroupScheduleRequest.fieldBreakMinutes => (ScheduleStep.hours, fieldBreak),
-          _ => (ScheduleStep.hours, fieldHours),
+        final field = switch (error!.field) {
+          SetWorkHoursRequest.fieldStartRounding => SetWorkHoursRequest.fieldStartRounding,
+          SetWorkHoursRequest.fieldFinishRounding => SetWorkHoursRequest.fieldFinishRounding,
+          SetWorkHoursRequest.fieldArrivalTolerance => fieldArrival,
+          SetWorkHoursRequest.fieldLeavingTolerance => fieldLeaving,
+          SetGroupScheduleRequest.fieldBreakMinutes => fieldBreak,
+          _ => fieldHours,
         };
-        _step = step;
         _error(field, AdminTextKeys.scheduleErrorDays);
       case ApiErrorCode.groupWithoutEmployees:
-        _step = ScheduleStep.hours;
         _error(fieldForm, AdminTextKeys.scheduleFormBlocked, {'group': current.group.name});
       default:
         _failure = failure;

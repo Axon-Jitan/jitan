@@ -28,13 +28,12 @@ void main() {
     return c;
   }
 
-  /// A new schedule for "New group", Monday and Friday 07:30–16:00, on the
-  /// Working hours & break step (no break length yet).
+  /// A new schedule for "New group", Monday and Friday 07:30–16:00 (no
+  /// break length yet).
   Future<ScheduleFormController> filledIn() async {
     final c = await ready();
     c
       ..selectGroup(2)
-      ..next()
       ..toggleDay(11)
       ..toggleDay(15)
       ..setStart('07:30')
@@ -44,30 +43,24 @@ void main() {
 
   setUp(() => api = FakeSchedulesApi());
 
-  test('the steps in order; Continue needs a group and a day; the break is asked with the hours', () async {
+  test('one page: Save needs a group and a day; everything else is checked when saving', () async {
     final c = await ready();
-    expect((c.step, c.canContinue), (ScheduleStep.hours, false), reason: 'no group yet');
+    expect(c.canSave, isFalse, reason: 'no group yet');
 
     c.selectGroup(2);
-    expect((c.step, c.canContinue), (ScheduleStep.hours, false), reason: 'no day yet');
+    expect(c.canSave, isFalse, reason: 'no day yet');
 
     c
       ..toggleDay(11)
       ..setStart('08:00')
-      ..setFinish('16:00')
-      ..next();
-    expect(c.step, ScheduleStep.hours, reason: 'a break is required on the same step');
+      ..setFinish('16:00');
+    expect(c.canSave, isTrue);
+    expect(await c.submit(), isNull, reason: 'a break is required');
     expect(c.fieldErrors[ScheduleFormController.fieldBreak]?.key, AdminTextKeys.scheduleErrorBreakIncomplete);
+    expect(api.writes, isEmpty);
 
-    c
-      ..setBreakLength(30)
-      ..next();
-    expect(c.step, ScheduleStep.attendance);
-    c.next();
-    expect((c.step, c.onLastStep, c.canSave), (ScheduleStep.review, true, true));
-
-    c.back();
-    expect(c.step, ScheduleStep.attendance);
+    c.setBreakLength(30);
+    expect(await c.submit(), isNotNull);
   });
 
   test('per day, every chosen day starts with the shared hours; a day added later too', () async {
@@ -90,11 +83,9 @@ void main() {
     final c = await filledIn();
     c
       ..setBreakLength(30)
-      ..next()
       ..arrivalTolerance = '5'
       ..leavingTolerance = '0'
-      ..setStartRounding(const ScheduleRounding(intervalMinutes: 15, roundUp: true))
-      ..next();
+      ..setStartRounding(const ScheduleRounding(intervalMinutes: 15, roundUp: true));
 
     expect(await c.submit(), isNotNull);
 
@@ -111,7 +102,6 @@ void main() {
     final c = await ready();
     c
       ..selectGroup(2)
-      ..next()
       ..toggleDay(11)
       ..toggleDay(15)
       ..setSameHours(false)
@@ -119,10 +109,7 @@ void main() {
       ..setDayFinish(11, '16:30')
       ..setDayStart(15, '08:00')
       ..setDayFinish(15, '12:00')
-      ..next()
-      ..setBreakLength(15)
-      ..next()
-      ..next();
+      ..setBreakLength(15);
 
     await c.submit();
 
@@ -130,40 +117,35 @@ void main() {
     expect([for (final d in request.workHours.days) (d.dayId, d.finish)], [(11, '16:30'), (15, '12:00')]);
   });
 
-  test('each step checks its own fields before moving on', () async {
+  test('Save checks every field of both parts; nothing is sent while one is wrong', () async {
     final c = await ready();
     c
       ..selectGroup(2)
-      ..next()
       ..toggleDay(11)
       ..setStart('16:00')
-      ..setFinish('08:00')
-      ..next();
-    expect(c.step, ScheduleStep.hours);
+      ..setFinish('08:00');
+    await c.submit();
     expect(c.fieldErrors[ScheduleFormController.fieldHours]?.key, AdminTextKeys.scheduleErrorFinishBeforeStart);
     expect(c.fieldErrors[ScheduleFormController.fieldBreak]?.key, isNot(AdminTextKeys.scheduleErrorBreakOutside),
         reason: 'wrong hours are not also a break that does not fit');
 
     c
       ..setStart('08:00')
-      ..setFinish('08:30')
-      ..next()
-      ..next();
+      ..setFinish('08:30');
+    await c.submit();
     expect(c.fieldErrors[ScheduleFormController.fieldBreak]?.key, AdminTextKeys.scheduleErrorBreakIncomplete);
 
-    c
-      ..setBreakLength(30)
-      ..next();
+    c.setBreakLength(30);
+    await c.submit();
     expect(c.fieldErrors[ScheduleFormController.fieldBreak]?.key, AdminTextKeys.scheduleErrorBreakOutside,
         reason: 'a 30-minute break in a 30-minute day');
 
     c
       ..setBreakLength(15)
-      ..next()
-      ..arrivalTolerance = '61'
-      ..next();
-    expect(c.step, ScheduleStep.attendance);
-    expect(c.fieldErrors[ScheduleFormController.fieldArrival]?.key, AdminTextKeys.scheduleErrorTolerance);
+      ..arrivalTolerance = '61';
+    await c.submit();
+    expect(c.fieldErrors[ScheduleFormController.fieldArrival]?.key, AdminTextKeys.scheduleErrorTolerance,
+        reason: 'the rules are checked at the same time');
     expect(api.writes, isEmpty);
   });
 
@@ -171,13 +153,13 @@ void main() {
     final c = await ready();
 
     c.selectGroup(3);
-    expect((c.blocked, c.canContinue), (true, false));
+    expect((c.blocked, c.canSave), (true, false));
 
     c.selectGroup(1);
-    expect((c.conflict, c.canContinue), (true, false));
+    expect((c.conflict, c.canSave), (true, false));
 
     c.editExisting();
-    expect((c.editing, c.conflict, c.canContinue), (true, false, true));
+    expect((c.editing, c.conflict, c.canSave), (true, false, true));
   });
 
   test('editing fills in the hours, the break and the attendance rules', () async {
@@ -190,26 +172,19 @@ void main() {
     expect(c.finishRounding?.roundUp, isFalse);
   });
 
-  test('server refusals return to the step concerned', () async {
+  test('server refusals show next to the field concerned', () async {
     final c = await ready(group: blue);
-    c
-      ..next()
-      ..next()
-      ..next()
-      ..next();
-    expect(c.step, ScheduleStep.review);
 
     api.writeFailure = ApiClientExceptionFor.validation(SetGroupScheduleRequest.fieldBreakMinutes);
     expect(await c.submit(), isNull);
-    expect(c.step, ScheduleStep.hours, reason: 'the break is on the hours step');
+    expect(c.fieldErrors.keys, [ScheduleFormController.fieldBreak]);
 
     api.writeFailure = ApiClientExceptionFor.validation(SetWorkHoursRequest.fieldDays);
     await c.submit();
-    expect(c.step, ScheduleStep.hours);
+    expect(c.fieldErrors.keys, [ScheduleFormController.fieldHours]);
 
     api.writeFailure = serverError(409, ApiErrorCode.groupWithoutEmployees);
     await c.submit();
-    expect(c.step, ScheduleStep.hours);
     expect(c.fieldErrors[ScheduleFormController.fieldForm]?.key, AdminTextKeys.scheduleFormBlocked);
 
     api.writeFailure = serverError(503, ApiErrorCode.databaseUnavailable);
@@ -235,17 +210,16 @@ void main() {
     }
   });
 
-  test('a time typed wrongly stops at its step', () async {
+  test('a time typed wrongly stops the save, under the hours', () async {
     final c = await ready();
     c
       ..selectGroup(2)
-      ..next()
       ..toggleDay(11)
       ..setStart('8')
       ..setFinish('16:00')
-      ..next();
+      ..setBreakLength(30);
 
-    expect(c.step, ScheduleStep.hours);
+    expect(await c.submit(), isNull);
     expect(c.fieldErrors[ScheduleFormController.fieldHours]?.key, AdminTextKeys.scheduleErrorDays);
   });
 }

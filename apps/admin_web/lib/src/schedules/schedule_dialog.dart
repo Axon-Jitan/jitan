@@ -27,10 +27,10 @@ Future<GroupSchedule?> showScheduleDialog(
   builder: (_) => ScheduleDialog(api: api, groups: groups, options: options, group: group, groupId: groupId, fromGroupPage: fromGroupPage),
 );
 
-/// The Create / Edit schedule wizard (Figma `HR / Schedules V3`: Hours
-/// `1551:2`, hours per day `1551:207`, Rules `1552:12`, Review `1552:201`):
-/// one calm card per step, then one save of the whole schedule. The
-/// explanations are behind the ⓘ of each line.
+/// The Create / Edit schedule form in the side panel, on one page (Figma
+/// `HR / Schedules V4 — create schedule, one page`, 2026-12-11): Hours and
+/// Rules, each a calm card under its heading, then one save of the whole
+/// schedule. The explanations are behind the ⓘ of each line.
 class ScheduleDialog extends StatefulWidget {
   const ScheduleDialog({
     super.key,
@@ -102,12 +102,6 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
     if (saved != null && mounted) Navigator.of(context).pop(saved);
   }
 
-  static const _stepNames = {
-    ScheduleStep.hours: AdminTextKeys.scheduleStepHours,
-    ScheduleStep.attendance: AdminTextKeys.scheduleStepRules,
-    ScheduleStep.review: AdminTextKeys.scheduleStepReview,
-  };
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _controller,
@@ -117,72 +111,43 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
         title: context.t(c.editing ? AdminTextKeys.scheduleFormEditTitle : AdminTextKeys.scheduleFormCreateTitle),
         subtitle: c.groupLocked ? c.group?.group.name : null,
         onClose: c.submitting ? null : () => Navigator.of(context).pop(),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ScheduleStepper(
-              current: c.step.index,
-              labels: [for (final step in ScheduleStep.values) context.t(_stepNames[step]!)],
-            ),
-            const SizedBox(height: 22),
-            // One height on every step, so the pop-up never jumps; a long
-            // step (hours per day) scrolls inside it.
-            SizedBox(
-              height: panelWizardStepHeight(MediaQuery.sizeOf(context)),
-              child: SingleChildScrollView(
-                child: switch (c.options) {
-                  ScheduleOptionsLoading() => JitanLoadingState(label: context.t(AdminTextKeys.scheduleFormOptionsLoading)),
-                  ScheduleOptionsFailed(:final failure) => _optionsError(context, failure),
-                  ScheduleOptionsLoaded(:final options) => _step(context, options),
-                },
-              ),
-            ),
-          ],
-        ),
+        body: switch (c.options) {
+          ScheduleOptionsLoading() => JitanLoadingState(label: context.t(AdminTextKeys.scheduleFormOptionsLoading)),
+          ScheduleOptionsFailed(:final failure) => _optionsError(context, failure),
+          ScheduleOptionsLoaded(:final options) => _form(context, options),
+        },
+        // Who the save applies to, kept just above Save (the Review step's
+        // line before 2026-12-11).
+        footer: switch (c.group) {
+          final group? when !c.blocked => Text(
+            context.tPlural(AdminTextKeys.scheduleReviewApplies, group.singleGroupEmployeeCount, args: {'group': group.group.name}),
+            style: JitanTextStyles.stateMessage.copyWith(fontSize: 13),
+          ),
+          _ => null,
+        },
         leadingActions: [
           JitanSecondaryButton(
-            label: context.t(c.onFirstStep ? CommonTextKeys.cancel : CommonTextKeys.back),
-            onPressed: c.submitting
-                ? null
-                : c.onFirstStep
-                ? () => Navigator.of(context).pop()
-                : () {
-                    _syncTolerance();
-                    c.back();
-                  },
+            label: context.t(CommonTextKeys.cancel),
+            onPressed: c.submitting ? null : () => Navigator.of(context).pop(),
           ),
         ],
         actions: [
-          if (c.onLastStep)
-            JitanPrimaryButton(
-              label: context.t(AdminTextKeys.scheduleFormSave),
-              busy: c.submitting,
-              onPressed: c.canSave ? _save : null,
-            )
-          else
-            JitanPrimaryButton(
-              label: context.t(CommonTextKeys.continueAction),
-              onPressed: c.canContinue
-                  ? () {
-                      _syncTolerance();
-                      c.next();
-                    }
-                  : null,
-            ),
+          JitanPrimaryButton(
+            label: context.t(AdminTextKeys.scheduleFormSave),
+            busy: c.submitting,
+            onPressed: c.canSave ? _save : null,
+          ),
         ],
       );
     },
   );
 
-  Widget _step(BuildContext context, ScheduleOptions options) => Column(
-    key: ValueKey(_controller.step),
+  /// Both parts on one page, then what stops the save.
+  Widget _form(BuildContext context, ScheduleOptions options) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ...switch (_controller.step) {
-        ScheduleStep.hours => _hours(context, options),
-        ScheduleStep.attendance => _rules(context, options),
-        ScheduleStep.review => _review(context, options),
-      },
+      JitanPanelSection(first: true, title: context.t(AdminTextKeys.scheduleStepHours), children: _hours(context, options)),
+      JitanPanelSection(title: context.t(AdminTextKeys.scheduleStepRules), children: _rules(context, options)),
       _fieldError(context, ScheduleFormController.fieldForm),
       if (_controller.failure case final failure?) ...[
         const SizedBox(height: 16),
@@ -380,60 +345,6 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
   }
 
   /// Step 3 (Figma `1552:201`): everything that will be saved.
-  List<Widget> _review(BuildContext context, ScheduleOptions options) {
-    final c = _controller;
-    final t = TranslationScope.of(context);
-    final variant = ScheduleVariant(
-      employeeCount: 0,
-      breaks: const [],
-      workDays: [
-        for (final day in options.days)
-          if (c.dayIds.contains(day.id))
-            WorkDaySchedule(
-              day: day,
-              start: WorkBoundary(time: c.effectiveHoursOf(day.id).start ?? '', toleranceMinutes: 0),
-              finish: WorkBoundary(time: c.effectiveHoursOf(day.id).finish ?? '', toleranceMinutes: 0),
-            ),
-      ],
-    );
-    final group = c.group;
-    return [
-      JitanSettingsCard(
-        rows: [
-          if (!c.groupLocked && group != null)
-            JitanSettingsRow(label: context.t(AdminTextKeys.scheduleRowGroup), value: JitanSettingsRow.text(group.group.name)),
-          JitanSettingsRow(label: context.t(AdminTextKeys.scheduleRowWorkDays), value: JitanSettingsRow.text(workDaysText(t, variant))),
-          JitanSettingsRow(label: context.t(AdminTextKeys.scheduleRowHours), value: JitanSettingsRow.text(workHoursText(t, variant))),
-          JitanSettingsRow(
-            label: context.t(AdminTextKeys.scheduleRowBreak),
-            value: JitanSettingsRow.text(context.t(AdminTextKeys.scheduleFormLengthOption, args: {'minutes': c.breakLength ?? 0})),
-          ),
-          JitanSettingsRow(
-            label: context.t(AdminTextKeys.scheduleRowTolerance),
-            value: JitanSettingsRow.text(
-              toleranceText(t, int.tryParse(c.arrivalTolerance.trim()) ?? 0, int.tryParse(c.leavingTolerance.trim()) ?? 0),
-            ),
-          ),
-          JitanSettingsRow(
-            label: context.t(AdminTextKeys.scheduleRowRounding),
-            value: JitanSettingsRow.text(roundingShortText(t, c.startRounding, c.finishRounding)),
-          ),
-        ],
-      ),
-      if (group != null) ...[
-        const SizedBox(height: 14),
-        Text(
-          context.tPlural(
-            AdminTextKeys.scheduleReviewApplies,
-            group.singleGroupEmployeeCount,
-            args: {'group': group.group.name},
-          ),
-          style: _note,
-        ),
-      ],
-    ];
-  }
-
   String? _errorText(BuildContext context, String field) => switch (_controller.fieldErrors[field]) {
     null => null,
     (:final key, :final args) => context.t(key, args: args),
@@ -456,8 +367,6 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
       onRetry: _controller.loadOptions,
     );
   }
-
-  static final _note = JitanTextStyles.stateMessage.copyWith(fontSize: 13);
 
   /// Minutes since midnight of a typed time, `null` when it is not one.
   static int? _minutesOf(String? time) => switch (tidyTime(time ?? '')) {

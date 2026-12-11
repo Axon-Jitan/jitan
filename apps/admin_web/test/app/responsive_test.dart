@@ -357,7 +357,7 @@ void main() {
       _fitsTheWindow(tester, width, 'No companies yet');
     });
 
-    testWidgets('the schedule wizard, every step, at $width px', (tester) async {
+    testWidgets('the schedule form, one page, at $width px', (tester) async {
       final api = FakeSchedulesApi();
       await _pump(tester, width, SchedulesScreen(api: api));
       api.succeedList([blue, white]);
@@ -382,14 +382,8 @@ void main() {
       }
       tester.widgetList<JitanInlineSelect<int>>(find.byType(JitanInlineSelect<int>)).last.onChanged!(30);
       await tester.pump();
-      await tester.ensureVisible(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
       await tester.pumpAndSettle();
-      _fitsTheWindow(tester, width, 'wizard, Rules');
-
-      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.pumpAndSettle();
-      _fitsTheWindow(tester, width, 'wizard, Review');
+      _fitsTheWindow(tester, width, 'one page, filled in');
       expect(find.text('Save schedule'), findsOneWidget);
     });
 

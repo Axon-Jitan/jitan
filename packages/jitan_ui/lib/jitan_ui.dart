@@ -18,6 +18,7 @@ export 'src/components/jitan_outline_button.dart';
 export 'src/components/jitan_modal.dart';
 export 'src/components/jitan_month_grid.dart';
 export 'src/components/jitan_multi_select_field.dart';
+export 'src/components/jitan_panel_section.dart';
 export 'src/components/jitan_side_panel.dart';
 export 'src/components/show_jitan_modal.dart';
 export 'src/components/jitan_page_header.dart';
