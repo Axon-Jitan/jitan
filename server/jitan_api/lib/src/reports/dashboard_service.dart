@@ -34,11 +34,13 @@ class DashboardService {
 
   static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-  /// A period up to this long gets a bar per day (a month and a bit).
-  static const _maxDailyDays = 35;
+  /// A period up to this long gets a bar per day (two weeks).
+  static const _maxDailyDays = 14;
 
-  /// Up to this long, a bar per week; longer, a bar per month.
-  static const _maxWeeklyDays = 184;
+  /// Up to this long (13 weeks), a bar per calendar week; longer, a bar per
+  /// month. So there are never more than 14 bars, each wide enough to carry
+  /// its hours (product owner, 2026-12-11).
+  static const _maxWeeklyDays = 91;
 
   static const _toReview = {
     TimeRecordStatus.missingStart,

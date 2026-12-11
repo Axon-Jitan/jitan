@@ -743,7 +743,10 @@ Reports
 Rebuilt 2026-12-11 (Figma `1646:2`, V5): a greeting with the date and the period picker;
 one card with **Right now** (a ring of today's status: working, finished, not started, out
 of everyone scheduled today) and **Worked** (worked against planned hours per day, week or
-month of the period, today's bar marked); **Needs attention** (corrections waiting, days to
+month of the period, today's bar marked: one day is a single line of worked against
+planned, up to 14 days a bar per day, up to 91 days a bar per calendar week cut at the
+period's ends, longer a bar per month, so never more than 14 bars; a bar under the pointer
+shows a card with its days, worked, planned and the difference; Figma `1654:2`, `1654:201`); **Needs attention** (corrections waiting, days to
 review, employees not set up yet, or "Nothing needs you"); and **Today**, the first
 `Dashboard.peopleShown` people scheduled today (not started first, by planned start; then
 working; then finished) with a link to everyone in Time records. When the period is

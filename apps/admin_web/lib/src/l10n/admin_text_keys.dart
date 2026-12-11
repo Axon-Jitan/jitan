@@ -893,7 +893,13 @@ abstract final class AdminTextKeys {
   static const dashboardPeriodNobody = 'dashboard.people.nobody';
   static const dashboardHoursTravel = 'dashboard.hours.travel';
   static const dashboardHoursNote = 'dashboard.hours.note';
-  static const dashboardBarTooltip = 'dashboard.hours.tooltip';
+  static const dashboardBarWorked = 'dashboard.hours.bar.worked';
+  static const dashboardBarShort = 'dashboard.hours.bar.short';
+  static const dashboardBarOver = 'dashboard.hours.bar.over';
+  static const dashboardMeterToday = 'dashboard.hours.meter.today';
+  static const dashboardMeterDay = 'dashboard.hours.meter.day';
+  static const dashboardMeterToGo = 'dashboard.hours.meter.toGo';
+  static const dashboardMeterOver = 'dashboard.hours.meter.over';
   static const dashboardToday = 'dashboard.today';
   static const dashboardNotStarted = 'dashboard.today.notStarted';
   static const dashboardAttention = 'dashboard.attention';

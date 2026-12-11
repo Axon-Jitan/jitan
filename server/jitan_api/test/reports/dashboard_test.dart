@@ -235,16 +235,25 @@ void main() {
   });
 
   group('long periods get wider bars', () {
-    test('35 days: per day', () async {
-      expect((await _dashboard(_app(), from: '2026-09-01', to: '2026-10-05')).bucketSize, DashboardBucketSize.day);
+    test('14 days: per day', () async {
+      final d = await _dashboard(_app(), from: '2026-09-01', to: '2026-09-14');
+      expect((d.bucketSize, d.buckets.length), (DashboardBucketSize.day, 14));
     });
 
-    test('36 days: per week, Monday to Sunday, cut at the ends', () async {
-      final d = await _dashboard(_app(), from: '2026-09-01', to: '2026-10-06');
+    test('15 days: per week, Monday to Sunday, cut at the ends', () async {
+      final d = await _dashboard(_app(), from: '2026-09-01', to: '2026-09-15');
 
       expect(d.bucketSize, DashboardBucketSize.week);
       expect((d.buckets.first.from, d.buckets.first.to), (DateTime.utc(2026, 9, 1), DateTime.utc(2026, 9, 6)));
-      expect(d.buckets.last.to, DateTime.utc(2026, 10, 6));
+      expect((d.buckets.last.from, d.buckets.last.to), (DateTime.utc(2026, 9, 14), DateTime.utc(2026, 9, 15)));
+      expect(d.buckets, hasLength(3));
+    });
+
+    test('30 days: five weeks; 91 days: at most 14 bars; 92 days: per month', () async {
+      expect((await _dashboard(_app(), from: '2026-09-23', to: '2026-10-22')).buckets, hasLength(5));
+      final weeks = await _dashboard(_app(), from: '2026-07-22', to: '2026-10-20');
+      expect((weeks.bucketSize, weeks.buckets.length), (DashboardBucketSize.week, 14));
+      expect((await _dashboard(_app(), from: '2026-07-22', to: '2026-10-21')).bucketSize, DashboardBucketSize.month);
     });
 
     test('a year: per month', () async {

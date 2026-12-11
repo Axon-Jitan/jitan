@@ -220,6 +220,61 @@ void main() {
     expect(find.byType(Tooltip), findsNWidgets(31));
   });
 
+  testWidgets('one day is a single line: the share of the planned hours and what is left', (tester) async {
+    const day = Dashboard(
+      working: 1,
+      finished: 0,
+      notStarted: 0,
+      people: [],
+      employees: 1,
+      employeesSetUp: 1,
+      registeredMinutes: 24720,
+      plannedMinutes: 45120,
+      bucketSize: DashboardBucketSize.day,
+      buckets: [],
+      toReview: 0,
+      correctionsWaiting: 0,
+    );
+    Dashboard of(DateTime date, int worked) => Dashboard.fromJson({
+      ...day.toJson(),
+      'buckets': [
+        DashboardHoursBucket(from: date, to: date, registeredMinutes: worked, plannedMinutes: 45120).toJson(),
+      ],
+    });
+
+    await _pump(tester, FakeDashboardApi()..answer = of(DateTime.utc(2026, 10, 31), 24720));
+    expect(find.text('55% of today’s planned hours'), findsOneWidget);
+    expect(find.text('340h to go'), findsOneWidget);
+    expect(find.byType(Tooltip), findsNothing, reason: 'no bars');
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, FakeDashboardApi()..answer = of(DateTime.utc(2026, 10, 30), 45240));
+    expect(find.text('100% of the planned hours'), findsOneWidget, reason: 'another day than today');
+    expect(find.text('2h over'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('weeks are named by their days, and a bar under the pointer shows its card', (tester) async {
+    final weeks = Dashboard.fromJson({
+      ...dashboardWith(bars: 0).toJson(),
+      'bucketSize': 'week',
+      'buckets': [
+        DashboardHoursBucket(from: DateTime.utc(2026, 9, 28), to: DateTime.utc(2026, 10, 4), registeredMinutes: 185220, plannedMinutes: 192000).toJson(),
+        DashboardHoursBucket(from: DateTime.utc(2026, 10, 5), to: DateTime.utc(2026, 10, 11), registeredMinutes: 192600, plannedMinutes: 192000).toJson(),
+      ],
+    });
+
+    await _pump(tester, FakeDashboardApi()..answer = weeks);
+
+    expect(find.text('28 Sep – 4 Oct'), findsOneWidget);
+    expect(find.text('5 – 11 Oct'), findsOneWidget);
+    expect(find.text('3,087'), findsOneWidget, reason: 'wide bars carry their hours');
+
+    final cards = tester.widgetList<Tooltip>(find.byType(Tooltip)).map((t) => t.richMessage!.toPlainText()).toList();
+    expect(cards.first, '28 Sep – 4 Oct 2026\n3087h worked\nof 3200h planned · 113h short');
+    expect(cards.last, '5 – 11 Oct 2026\n3210h worked\nof 3200h planned · 10h over');
+  });
+
   testWidgets('a failure offers a retry that loads again', (tester) async {
     final api = FakeDashboardApi()..fail = const ApiClientException.network('offline');
 
