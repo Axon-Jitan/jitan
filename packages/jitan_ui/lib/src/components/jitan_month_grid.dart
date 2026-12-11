@@ -16,6 +16,8 @@ class JitanMonthGrid extends StatelessWidget {
     required this.onPick,
     this.latest,
     this.selectable,
+    this.previewTo,
+    this.onHover,
   });
 
   final DateTime month;
@@ -31,6 +33,13 @@ class JitanMonthGrid extends StatelessWidget {
   final bool Function(DateTime day)? selectable;
   final ValueChanged<DateTime> onPick;
 
+  /// While a period is being ended: the days from [from] up to this one are
+  /// shaded lightly, as what the next click would choose.
+  final DateTime? previewTo;
+
+  /// The pointer came over a day that can be chosen, or left it.
+  final void Function(DateTime day, bool over)? onHover;
+
   static const _rowHeight = 34.0;
 
   Widget _cell(DateTime? day) {
@@ -41,6 +50,9 @@ class JitanMonthGrid extends StatelessWidget {
         (last == null || !day.isAfter(DateTime(last.year, last.month, last.day))) && (selectable?.call(day) ?? true);
     final isEnd = day == first || day == end;
     final inside = first != null && end != null && day.isAfter(first) && day.isBefore(end);
+    final ahead = previewTo;
+    final previewed =
+        !isEnd && !inside && first != null && ahead != null && day.isAfter(first) && !day.isAfter(ahead);
     final radius = BorderRadius.circular(10);
     final colour = isEnd
         ? JitanColors.surface
@@ -50,7 +62,11 @@ class JitanMonthGrid extends StatelessWidget {
     return Container(
       height: _rowHeight,
       decoration: BoxDecoration(
-        color: inside ? JitanColors.dateRange : null,
+        color: inside
+            ? JitanColors.dateRange
+            : previewed
+            ? JitanColors.dateRange.withValues(alpha: 0.55)
+            : null,
         borderRadius: isEnd ? radius : null,
       ),
       child: Material(
@@ -59,6 +75,7 @@ class JitanMonthGrid extends StatelessWidget {
         child: InkWell(
           borderRadius: radius,
           onTap: enabled ? () => onPick(day) : null,
+          onHover: enabled && onHover != null ? (over) => onHover!(day, over) : null,
           child: Center(
             child: Text(
               '${day.day}',

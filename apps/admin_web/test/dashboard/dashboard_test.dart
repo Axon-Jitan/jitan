@@ -1,4 +1,5 @@
 import 'package:admin_web/src/period/chosen_period.dart';
+import 'package:admin_web/src/period/period_text.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
 import 'package:admin_web/src/dashboard/dashboard_today.dart';
 import 'package:flutter/material.dart';
@@ -361,6 +362,105 @@ void main() {
 
       expect(find.text('August 2026'), findsOneWidget);
       expect(find.text('September 2026'), findsOneWidget);
+    });
+
+    testWidgets('a date typed any way is read on Enter: tidied, shown in the calendar and counted', (tester) async {
+      final api = FakeDashboardApi();
+      await _pump(tester, api);
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, '5/1');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(tester.widget<TextField>(find.byType(TextField).first).controller!.text, '5 Jan 2026');
+      expect(find.text('January 2026'), findsOneWidget, reason: 'the calendar went to the start');
+      expect(find.textContaining('300 days', findRichText: true), findsOneWidget);
+
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+      expect(api.calls.last, (DateTime(2026, 1, 5), DateTime(2026, 10, 31)));
+    });
+
+    testWidgets('a date that can’t be read says how to type one; a day to come says so', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Click a day, or type a date any way'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'someday');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(find.text('Type a date like 5 Jan 2026 or 5/1/2026.'), findsOneWidget);
+      expect(tester.widget<JitanPrimaryButton>(find.byType(JitanPrimaryButton)).onPressed, isNull);
+
+      await tester.enterText(find.byType(TextField).last, '1 Nov 2026');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(find.text('A period can’t go past today.'), findsOneWidget);
+    });
+
+    testWidgets('a month’s name opens the chooser: any month in one click, none to come', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('October 2026'));
+      await tester.pump();
+      expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right).last).onPressed, isNull, reason: 'no next year');
+      await tester.tap(find.text('Jan'));
+      await tester.pump();
+
+      expect(find.text('January 2026'), findsOneWidget);
+      expect(find.text('December 2025'), findsOneWidget);
+      expect(find.text('Jan'), findsNothing, reason: 'the chooser closed');
+    });
+
+    testWidgets('after a click on End or Start, a day changes only that end', (tester) async {
+      final api = FakeDashboardApi();
+      await _pump(tester, api);
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(TextField).last);
+      await tester.pump();
+      await tester.tap(find.text('28').last);
+      await tester.pump();
+      expect(find.textContaining('4 days', findRichText: true), findsOneWidget, reason: '25 – 28 October');
+
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump();
+      await tester.tap(find.text('20').last);
+      await tester.pump();
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+
+      expect(api.calls.last, (DateTime(2026, 10, 20), DateTime(2026, 10, 28)));
+    });
+
+    testWidgets('dates are read however they are typed, day first', (tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        TranslationScope(
+          translations: Translations.english(),
+          child: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      DateTime? read(String text) => PeriodText.parseDate(context, text, today: DateTime(2026, 10, 31));
+
+      for (final text in ['5 Jan 2026', '5 jan 2026', '5 january 2026', 'Jan 5, 2026', '5/1/2026', '05-01-2026', '5.1.26', '2026-01-05', '5/1', '5 jan']) {
+        expect(read(text), DateTime(2026, 1, 5), reason: text);
+      }
+      expect(read('5 dec'), DateTime(2025, 12, 5), reason: 'without a year: the latest such day up to today');
+      for (final text in ['', 'someday', '31/2/2026', '5/13/2026', '5 jan 202', '5', '1 2 3 4', 'jan feb 2026']) {
+        expect(read(text), isNull, reason: text);
+      }
     });
 
     testWidgets('a typed date that is not a date stops Apply', (tester) async {
