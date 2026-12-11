@@ -51,7 +51,7 @@ void main() {
       ];
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {int? openEmployee}) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -67,6 +67,7 @@ void main() {
             today: () => DateTime(2026, 10, 23),
             download: (name, bytes, type) => downloads.add((name, bytes, type)),
             navigate: navigated.add,
+            openEmployee: openEmployee,
           ),
         ),
       ),
@@ -122,6 +123,16 @@ void main() {
     expect(find.text('Missing finish'), findsOneWidget);
     expect(find.text('Time away 2h'), findsOneWidget);
     expect(find.text('6h'), findsOneWidget);
+  });
+
+  testWidgets('opened for one employee (from the Dashboard): their report is open; an unknown one opens nothing', (tester) async {
+    await pump(tester, openEmployee: 2);
+    expect(find.text('1 – 23 Oct 2026 · FPT'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, openEmployee: 99);
+    expect(find.textContaining('· FPT'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('search filters the rows and the totals', (tester) async {

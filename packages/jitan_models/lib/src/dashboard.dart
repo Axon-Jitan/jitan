@@ -112,6 +112,44 @@ class DashboardPerson {
   };
 }
 
+/// One person in the Dashboard's list for a period longer than today:
+/// their hours worked against planned in it.
+class DashboardPeriodPerson {
+  const DashboardPeriodPerson({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    required this.code,
+    required this.registeredMinutes,
+    required this.plannedMinutes,
+  });
+
+  factory DashboardPeriodPerson.fromJson(Map<String, Object?> json) => DashboardPeriodPerson(
+    id: json.readInt('id'),
+    firstName: json.readOptionalString('firstName'),
+    lastName: json.readOptionalString('lastName'),
+    code: json.readString('code'),
+    registeredMinutes: json.readInt('registeredMinutes'),
+    plannedMinutes: json.readInt('plannedMinutes'),
+  );
+
+  final int id;
+  final String? firstName;
+  final String? lastName;
+  final String code;
+  final int registeredMinutes;
+  final int plannedMinutes;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'firstName': firstName,
+    'lastName': lastName,
+    'code': code,
+    'registeredMinutes': registeredMinutes,
+    'plannedMinutes': plannedMinutes,
+  };
+}
+
 /// Response body of `GET /dashboard?from=&to=`. Calculated when opened from
 /// the same days as Time records; only what Jitan can calculate.
 class Dashboard {
@@ -120,6 +158,7 @@ class Dashboard {
     required this.finished,
     required this.notStarted,
     required this.people,
+    this.periodPeople,
     required this.employees,
     required this.employeesSetUp,
     required this.registeredMinutes,
@@ -137,6 +176,9 @@ class Dashboard {
     finished: json.readInt('finished'),
     notStarted: json.readInt('notStarted'),
     people: json.readObjectList('people').map(DashboardPerson.fromJson).toList(),
+    periodPeople: json['periodPeople'] == null
+        ? null
+        : json.readObjectList('periodPeople').map(DashboardPeriodPerson.fromJson).toList(),
     employees: json.readInt('employees'),
     employeesSetUp: json.readInt('employeesSetUp'),
     registeredMinutes: json.readInt('registeredMinutes'),
@@ -167,6 +209,11 @@ class Dashboard {
   /// The first [peopleShown] of today: who has not started, then who is
   /// working, then who finished.
   final List<DashboardPerson> people;
+
+  /// The period's list when the period is not just today: the first
+  /// [peopleShown] active employees, furthest under their planned hours
+  /// first. `null` when the period is today: the list is then [people].
+  final List<DashboardPeriodPerson>? periodPeople;
 
   // Now, whatever the period.
   /// Each employee once, also when in several companies.
@@ -200,6 +247,7 @@ class Dashboard {
     'finished': finished,
     'notStarted': notStarted,
     'people': [for (final person in people) person.toJson()],
+    if (periodPeople case final list?) 'periodPeople': [for (final person in list) person.toJson()],
     'employees': employees,
     'employeesSetUp': employeesSetUp,
     'registeredMinutes': registeredMinutes,

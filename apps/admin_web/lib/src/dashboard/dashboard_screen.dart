@@ -16,6 +16,7 @@ import 'dashboard_hours_chart.dart';
 import '../period/chosen_period.dart';
 import '../period/period_button.dart';
 import '../period/period_text.dart';
+import '../reports/reports_controller.dart';
 import 'dashboard_text.dart';
 import 'dashboard_today.dart';
 
@@ -137,11 +138,28 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _content(BuildContext context, Dashboard dashboard) => LayoutBuilder(
     builder: (context, constraints) {
       final attention = DashboardAttention(dashboard: dashboard, period: _controller.period, today: _now);
+      final day = DateTime(_now.year, _now.month, _now.day);
+      final ofPeriod = dashboard.periodPeople != null;
+      // Today: the day in Time records. A longer period: Reports, with it.
       final today = DashboardToday(
+        title: ofPeriod ? _periodName(context) : context.t(AdminTextKeys.dashboardToday),
         people: dashboard.people,
+        periodPeople: dashboard.periodPeople,
+        onOpen: (id) {
+          if (ofPeriod) {
+            ReportsController.rememberPeriod(widget.store, _controller.period);
+            _open(AdminRoutes.reportOf(id));
+          } else {
+            _open(AdminRoutes.timeRecordsOf(from: day, to: day, employee: id));
+          }
+        },
         onSeeEveryone: () {
-          final day = DateTime(_now.year, _now.month, _now.day);
-          _open(AdminRoutes.timeRecordsOf(from: day, to: day));
+          if (ofPeriod) {
+            ReportsController.rememberPeriod(widget.store, _controller.period);
+            _open(AdminRoutes.reports);
+          } else {
+            _open(AdminRoutes.timeRecordsOf(from: day, to: day));
+          }
         },
       );
       return Padding(

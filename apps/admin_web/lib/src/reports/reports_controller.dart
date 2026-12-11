@@ -34,6 +34,10 @@ class ReportsController extends ChangeNotifier {
 
   static const _storeKey = 'jitan.reports.period';
 
+  /// Makes [period] the one Reports opens with (the Dashboard's, when it
+  /// sends HR here).
+  static void rememberPeriod(SessionStore store, ChosenPeriod period) => store.write(_storeKey, period.encode());
+
   final ReportsApi _api;
   final SessionStore _store;
 

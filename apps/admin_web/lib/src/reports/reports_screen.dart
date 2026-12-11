@@ -38,6 +38,7 @@ class ReportsScreen extends StatefulWidget {
     this.today,
     this.download = downloadFile,
     this.navigate,
+    this.openEmployee,
   });
 
   final ReportsApi api;
@@ -53,6 +54,9 @@ class ReportsScreen extends StatefulWidget {
   /// Goes to another page; the router's when `null`.
   final ValueChanged<String>? navigate;
 
+  /// Opened from a person on the Dashboard: their report opens once loaded.
+  final int? openEmployee;
+
   @override
   State<ReportsScreen> createState() => _ReportsScreenState();
 }
@@ -63,11 +67,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
   ProjectReportsController? _projects;
   ReportView _view = ReportView.employees;
   List<CompanySummary>? _companies;
+  late int? _toOpen = widget.openEmployee;
 
   @override
   void initState() {
     super.initState();
+    _controller.addListener(_openAsked);
     _loadCompanies();
+  }
+
+  /// Opens the report of the employee asked for, once, when it arrives.
+  void _openAsked() {
+    final id = _toOpen;
+    final state = _controller.state;
+    if (id == null || state is! ReportsLoaded) return;
+    _toOpen = null;
+    final employee = state.report.employees.where((e) => e.employeeId == id).firstOrNull;
+    if (employee == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showReportEmployeeDialog(context, employee: employee, period: _controller.period);
+    });
   }
 
   Future<void> _loadCompanies() async {

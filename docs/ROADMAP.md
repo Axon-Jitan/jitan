@@ -746,7 +746,10 @@ of everyone scheduled today) and **Worked** (worked against planned hours per da
 month of the period, today's bar marked); **Needs attention** (corrections waiting, days to
 review, employees not set up yet, or "Nothing needs you"); and **Today**, the first
 `Dashboard.peopleShown` people scheduled today (not started first, by planned start; then
-working; then finished) with a link to everyone in Time records. The first version
+working; then finished) with a link to everyone in Time records. When the period is
+longer than today (Figma `1652:2`) the list is named after the period and shows each
+person's hours worked of planned, furthest under first, with a link to Reports. A person's
+row opens their day in Time records (today) or their report for the period. The first version
 (2026-10-31, Figma `1470:2`) also showed counts of companies, employees and locations,
 employees by company and on time / late / left early; these were removed as not worth a
 place on the page. Temporarily away, terminals, onboarding progress, recent activity and

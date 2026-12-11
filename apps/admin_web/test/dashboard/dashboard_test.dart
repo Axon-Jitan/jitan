@@ -1,5 +1,6 @@
 import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
+import 'package:admin_web/src/dashboard/dashboard_today.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -128,6 +129,24 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Hanne Claes')).dy),
       reason: 'in the server\'s order',
     );
+  });
+
+  testWidgets('a longer period: the list is named after it, with worked of planned hours', (tester) async {
+    final api = FakeDashboardApi()..answer = dashboardWith(periodPeople: dashboardPeriodPeople);
+
+    await _pump(tester, api);
+
+    final card = find.byType(DashboardToday);
+    expect(find.descendant(of: card, matching: find.text('Last 7 days')), findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('Today')), findsNothing);
+    expect(find.text('21h of 40h'), findsOneWidget);
+    expect(find.text('41h of 40h'), findsOneWidget);
+    expect(find.text('Starts 07:30'), findsNothing, reason: 'today\'s list gave way');
+    expect(find.text('TDU'), findsNWidgets(2), reason: 'no name: the code, twice');
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, FakeDashboardApi()..answer = dashboardWith(periodPeople: const []));
+    expect(find.text('Nobody was scheduled in this period.'), findsOneWidget);
   });
 
   testWidgets('nobody scheduled today says so', (tester) async {
@@ -318,7 +337,7 @@ void main() {
   });
 
   group('each attention row opens what it counted', () {
-    Future<List<Uri>> openAt(WidgetTester tester, Finder target) async {
+    Future<List<Uri>> openAt(WidgetTester tester, Finder target, {FakeDashboardApi? api, SessionStore? store}) async {
       final opened = <Uri>[];
       tester.view.physicalSize = const Size(1440, 1400);
       tester.view.devicePixelRatio = 1;
@@ -329,10 +348,10 @@ void main() {
           GoRoute(
             path: '/dashboard',
             builder: (_, _) => Scaffold(
-              body: DashboardScreen(api: FakeDashboardApi(), store: MemorySessionStore(), today: () => _today),
+              body: DashboardScreen(api: api ?? FakeDashboardApi(), store: store ?? MemorySessionStore(), today: () => _today),
             ),
           ),
-          for (final path in ['/time-records', '/employees'])
+          for (final path in ['/time-records', '/employees', '/reports'])
             GoRoute(
               path: path,
               builder: (_, state) {
@@ -374,6 +393,30 @@ void main() {
 
     testWidgets('the ring: finished', (tester) async {
       expect((await open(tester, 'finished')).single.queryParameters['status'], 'finished');
+    });
+
+    testWidgets('a person of today opens their day in Time records', (tester) async {
+      final uri = (await open(tester, 'Nicolas Lambert')).single;
+      expect(uri.path, '/time-records');
+      expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31', 'employee': '4'});
+    });
+
+    testWidgets('a person of a longer period opens their report, for the Dashboard’s period', (tester) async {
+      final store = MemorySessionStore();
+      final api = FakeDashboardApi()..answer = dashboardWith(periodPeople: dashboardPeriodPeople);
+
+      final uri = (await openAt(tester, find.text('Nicolas Lambert'), api: api, store: store)).single;
+
+      expect(uri.path, '/reports');
+      expect(uri.queryParameters, {'employee': '4'});
+      expect(store.read('jitan.reports.period'), store.read('jitan.dashboard.period') ?? ChosenPeriod.of(PeriodPreset.last7Days, _today).encode());
+    });
+
+    testWidgets('See everyone of a longer period opens Reports', (tester) async {
+      final api = FakeDashboardApi()..answer = dashboardWith(periodPeople: dashboardPeriodPeople);
+      final uri = (await openAt(tester, find.text('See everyone'), api: api)).single;
+      expect(uri.path, '/reports');
+      expect(uri.queryParameters, isEmpty);
     });
 
     testWidgets('See everyone opens today in Time records', (tester) async {

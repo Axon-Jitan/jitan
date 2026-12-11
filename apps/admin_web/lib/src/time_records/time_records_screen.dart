@@ -21,7 +21,7 @@ import 'time_records_days.dart';
 /// top right, a search and the Company and Show filters, and a day's pop-up
 /// (`1566:2`) and its corrections (`1566:272`, `1566:788`, `1566:1040`).
 class TimeRecordsScreen extends StatefulWidget {
-  const TimeRecordsScreen({super.key, required this.api, required this.companiesApi, this.today, this.status, this.range});
+  const TimeRecordsScreen({super.key, required this.api, required this.companiesApi, this.today, this.status, this.range, this.openEmployee});
 
   final TimeRecordsApi api;
   final CompaniesApi companiesApi;
@@ -33,6 +33,9 @@ class TimeRecordsScreen extends StatefulWidget {
   final TimeRecordStatusFilter? status;
   final ({DateTime from, DateTime to})? range;
 
+  /// Opened from a person on the Dashboard: their day opens once loaded.
+  final int? openEmployee;
+
   @override
   State<TimeRecordsScreen> createState() => _TimeRecordsScreenState();
 }
@@ -41,10 +44,12 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
   late final _controller = TimeRecordsController(widget.api, today: widget.today, status: widget.status, range: widget.range)..load();
   final _search = TextEditingController();
   List<CompanySummary>? _companies;
+  late int? _toOpen = widget.openEmployee;
 
   @override
   void initState() {
     super.initState();
+    _controller.addListener(_openAsked);
     _loadCompanies();
   }
 
@@ -62,6 +67,19 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
     _controller.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  /// Opens the day of the employee asked for, once, when the days arrive.
+  void _openAsked() {
+    final employee = _toOpen;
+    final state = _controller.state;
+    if (employee == null || state is! TimeRecordsLoaded) return;
+    _toOpen = null;
+    final day = state.days.where((d) => d.employeeId == employee).firstOrNull;
+    if (day == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _open(day);
+    });
   }
 
   void _resetAll() {

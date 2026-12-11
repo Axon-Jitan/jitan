@@ -134,6 +134,7 @@ class DashboardService {
     final registeredIn = List.filled(buckets.length, 0);
     final plannedIn = List.filled(buckets.length, 0);
     var toReview = 0, travel = 0;
+    final registeredOf = <int, int>{}, plannedOf = <int, int>{};
     for (final employee in employees) {
       final week = plans[employee.id] ?? const <int, DayPlan>{};
       var bucket = 0;
@@ -143,16 +144,39 @@ class DashboardService {
         }
         final plan = week[date.weekday];
         final day = byEmployeeDate[(employee.id, date)];
-        if (day?.status != TimeRecordStatus.nonWork) plannedIn[bucket] += WeekPlans.plannedMinutes(plan) ?? 0;
+        if (day?.status != TimeRecordStatus.nonWork) {
+          final planned = WeekPlans.plannedMinutes(plan) ?? 0;
+          plannedIn[bucket] += planned;
+          plannedOf[employee.id] = (plannedOf[employee.id] ?? 0) + planned;
+        }
         if (day == null) continue;
         // A day still running counts so far; planned counts the whole day.
-        registeredIn[bucket] +=
+        final registered =
             MyDayService.registeredMinutes(day, plan?.breakMinutes ?? 0) ??
             MyDayService.workedSoFar(day, plan, _now().toUtc(), _clock) ??
             0;
+        registeredIn[bucket] += registered;
+        registeredOf[employee.id] = (registeredOf[employee.id] ?? 0) + registered;
         travel += day.transportMinutes;
         if (_toReview.contains(day.status)) toReview++;
       }
+    }
+
+    // The period's list, unless the period is just today.
+    List<DashboardPeriodPerson>? periodPeople;
+    if (first != today || last != today) {
+      periodPeople = [
+        for (final e in active)
+          if ((plannedOf[e.id] ?? 0) > 0 || (registeredOf[e.id] ?? 0) > 0)
+            DashboardPeriodPerson(
+              id: e.id,
+              firstName: e.firstName,
+              lastName: e.lastName,
+              code: e.code,
+              registeredMinutes: registeredOf[e.id] ?? 0,
+              plannedMinutes: plannedOf[e.id] ?? 0,
+            ),
+      ]..sort(_periodOrder);
     }
 
     int sum(List<int> values) => values.fold(0, (total, v) => total + v);
@@ -162,6 +186,7 @@ class DashboardService {
       finished: finished,
       notStarted: notStarted,
       people: people.take(Dashboard.peopleShown).toList(),
+      periodPeople: periodPeople?.take(Dashboard.peopleShown).toList(),
       employees: active.length,
       employeesSetUp: active.where((e) => e.isActivated).length,
       registeredMinutes: sum(registeredIn),
@@ -193,6 +218,14 @@ class DashboardService {
       DashboardPersonStatus.finished => (b.finish ?? '').compareTo(a.finish ?? ''),
     };
     if (byTime != 0) return byTime;
+    final byName = (a.lastName ?? '').compareTo(b.lastName ?? '');
+    return byName != 0 ? byName : a.code.compareTo(b.code);
+  }
+
+  /// Who is furthest under their planned hours first; then by name.
+  static int _periodOrder(DashboardPeriodPerson a, DashboardPeriodPerson b) {
+    final byShortfall = (b.plannedMinutes - b.registeredMinutes).compareTo(a.plannedMinutes - a.registeredMinutes);
+    if (byShortfall != 0) return byShortfall;
     final byName = (a.lastName ?? '').compareTo(b.lastName ?? '');
     return byName != 0 ? byName : a.code.compareTo(b.code);
   }

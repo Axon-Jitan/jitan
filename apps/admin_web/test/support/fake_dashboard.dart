@@ -10,6 +10,13 @@ const dashboardPeople = [
 ];
 
 /// A Dashboard with something in every card.
+/// A longer period's list: furthest under their planned hours first.
+const dashboardPeriodPeople = [
+  DashboardPeriodPerson(id: 4, firstName: 'Nicolas', lastName: 'Lambert', code: 'NLA', registeredMinutes: 1260, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 5, firstName: null, lastName: null, code: 'TDU', registeredMinutes: 1680, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', registeredMinutes: 2460, plannedMinutes: 2400),
+];
+
 Dashboard dashboardWith({
   int working = 98,
   int finished = 8,
@@ -22,6 +29,7 @@ Dashboard dashboardWith({
   int planned = 192000,
   int travel = 0,
   List<DashboardPerson> people = dashboardPeople,
+  List<DashboardPeriodPerson>? periodPeople,
   DashboardBucketSize bucketSize = DashboardBucketSize.day,
   int bars = 7,
 }) => Dashboard(
@@ -29,6 +37,7 @@ Dashboard dashboardWith({
   finished: finished,
   notStarted: notStarted,
   people: people,
+  periodPeople: periodPeople,
   employees: employees,
   employeesSetUp: employeesSetUp,
   registeredMinutes: registered,

@@ -1496,6 +1496,8 @@ const builtInEnglish = <String, String>{
   'dashboard.today.starts': 'Starts {time}',
   'dashboard.today.since': 'Since {time}',
   'dashboard.today.nobody': 'Nobody is scheduled today.',
+  'dashboard.people.hours': '{worked} of {planned}',
+  'dashboard.people.nobody': 'Nobody was scheduled in this period.',
   'dashboard.hours.note': 'of {hours} planned',
   'dashboard.hours.travel': '{hours} travel',
   'dashboard.hours.tooltip': '{date}\nWorked {registered}\nPlanned {planned}',

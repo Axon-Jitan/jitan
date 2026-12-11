@@ -49,6 +49,7 @@ Future<(FakeTimeRecordsApi, FakeCompaniesApi)> _pump(
   WidgetTester tester, {
   TimeRecordStatusFilter? status,
   ({DateTime from, DateTime to})? range,
+  int? openEmployee,
 }) async {
   tester.view.physicalSize = const Size(1440, 1000);
   tester.view.devicePixelRatio = 1;
@@ -61,7 +62,7 @@ Future<(FakeTimeRecordsApi, FakeCompaniesApi)> _pump(
       child: MaterialApp(
         theme: JitanTheme.web(),
         home: Scaffold(
-          body: TimeRecordsScreen(api: api, companiesApi: companies, today: _today, status: status, range: range),
+          body: TimeRecordsScreen(api: api, companiesApi: companies, today: _today, status: status, range: range, openEmployee: openEmployee),
         ),
       ),
     ),
@@ -150,6 +151,15 @@ void main() {
     await tester.tap(find.text('Clear'));
     await tester.pump();
     expect(api.calls.last, (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22), null, ''));
+  });
+
+  testWidgets('opened for one employee (from the Dashboard): their day is open', (tester) async {
+    final (api, _) = await _pump(tester, openEmployee: 1);
+    api.succeed([_complete, _missing]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disan Ssebowa'), findsNWidgets(2), reason: 'the row and the title');
+    expect(find.text('Wednesday 21 October · Registered'), findsOneWidget);
   });
 
   testWidgets('a row opens its day: actual and rounded start and finish, and why a time was entered afterwards (Figma 1566:2)', (tester) async {

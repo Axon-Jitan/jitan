@@ -889,6 +889,8 @@ abstract final class AdminTextKeys {
   static const dashboardPersonStarts = 'dashboard.today.starts';
   static const dashboardPersonSince = 'dashboard.today.since';
   static const dashboardTodayNobody = 'dashboard.today.nobody';
+  static const dashboardPersonHours = 'dashboard.people.hours';
+  static const dashboardPeriodNobody = 'dashboard.people.nobody';
   static const dashboardHoursTravel = 'dashboard.hours.travel';
   static const dashboardHoursNote = 'dashboard.hours.note';
   static const dashboardBarTooltip = 'dashboard.hours.tooltip';

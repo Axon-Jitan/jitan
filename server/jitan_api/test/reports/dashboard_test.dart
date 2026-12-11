@@ -116,6 +116,30 @@ void main() {
     expect((await _dashboard(thursday)).people.map((p) => p.code), ['AAA']);
   });
 
+  test('the period\'s people: hours worked of planned, furthest under first', () async {
+    final app = _app();
+    app.timeRecords.rows = [..._start(11, 19, 8), ..._finish(11, 19, 16, 30), ..._start(12, 19, 8), ..._finish(12, 19, 12)];
+
+    final d = await _dashboard(app, from: '2026-10-19', to: '2026-10-21');
+
+    final list = d.periodPeople!;
+    expect(list.map((p) => p.code), ['CCC', 'BBB', 'AAA']);
+    expect((list.first.registeredMinutes, list.first.plannedMinutes), (0, 480));
+    expect((list.last.registeredMinutes, list.last.plannedMinutes), (480, 480));
+    expect(d.people, hasLength(3), reason: 'today is still there for the ring');
+  });
+
+  test('the period\'s people: none when the period is today, never a deactivated employee', () async {
+    final app = _app();
+    expect((await _dashboard(app, from: '2026-10-22', to: '2026-10-22')).periodPeople, isNull);
+
+    app.employees.byCompany = {
+      7: [_employee(11, 'AAA'), _employee(12, 'BBB', active: false)],
+    };
+    final d = await _dashboard(app, from: '2026-10-19', to: '2026-10-21');
+    expect(d.periodPeople!.map((p) => p.code), ['AAA']);
+  });
+
   test('a day off is not "not started"', () async {
     final app = _app()..now = _at(23, 10);
 

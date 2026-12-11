@@ -58,4 +58,11 @@ void main() {
   test('an unknown bar size is a format error', () {
     expect(() => Dashboard.fromJson({...dashboard.toJson(), 'bucketSize': 'hour'}), throwsFormatException);
   });
+
+  test('the period\'s people round-trip, and are absent when the period is today', () {
+    const person = DashboardPeriodPerson(id: 4, firstName: 'Nicolas', lastName: 'Lambert', code: 'NLA', registeredMinutes: 1260, plannedMinutes: 2400);
+    final back = DashboardPeriodPerson.fromJson(person.toJson());
+    expect((back.id, back.code, back.registeredMinutes, back.plannedMinutes), (4, 'NLA', 1260, 2400));
+    expect(DashboardPeriodPerson.fromJson({...person.toJson(), 'firstName': null}).firstName, isNull);
+  });
 }
