@@ -46,17 +46,70 @@ class DashboardHoursBucket {
   };
 }
 
-class DashboardCompany {
-  const DashboardCompany({required this.id, required this.name, required this.employees});
+/// What someone scheduled today is doing.
+enum DashboardPersonStatus {
+  notStarted('notStarted'),
+  working('working'),
+  finished('finished');
 
-  factory DashboardCompany.fromJson(Map<String, Object?> json) =>
-      DashboardCompany(id: json.readInt('id'), name: json.readString('name'), employees: json.readInt('employees'));
+  const DashboardPersonStatus(this.wireName);
+
+  final String wireName;
+
+  static DashboardPersonStatus fromWire(String value) => values.firstWhere(
+    (s) => s.wireName == value,
+    orElse: () => throw FormatException('Unknown person status "$value".'),
+  );
+}
+
+/// One row of the Dashboard's Today list: who, and where their day stands.
+/// Times are workplace-local "HH:mm" texts, as Time records shows them.
+class DashboardPerson {
+  const DashboardPerson({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    required this.code,
+    required this.status,
+    this.plannedStart,
+    this.start,
+    this.finish,
+  });
+
+  factory DashboardPerson.fromJson(Map<String, Object?> json) => DashboardPerson(
+    id: json.readInt('id'),
+    firstName: json.readOptionalString('firstName'),
+    lastName: json.readOptionalString('lastName'),
+    code: json.readString('code'),
+    status: DashboardPersonStatus.fromWire(json.readString('status')),
+    plannedStart: json.readOptionalString('plannedStart'),
+    start: json.readOptionalString('start'),
+    finish: json.readOptionalString('finish'),
+  );
 
   final int id;
-  final String name;
-  final int employees;
+  final String? firstName;
+  final String? lastName;
+  final String code;
+  final DashboardPersonStatus status;
 
-  Map<String, Object?> toJson() => {'id': id, 'name': name, 'employees': employees};
+  /// When their schedule starts today; `null` without a start in it.
+  final String? plannedStart;
+
+  /// The actual start and finish, once registered.
+  final String? start;
+  final String? finish;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'firstName': firstName,
+    'lastName': lastName,
+    'code': code,
+    'status': status.wireName,
+    'plannedStart': plannedStart,
+    'start': start,
+    'finish': finish,
+  };
 }
 
 /// Response body of `GET /dashboard?from=&to=`. Calculated when opened from
@@ -66,17 +119,13 @@ class Dashboard {
     required this.working,
     required this.finished,
     required this.notStarted,
-    required this.companies,
+    required this.people,
     required this.employees,
     required this.employeesSetUp,
-    required this.locations,
     required this.registeredMinutes,
     required this.plannedMinutes,
     required this.bucketSize,
     required this.buckets,
-    required this.onTime,
-    required this.late,
-    required this.leftEarly,
     required this.toReview,
     required this.correctionsWaiting,
     this.travelMinutes = 0,
@@ -87,17 +136,13 @@ class Dashboard {
     working: json.readInt('working'),
     finished: json.readInt('finished'),
     notStarted: json.readInt('notStarted'),
-    companies: json.readObjectList('companies').map(DashboardCompany.fromJson).toList(),
+    people: json.readObjectList('people').map(DashboardPerson.fromJson).toList(),
     employees: json.readInt('employees'),
     employeesSetUp: json.readInt('employeesSetUp'),
-    locations: json.readInt('locations'),
     registeredMinutes: json.readInt('registeredMinutes'),
     plannedMinutes: json.readInt('plannedMinutes'),
     bucketSize: DashboardBucketSize.fromWire(json.readString('bucketSize')),
     buckets: json.readObjectList('buckets').map(DashboardHoursBucket.fromJson).toList(),
-    onTime: json.readInt('onTime'),
-    late: json.readInt('late'),
-    leftEarly: json.readInt('leftEarly'),
     toReview: json.readInt('toReview'),
     correctionsWaiting: json.readInt('correctionsWaiting'),
     travelMinutes: json.readOptionalInt('travelMinutes') ?? 0,
@@ -111,18 +156,22 @@ class Dashboard {
   /// Dashboard counts them in these days, and its link opens them.
   static const correctionsDays = 62;
 
+  /// How many people the Today list holds at most; Time records has everyone.
+  static const peopleShown = 7;
+
   // Today, whatever the period.
   final int working;
   final int finished;
   final int notStarted;
 
-  // Now, whatever the period.
-  final List<DashboardCompany> companies;
+  /// The first [peopleShown] of today: who has not started, then who is
+  /// working, then who finished.
+  final List<DashboardPerson> people;
 
+  // Now, whatever the period.
   /// Each employee once, also when in several companies.
   final int employees;
   final int employeesSetUp;
-  final int locations;
   final int correctionsWaiting;
 
   // The period.
@@ -134,9 +183,6 @@ class Dashboard {
   final int travelMinutes;
   final DashboardBucketSize bucketSize;
   final List<DashboardHoursBucket> buckets;
-  final int onTime;
-  final int late;
-  final int leftEarly;
   final int toReview;
 
   /// Jitan completed its own fixed lists. `false` only when it could not
@@ -146,21 +192,20 @@ class Dashboard {
 
   int get employeesNotSetUp => employees - employeesSetUp;
 
+  /// Everyone scheduled today.
+  int get scheduled => working + finished + notStarted;
+
   Map<String, Object?> toJson() => {
     'working': working,
     'finished': finished,
     'notStarted': notStarted,
-    'companies': [for (final company in companies) company.toJson()],
+    'people': [for (final person in people) person.toJson()],
     'employees': employees,
     'employeesSetUp': employeesSetUp,
-    'locations': locations,
     'registeredMinutes': registeredMinutes,
     'plannedMinutes': plannedMinutes,
     'bucketSize': bucketSize.wireName,
     'buckets': [for (final bucket in buckets) bucket.toJson()],
-    'onTime': onTime,
-    'late': late,
-    'leftEarly': leftEarly,
     'toReview': toReview,
     'correctionsWaiting': correctionsWaiting,
     'travelMinutes': travelMinutes,

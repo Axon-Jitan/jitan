@@ -53,7 +53,11 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
   AdminShell shell(String location, Widget child) =>
       AdminShell(location: location, companiesApi: services.companiesApi, session: services.session, child: child);
 
-  Widget dashboard() => DashboardScreen(api: services.dashboardApi, store: browserSessionStore());
+  Widget dashboard() => DashboardScreen(
+    api: services.dashboardApi,
+    store: browserSessionStore(),
+    firstName: services.session.account?.firstName,
+  );
 
   return GoRouter(
     initialLocation: initialLocation ?? AdminRoutes.dashboard,

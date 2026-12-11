@@ -1,6 +1,14 @@
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 
+/// Today's people, as the server orders them: not started, working, finished.
+const dashboardPeople = [
+  DashboardPerson(id: 4, firstName: 'Nicolas', lastName: 'Lambert', code: 'NLA', status: DashboardPersonStatus.notStarted, plannedStart: '07:30'),
+  DashboardPerson(id: 5, firstName: null, lastName: null, code: 'TDU', status: DashboardPersonStatus.notStarted),
+  DashboardPerson(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', status: DashboardPersonStatus.working, plannedStart: '08:30', start: '08:27'),
+  DashboardPerson(id: 6, firstName: 'Maxime', lastName: 'Leroy', code: 'MLE', status: DashboardPersonStatus.finished, plannedStart: '07:30', start: '07:28', finish: '15:58'),
+];
+
 /// A Dashboard with something in every card.
 Dashboard dashboardWith({
   int working = 98,
@@ -13,22 +21,16 @@ Dashboard dashboardWith({
   int registered = 187620,
   int planned = 192000,
   int travel = 0,
-  List<DashboardCompany> companies = const [
-    DashboardCompany(id: 1, name: 'Almeco', employees: 48),
-    DashboardCompany(id: 2, name: 'PCA', employees: 36),
-    DashboardCompany(id: 3, name: 'Akwa Plus', employees: 21),
-    DashboardCompany(id: 4, name: 'Proceq', employees: 19),
-  ],
+  List<DashboardPerson> people = dashboardPeople,
   DashboardBucketSize bucketSize = DashboardBucketSize.day,
   int bars = 7,
 }) => Dashboard(
   working: working,
   finished: finished,
   notStarted: notStarted,
-  companies: companies,
+  people: people,
   employees: employees,
   employeesSetUp: employeesSetUp,
-  locations: 3,
   registeredMinutes: registered,
   plannedMinutes: planned,
   bucketSize: bucketSize,
@@ -41,9 +43,6 @@ Dashboard dashboardWith({
         plannedMinutes: 38400,
       ),
   ],
-  onTime: 268,
-  late: 16,
-  leftEarly: 6,
   toReview: toReview,
   correctionsWaiting: corrections,
   travelMinutes: travel,

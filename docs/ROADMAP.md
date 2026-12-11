@@ -740,13 +740,18 @@ Reports
 
 ## 31. Dashboard
 
-Built 2026-10-31 with what Jitan can calculate (Figma `1470:2`): companies, employees,
-locations, registered against planned hours, today (working now, finished, not started),
-employees by company, attendance, needs attention, and a period picker. Temporarily away,
-terminals, onboarding progress, recent activity and system health are left out until
-there is data for them. On time means the actual start and finish are within the
-schedule's tolerances; a day both late and left early counts once, as late; days with no
-schedule aren't counted. Past periods compare with today's schedules, as Reports does.
+Rebuilt 2026-12-11 (Figma `1646:2`, V5): a greeting with the date and the period picker;
+one card with **Right now** (a ring of today's status: working, finished, not started, out
+of everyone scheduled today) and **Worked** (worked against planned hours per day, week or
+month of the period, today's bar marked); **Needs attention** (corrections waiting, days to
+review, employees not set up yet, or "Nothing needs you"); and **Today**, the first
+`Dashboard.peopleShown` people scheduled today (not started first, by planned start; then
+working; then finished) with a link to everyone in Time records. The first version
+(2026-10-31, Figma `1470:2`) also showed counts of companies, employees and locations,
+employees by company and on time / late / left early; these were removed as not worth a
+place on the page. Temporarily away, terminals, onboarding progress, recent activity and
+system health are left out until there is data for them. Past periods compare with today's
+schedules, as Reports does.
 
 - companies
 - employees

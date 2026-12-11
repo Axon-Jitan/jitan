@@ -3,24 +3,20 @@ import 'package:jitan_models/jitan_models.dart';
 import '../companies/company_repository.dart';
 import '../employees/employee_repository.dart';
 import '../http/api_exception.dart';
-import '../locations/location_service.dart';
 import '../time_records/my_day_service.dart';
 import '../time_records/time_record_service.dart';
 import '../time_records/week_plans.dart';
-import '../time_records/day_attendances.dart';
 import '../time_registration/workplace_clock.dart';
 
-/// The HR Dashboard (Figma `1470:2`, period picker `1475:16`): calculated when
-/// opened, from the same days as Time records and Reports, so the numbers
-/// agree. Only what Jitan can calculate; terminals, "away" and hours per
-/// company have no data yet.
+/// The HR Dashboard (Figma `1646:2`): calculated when opened, from the same
+/// days as Time records and Reports, so the numbers agree. Only what Jitan
+/// can calculate; where someone is working has no data on a day yet.
 class DashboardService {
   DashboardService({
     required this._days,
     required this._plans,
     required this._employees,
     required this._companies,
-    required this._locations,
     required this._clock,
     this._setupFinished,
     DateTime Function()? now,
@@ -30,7 +26,6 @@ class DashboardService {
   final WeekPlans _plans;
   final EmployeeRepository _employees;
   final CompanyRepository _companies;
-  final LocationService _locations;
   final WorkplaceClock _clock;
 
   /// Whether Jitan's fixed lists are complete; finished when not given.
@@ -44,7 +39,6 @@ class DashboardService {
 
   /// Up to this long, a bar per week; longer, a bar per month.
   static const _maxWeeklyDays = 184;
-
 
   static const _toReview = {
     TimeRecordStatus.missingStart,
@@ -90,19 +84,46 @@ class DashboardService {
 
     // Today, and corrections, whatever the period.
     var working = 0, finished = 0, notStarted = 0, corrections = 0;
+    final people = <DashboardPerson>[];
     for (final employee in active) {
       final day = byEmployeeDate[(employee.id, today)];
-      final scheduled = WeekPlans.plannedMinutes(plans[employee.id]?[today.weekday]) != null;
+      final plan = plans[employee.id]?[today.weekday];
+      final scheduled = WeekPlans.plannedMinutes(plan) != null;
+      final DashboardPersonStatus status;
       if (day == null) {
-        if (scheduled) notStarted++;
+        if (!scheduled) continue;
+        status = DashboardPersonStatus.notStarted;
       } else if (day.finish != null) {
-        finished++;
+        status = DashboardPersonStatus.finished;
       } else if (day.start != null || day.pending.isNotEmpty) {
-        working++;
+        status = DashboardPersonStatus.working;
       } else if (scheduled && day.status != TimeRecordStatus.nonWork) {
-        notStarted++;
+        status = DashboardPersonStatus.notStarted;
+      } else {
+        continue;
       }
+      switch (status) {
+        case DashboardPersonStatus.notStarted:
+          notStarted++;
+        case DashboardPersonStatus.working:
+          working++;
+        case DashboardPersonStatus.finished:
+          finished++;
+      }
+      people.add(
+        DashboardPerson(
+          id: employee.id,
+          firstName: employee.firstName,
+          lastName: employee.lastName,
+          code: employee.code,
+          status: status,
+          plannedStart: plan?.start,
+          start: day?.start?.actualLocal,
+          finish: day?.finish?.actualLocal,
+        ),
+      );
     }
+    people.sort(_todayOrder);
     for (final day in days) {
       if (!day.date.isBefore(waitingFrom)) corrections += day.pending.length;
     }
@@ -112,7 +133,7 @@ class DashboardService {
     final buckets = _buckets(first, last, length);
     final registeredIn = List.filled(buckets.length, 0);
     final plannedIn = List.filled(buckets.length, 0);
-    var onTime = 0, late = 0, leftEarly = 0, toReview = 0, travel = 0;
+    var toReview = 0, travel = 0;
     for (final employee in employees) {
       final week = plans[employee.id] ?? const <int, DayPlan>{};
       var bucket = 0;
@@ -125,24 +146,12 @@ class DashboardService {
         if (day?.status != TimeRecordStatus.nonWork) plannedIn[bucket] += WeekPlans.plannedMinutes(plan) ?? 0;
         if (day == null) continue;
         // A day still running counts so far; planned counts the whole day.
-        registeredIn[bucket] += MyDayService.registeredMinutes(day, plan?.breakMinutes ?? 0) ??
+        registeredIn[bucket] +=
+            MyDayService.registeredMinutes(day, plan?.breakMinutes ?? 0) ??
             MyDayService.workedSoFar(day, plan, _now().toUtc(), _clock) ??
             0;
         travel += day.transportMinutes;
-        if (_toReview.contains(day.status)) {
-          toReview++;
-        } else if (day.status == TimeRecordStatus.complete || day.status == TimeRecordStatus.corrected) {
-          switch (DayAttendances.of(day, plan, _clock)) {
-            case null:
-              break;
-            case DayAttendance.onTime:
-              onTime++;
-            case DayAttendance.late:
-              late++;
-            case DayAttendance.leftEarly:
-              leftEarly++;
-          }
-        }
+        if (_toReview.contains(day.status)) toReview++;
       }
     }
 
@@ -152,18 +161,9 @@ class DashboardService {
       working: working,
       finished: finished,
       notStarted: notStarted,
-      companies: [
-        for (final company in companies)
-          DashboardCompany(id: company.id, name: company.name, employees: company.employeeCount),
-      ],
+      people: people.take(Dashboard.peopleShown).toList(),
       employees: active.length,
       employeesSetUp: active.where((e) => e.isActivated).length,
-      // The workplaces, as the Locations page lists them: a project's client
-      // site is a project, not a location (D44).
-      locations: [
-        for (final location in await _locations.all())
-          if (location.isActive && location.point != null) location,
-      ].length,
       registeredMinutes: sum(registeredIn),
       plannedMinutes: sum(plannedIn),
       bucketSize: _sizeOf(length),
@@ -176,13 +176,25 @@ class DashboardService {
             plannedMinutes: plannedIn[i],
           ),
       ],
-      onTime: onTime,
-      late: late,
-      leftEarly: leftEarly,
       toReview: toReview,
       correctionsWaiting: corrections,
       travelMinutes: travel,
     );
+  }
+
+  /// Who has not started first (earliest scheduled start on top), then who
+  /// is working and who finished, each with the latest first; then by name.
+  static int _todayOrder(DashboardPerson a, DashboardPerson b) {
+    final byStatus = a.status.index.compareTo(b.status.index);
+    if (byStatus != 0) return byStatus;
+    final byTime = switch (a.status) {
+      DashboardPersonStatus.notStarted => (a.plannedStart ?? '').compareTo(b.plannedStart ?? ''),
+      DashboardPersonStatus.working => (b.start ?? '').compareTo(a.start ?? ''),
+      DashboardPersonStatus.finished => (b.finish ?? '').compareTo(a.finish ?? ''),
+    };
+    if (byTime != 0) return byTime;
+    final byName = (a.lastName ?? '').compareTo(b.lastName ?? '');
+    return byName != 0 ? byName : a.code.compareTo(b.code);
   }
 
   static DashboardBucketSize _sizeOf(int days) => days <= _maxDailyDays
@@ -217,4 +229,3 @@ class DashboardService {
     return DateTime.utc(parsed.year, parsed.month, parsed.day);
   }
 }
-

@@ -209,6 +209,22 @@ void main() {
       _fitsTheWindow(tester, width, 'The period picker');
     });
 
+    testWidgets('Dashboard: a week of bars, a long name, and nothing to do, at $width px', (tester) async {
+      final api = FakeDashboardApi()..answer = dashboardWith(travel: 4505);
+      await _pump(
+        tester,
+        width,
+        DashboardScreen(api: api, store: MemorySessionStore(), firstName: 'Maximiliaan-Alexander', today: () => DateTime(2026, 10, 31, 9)),
+      );
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, a week');
+
+      final clear = FakeDashboardApi()..answer = dashboardWith(toReview: 0, corrections: 0, employeesSetUp: 124, people: const []);
+      await _pump(tester, width, DashboardScreen(key: const ValueKey('clear'), api: clear, store: MemorySessionStore(), today: () => DateTime(2026, 10, 31, 9)));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, nothing to do');
+    });
+
     testWidgets('Reports and an employee\'s month at $width px', (tester) async {
       final api = FakeReportsApi()
         ..employees = [

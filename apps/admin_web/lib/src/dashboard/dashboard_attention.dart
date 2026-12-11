@@ -10,10 +10,11 @@ import '../time_records/time_record_status_filter.dart';
 import 'dashboard_card.dart';
 import 'dashboard_text.dart';
 
-/// What HR can act on, each row opening the page to do it, already showing
-/// what was counted (Figma `1470:2`); one calm line when there is nothing
-/// (`1470:206`). When Jitan could not complete its own lists, one more row
-/// says so and opens them (`1577:2`).
+/// What HR can act on, first on the page (Figma `1646:2`): each row says
+/// what it is in one quiet line, carries its count in the brand colour and
+/// opens the page to do it, already showing what was counted. One calm card
+/// when there is nothing (`1650:2`). When Jitan could not complete its own
+/// lists, one more row says so and opens them.
 class DashboardAttention extends StatelessWidget {
   const DashboardAttention({super.key, required this.dashboard, required this.period, required this.today});
 
@@ -43,6 +44,7 @@ class DashboardAttention extends StatelessWidget {
     final counted = [
       (
         AdminTextKeys.dashboardCorrections,
+        AdminTextKeys.dashboardCorrectionsNote,
         dashboard.correctionsWaiting,
         // The days the server counts the corrections in.
         AdminRoutes.timeRecordsOf(
@@ -53,67 +55,110 @@ class DashboardAttention extends StatelessWidget {
       ),
       (
         AdminTextKeys.dashboardDaysToReview,
+        AdminTextKeys.dashboardDaysToReviewNote,
         dashboard.toReview,
         AdminRoutes.timeRecordsOf(status: TimeRecordStatusFilter.toReview.wireName, from: from, to: to),
       ),
-      (AdminTextKeys.dashboardNotSetUp, dashboard.employeesNotSetUp, AdminRoutes.employeesNotSetUp),
-    ].where((row) => row.$2 > 0);
-    final warning = JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.warning);
-    final rows = [
-      for (final (key, count, path) in counted) (key, DashboardText.number(count), warning, path),
+      (
+        AdminTextKeys.dashboardNotSetUp,
+        AdminTextKeys.dashboardNotSetUpNote,
+        dashboard.employeesNotSetUp,
+        AdminRoutes.employeesNotSetUp,
+      ),
+    ].where((row) => row.$3 > 0);
+    final count = JitanTextStyles.tableCellStrong.copyWith(
+      fontSize: 20,
+      letterSpacing: -0.3,
+      color: JitanColors.vermilion,
+    );
+    final rows = <({String title, String? note, String value, TextStyle valueStyle, String path})>[
+      for (final (title, note, value, path) in counted)
+        (
+          title: context.t(title),
+          note: context.t(note),
+          value: DashboardText.number(value),
+          valueStyle: count,
+          path: path,
+        ),
       if (!dashboard.setupFinished)
         (
-          AdminTextKeys.dashboardSetupNotFinished,
-          context.t(AdminTextKeys.dashboardSetupAskIt),
-          JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted),
-          AdminRoutes.lists,
+          title: context.t(AdminTextKeys.dashboardSetupNotFinished),
+          note: null,
+          value: context.t(AdminTextKeys.dashboardSetupAskIt),
+          valueStyle: DashboardCard.noteStyle,
+          path: AdminRoutes.lists,
         ),
     ];
     if (rows.isEmpty) {
       return DashboardCard(
-        title: context.t(AdminTextKeys.dashboardClearTitle),
-        note: context.t(AdminTextKeys.dashboardClearText),
-        child: const SizedBox.shrink(),
+        padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(context.t(AdminTextKeys.dashboardClearTitle), style: DashboardCard.titleStyle),
+            ),
+            const SizedBox(height: 4),
+            Text(context.t(AdminTextKeys.dashboardClearText), style: DashboardCard.noteStyle),
+          ],
+        ),
       );
     }
-    return JitanSurfaceCard(
-      radius: JitanDimensions.tableCardRadius,
-      padding: const EdgeInsets.only(bottom: 8),
+    return DashboardCard(
+      padding: const EdgeInsets.only(top: 24, bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(28, 22, 28, 10),
-            child: Semantics(
-              header: true,
-              child: Text(context.t(AdminTextKeys.dashboardAttention), style: DashboardCard.titleStyle),
+            padding: const EdgeInsets.fromLTRB(28, 0, 28, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(context.t(AdminTextKeys.dashboardAttention), style: DashboardCard.titleStyle),
+                  ),
+                ),
+                Text(
+                  context.tPlural(AdminTextKeys.dashboardAttentionCount, rows.length),
+                  style: DashboardCard.noteStyle,
+                ),
+              ],
             ),
           ),
-          for (final (i, (key, value, valueStyle, path)) in rows.indexed) ...[
+          for (final (i, row) in rows.indexed) ...[
             if (i > 0) const Divider(height: 1, color: JitanColors.inputBorder),
             InkWell(
               hoverColor: JitanColors.tableHover,
-              onTap: () => context.go(path),
-              child: SizedBox(
-                height: 56,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.t(key),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
-                        ),
+              onTap: () => context.go(row.path),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            row.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+                          ),
+                          if (row.note case final note?) ...[
+                            const SizedBox(height: 3),
+                            Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: DashboardCard.noteStyle),
+                          ],
+                        ],
                       ),
-                      const SizedBox(width: 14),
-                      Text(value, style: valueStyle),
-                      const SizedBox(width: 14),
-                      const Icon(Icons.chevron_right, size: 18, color: JitanColors.inkMuted),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 16),
+                    Text(row.value, style: row.valueStyle),
+                    const SizedBox(width: 12),
+                    const Icon(Icons.chevron_right, size: 18, color: JitanColors.disabledText),
+                  ],
                 ),
               ),
             ),

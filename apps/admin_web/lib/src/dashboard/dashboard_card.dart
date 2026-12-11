@@ -1,55 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-/// A Dashboard card: title, one line under it, and its content.
+/// A Dashboard card (Figma `1646:2`): a white surface lifted a little off
+/// the page by a soft shadow.
 class DashboardCard extends StatelessWidget {
-  const DashboardCard({super.key, required this.title, this.note, this.trailing, required this.child});
+  const DashboardCard({super.key, required this.child, this.padding = EdgeInsets.zero});
 
-  final String title;
-  final String? note;
-
-  /// Beside the title (a chart's legend); under it on a narrow card.
-  final Widget? trailing;
   final Widget child;
+  final EdgeInsetsGeometry padding;
 
-  static const _narrow = 460.0;
+  static const radius = 20.0;
 
-  static final titleStyle = JitanTextStyles.stateTitle.copyWith(fontSize: 17);
+  static final titleStyle = JitanTextStyles.stateTitle.copyWith(letterSpacing: -0.2);
+
+  /// A small capital label ("RIGHT NOW").
+  static final labelStyle = JitanTextStyles.tableCell.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 1.4,
+    color: JitanColors.inkMuted,
+  );
+
+  static final noteStyle = JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted);
 
   @override
-  Widget build(BuildContext context) => JitanSurfaceCard(
-    radius: JitanDimensions.tableCardRadius,
-    padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final heading = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(header: true, child: Text(title, style: titleStyle)),
-            if (note case final note?) ...[
-              const SizedBox(height: 4),
-              Text(note, style: JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted)),
-            ],
-          ],
-        );
-        final trailing = this.trailing;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (trailing != null && constraints.maxWidth >= _narrow)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [Expanded(child: heading), const SizedBox(width: 16), trailing],
-              )
-            else ...[
-              heading,
-              if (trailing != null) ...[const SizedBox(height: 10), Align(alignment: Alignment.centerLeft, child: trailing)],
-            ],
-            const SizedBox(height: 16),
-            child,
-          ],
-        );
-      },
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: JitanColors.surface,
+      borderRadius: BorderRadius.circular(radius),
+      boxShadow: [
+        BoxShadow(color: JitanColors.ink.withValues(alpha: 0.05), offset: const Offset(0, 10), blurRadius: 30),
+        BoxShadow(color: JitanColors.ink.withValues(alpha: 0.04), offset: const Offset(0, 1), blurRadius: 2),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(padding: padding, child: child),
+      ),
     ),
   );
 }

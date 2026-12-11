@@ -485,7 +485,6 @@ Future<void> main() async {
         plans: WeekPlans(ScheduleRepository(db)),
         employees: EmployeeRepository(db),
         companies: companyRepository,
-        locations: locationService,
         clock: workplaceClock,
         setupFinished: () async => (await fixedLists.overview()).lists.every((list) => list.isReady),
       ),

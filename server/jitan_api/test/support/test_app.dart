@@ -272,7 +272,6 @@ class TestApp {
           plans: WeekPlans(schedules),
           employees: employees,
           companies: companies,
-          locations: LocationService(locations: locations, audit: audit, transactions: transactions, executor: UnusedExecutor()),
           clock: WorkplaceClock('Europe/Brussels'),
           now: () => now,
         ),

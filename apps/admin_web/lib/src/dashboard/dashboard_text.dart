@@ -17,5 +17,4 @@ abstract final class DashboardText {
   static String longDate(BuildContext context, DateTime date) =>
       '${context.t(CommonTextKeys.weekdayLong[date.weekday - 1])} ${date.day} '
       '${context.t(CommonTextKeys.monthLong[date.month - 1])}';
-
 }

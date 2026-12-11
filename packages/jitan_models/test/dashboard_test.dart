@@ -6,10 +6,12 @@ void main() {
     working: 3,
     finished: 2,
     notStarted: 1,
-    companies: const [DashboardCompany(id: 7, name: 'Almeco', employees: 48)],
+    people: const [
+      DashboardPerson(id: 5, firstName: 'Tom', lastName: 'Dubois', code: 'TDU', status: DashboardPersonStatus.notStarted, plannedStart: '07:30'),
+      DashboardPerson(id: 6, firstName: null, lastName: null, code: 'KDV', status: DashboardPersonStatus.finished, start: '07:28', finish: '15:58'),
+    ],
     employees: 124,
     employeesSetUp: 109,
-    locations: 3,
     registeredMinutes: 480,
     plannedMinutes: 960,
     bucketSize: DashboardBucketSize.week,
@@ -21,9 +23,6 @@ void main() {
         plannedMinutes: 960,
       ),
     ],
-    onTime: 268,
-    late: 16,
-    leftEarly: 6,
     toReview: 4,
     correctionsWaiting: 2,
   );
@@ -34,6 +33,22 @@ void main() {
     expect(back.toJson(), dashboard.toJson());
     expect(back.bucketSize, DashboardBucketSize.week);
     expect(back.buckets.single.from, DateTime.utc(2026, 10, 19));
+    expect(back.people.map((p) => (p.code, p.status, p.plannedStart, p.finish)), [
+      ('TDU', DashboardPersonStatus.notStarted, '07:30', null),
+      ('KDV', DashboardPersonStatus.finished, null, '15:58'),
+    ]);
+  });
+
+  test('scheduled today is everyone working, finished or not started', () {
+    expect(dashboard.scheduled, 6);
+  });
+
+  test('an unknown person status is a format error', () {
+    final json = dashboard.toJson();
+    final people = [
+      {...(json['people']! as List).first as Map<String, Object?>, 'status': 'away'},
+    ];
+    expect(() => Dashboard.fromJson({...json, 'people': people}), throwsFormatException);
   });
 
   test('employees not set up are the difference', () {

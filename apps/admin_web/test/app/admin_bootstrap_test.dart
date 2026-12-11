@@ -11,7 +11,10 @@ import '../support/test_services.dart';
 /// The full client translation path for the Company list (I18N-01).
 void main() {
   const dutch = {
-    'dashboard.title': 'Overzicht',
+    'dashboard.today': 'Vandaag',
+    'dashboard.greeting.morning': 'Dag, {name}',
+    'dashboard.greeting.afternoon': 'Dag, {name}',
+    'dashboard.greeting.evening': 'Dag, {name}',
     'company.column.name': 'Bedrijf',
     'common.status.active': 'Actief',
   };
@@ -38,7 +41,8 @@ void main() {
 
     await pumpBootstrap(tester);
 
-    expect(find.text('Dashboard'), findsNWidgets(2));
+    expect(find.text('Dashboard'), findsOneWidget, reason: 'the sidebar item');
+    expect(find.textContaining('Good '), findsOneWidget, reason: 'the page greets in English');
     expect(find.text('Companies'), findsWidgets);
   });
 
@@ -49,7 +53,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Overzicht'), findsOneWidget, reason: 'Dutch from the database');
+    expect(find.text('Vandaag'), findsOneWidget, reason: 'Dutch from the database');
     expect(find.text('Dashboard'), findsOneWidget, reason: 'the sidebar item is missing in Dutch → English');
     expect(languages.requests, ['me/language', 'translations:nl']);
   });
@@ -59,7 +63,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Dashboard'), findsNWidgets(2));
+    expect(find.text('Dashboard'), findsOneWidget, reason: 'the sidebar item');
+    expect(find.textContaining('Good '), findsOneWidget, reason: 'the page greets in English');
     expect(languages.requests, ['me/language']);
   });
 
@@ -71,7 +76,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Dashboard'), findsNWidgets(2));
+    expect(find.text('Dashboard'), findsOneWidget, reason: 'the sidebar item');
+    expect(find.textContaining('Good '), findsOneWidget, reason: 'the page greets in English');
     expect(find.text('Can’t reach Jitan'), findsNothing);
   });
 
@@ -85,7 +91,7 @@ void main() {
 
     await tester.pumpWidget(AdminBootstrap(translationService: service, services: fakes.services));
 
-    expect(find.text('Overzicht'), findsOneWidget, reason: 'no English flash');
+    expect(find.text('Dag, Disan'), findsOneWidget, reason: 'no English flash');
   });
 
   testWidgets('a misconfigured user language still opens in English', (tester) async {
@@ -98,6 +104,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Dashboard'), findsNWidgets(2));
+    expect(find.text('Dashboard'), findsOneWidget, reason: 'the sidebar item');
+    expect(find.textContaining('Good '), findsOneWidget, reason: 'the page greets in English');
   });
 }

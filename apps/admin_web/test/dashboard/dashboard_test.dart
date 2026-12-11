@@ -1,6 +1,5 @@
 import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -13,7 +12,7 @@ import '../support/fake_dashboard.dart';
 
 final _today = DateTime(2026, 10, 31, 9);
 
-Future<void> _pump(WidgetTester tester, FakeDashboardApi api, {SessionStore? store}) async {
+Future<void> _pump(WidgetTester tester, FakeDashboardApi api, {SessionStore? store, String? firstName = 'Hanne', DateTime? now}) async {
   tester.view.physicalSize = const Size(1440, 1100);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -23,7 +22,7 @@ Future<void> _pump(WidgetTester tester, FakeDashboardApi api, {SessionStore? sto
       child: MaterialApp(
         theme: JitanTheme.web(),
         home: Scaffold(
-          body: DashboardScreen(api: api, store: store ?? MemorySessionStore(), today: () => _today),
+          body: DashboardScreen(api: api, store: store ?? MemorySessionStore(), firstName: firstName, today: () => now ?? _today),
         ),
       ),
     ),
@@ -81,44 +80,82 @@ void main() {
     });
   });
 
-  testWidgets('opens on the last 7 days with every card', (tester) async {
+  testWidgets('opens on the last 7 days: right now, the hours, what needs HR and today (Figma 1646:2)', (tester) async {
     final api = FakeDashboardApi();
 
     await _pump(tester, api);
 
     expect(api.calls, [(DateTime(2026, 10, 25), DateTime(2026, 10, 31))]);
+    expect(find.text('Good morning, Hanne'), findsOneWidget);
     expect(find.text('Saturday 31 October'), findsOneWidget);
     expect(find.text('Last 7 days'), findsOneWidget);
     expect(find.text('25 – 31 Oct 2026'), findsOneWidget);
-    expect(find.text('124'), findsOneWidget);
-    expect(find.text('109 set up'), findsOneWidget);
-    expect(find.text('3,127h'), findsOneWidget);
-    expect(find.text('of 3,200h planned'), findsOneWidget);
-    expect(find.text('120'), findsOneWidget);
-    expect(find.text('91%'), findsOneWidget);
-    expect(find.text('Corrections waiting for you'), findsOneWidget);
+    expect(find.text('RIGHT NOW'), findsOneWidget);
+    expect(find.text('of 120 scheduled today'), findsOneWidget);
+    expect(find.text('98'), findsNWidgets(2), reason: 'in the ring and in its legend');
+    expect(find.text('WORKED, LAST 7 DAYS'), findsOneWidget);
+    expect(find.textContaining('3,127h', findRichText: true), findsOneWidget);
+    expect(find.textContaining('of 3,200h planned', findRichText: true), findsOneWidget);
+    expect(find.text('Needs attention'), findsOneWidget);
+    expect(find.text('3 things'), findsOneWidget);
+    expect(find.text('Employees asked to change a time'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    for (final gone in ['Companies', 'Locations', 'Attendance', 'Employees by company', '91%', 'Dashboard']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
   });
 
-  testWidgets('companies are largest first', (tester) async {
-    final api = FakeDashboardApi()
-      ..answer = dashboardWith(
-        companies: const [
-          DashboardCompany(id: 1, name: 'Small', employees: 2),
-          DashboardCompany(id: 2, name: 'Large', employees: 40),
-        ],
-      );
+  testWidgets('the greeting follows the hour, and is plain without a name', (tester) async {
+    await _pump(tester, FakeDashboardApi(), now: DateTime(2026, 10, 31, 14));
+    expect(find.text('Good afternoon, Hanne'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, FakeDashboardApi(), now: DateTime(2026, 10, 31, 19), firstName: null);
+    expect(find.text('Good evening'), findsOneWidget);
+  });
+
+  testWidgets('today\'s people: who, and where their day stands', (tester) async {
+    await _pump(tester, FakeDashboardApi());
+
+    expect(find.text('Nicolas Lambert'), findsOneWidget);
+    expect(find.text('Starts 07:30'), findsOneWidget);
+    expect(find.text('TDU'), findsNWidgets(2), reason: 'no name: the code, twice');
+    expect(find.text('Not started'), findsOneWidget, reason: 'no start in their schedule');
+    expect(find.text('Since 08:27'), findsOneWidget);
+    expect(find.text('07:28 – 15:58'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Nicolas Lambert')).dy,
+      lessThan(tester.getTopLeft(find.text('Hanne Claes')).dy),
+      reason: 'in the server\'s order',
+    );
+  });
+
+  testWidgets('nobody scheduled today says so', (tester) async {
+    final api = FakeDashboardApi()..answer = dashboardWith(working: 0, finished: 0, notStarted: 0, people: const []);
 
     await _pump(tester, api);
 
-    expect(tester.getTopLeft(find.text('Large')).dy, lessThan(tester.getTopLeft(find.text('Small')).dy));
+    expect(find.text('Nobody is scheduled today.'), findsOneWidget);
+    expect(find.text('of 0 scheduled today'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a clear day says so, one calm line', (tester) async {
+  testWidgets('a custom period names its days over the bars', (tester) async {
+    final store = MemorySessionStore()
+      ..write('jitan.dashboard.period', ChosenPeriod(PeriodPreset.custom, DateTime(2026, 9, 1), DateTime(2026, 9, 5)).encode());
+
+    await _pump(tester, FakeDashboardApi(), store: store);
+
+    expect(find.text('WORKED, 1 – 5 SEP 2026'), findsOneWidget);
+  });
+
+  testWidgets('a clear day says so, one calm card', (tester) async {
     final api = FakeDashboardApi()..answer = dashboardWith(toReview: 0, corrections: 0, employeesSetUp: 124);
 
     await _pump(tester, api);
 
-    expect(find.text('Nothing needs attention'), findsOneWidget);
+    expect(find.text('Nothing needs you'), findsOneWidget);
+    expect(find.text('Every correction and day is up to date.'), findsOneWidget);
     expect(find.text('Needs attention'), findsNothing);
   });
 
@@ -129,6 +166,7 @@ void main() {
 
     expect(find.text('Corrections waiting for you'), findsOneWidget);
     expect(find.text('Days to review'), findsNothing);
+    expect(find.text('1 thing'), findsOneWidget);
   });
 
   testWidgets('Jitan’s setup not finished: one more row (Figma 1577:2), and only then', (tester) async {
@@ -140,17 +178,27 @@ void main() {
     expect(find.text('Needs attention'), findsOneWidget);
     expect(find.text('Jitan’s setup isn’t finished'), findsOneWidget);
     expect(find.text('Ask IT'), findsOneWidget);
-    expect(find.text('Nothing needs attention'), findsNothing);
+    expect(find.text('Nothing needs you'), findsNothing);
     expect(clear.setupFinished, isTrue, reason: 'finished unless the server says otherwise');
   });
 
-  testWidgets('a period with nothing in it shows no percentage', (tester) async {
-    final api = FakeDashboardApi()..answer = Dashboard.fromJson(dashboardWith(bars: 0).toJson()..addAll({'onTime': 0, 'late': 0, 'leftEarly': 0, 'toReview': 0}));
+  testWidgets('a period with no bars draws nothing and does not fail', (tester) async {
+    final api = FakeDashboardApi()..answer = dashboardWith(bars: 0);
 
     await _pump(tester, api);
 
-    expect(find.text('–'), findsOneWidget);
+    expect(find.byType(Tooltip), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a few bars carry their hours; many do not', (tester) async {
+    await _pump(tester, FakeDashboardApi());
+    expect(find.text('600'), findsOneWidget, reason: 'the first bar: 36,000 minutes');
+
+    await tester.pumpWidget(const SizedBox());
+    await _pump(tester, FakeDashboardApi()..answer = dashboardWith(bars: 31));
+    expect(find.text('600'), findsNothing);
+    expect(find.byType(Tooltip), findsNWidgets(31));
   });
 
   testWidgets('a failure offers a retry that loads again', (tester) async {
@@ -163,7 +211,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('124'), findsOneWidget);
+    expect(find.text('Needs attention'), findsOneWidget);
   });
 
   group('picker', () {
@@ -266,8 +314,7 @@ void main() {
 
     await _pump(tester, api);
 
-    expect(find.text('Worked hours'), findsWidgets);
-    expect(find.text('of 3,200h planned · 75h travel'), findsOneWidget);
+    expect(find.textContaining('of 3,200h planned · 75h travel', findRichText: true), findsOneWidget);
   });
 
   group('each attention row opens what it counted', () {
@@ -320,12 +367,19 @@ void main() {
       expect(uri.queryParameters, {'status': 'to_review', 'from': '2026-10-25', 'to': '2026-10-31'});
     });
 
-    testWidgets('Today: working now and finished open today’s Time records with that status', (tester) async {
-      expect((await open(tester, 'Working now')).single.queryParameters, {'status': 'working', 'from': '2026-10-31', 'to': '2026-10-31'});
+    testWidgets('the ring: working opens today’s Time records with that status', (tester) async {
+      // The word is also the ring's caption; the legend row is the one to click.
+      expect((await openAt(tester, find.text('working').last)).single.queryParameters, {'status': 'working', 'from': '2026-10-31', 'to': '2026-10-31'});
     });
 
-    testWidgets('Today: finished', (tester) async {
-      expect((await open(tester, 'Finished')).single.queryParameters['status'], 'finished');
+    testWidgets('the ring: finished', (tester) async {
+      expect((await open(tester, 'finished')).single.queryParameters['status'], 'finished');
+    });
+
+    testWidgets('See everyone opens today in Time records', (tester) async {
+      final uri = (await open(tester, 'See everyone')).single;
+      expect(uri.path, '/time-records');
+      expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31'});
     });
 
     testWidgets('a bar opens its days in Time records', (tester) async {
@@ -334,38 +388,13 @@ void main() {
       expect(uri.queryParameters, {'from': '2026-10-01', 'to': '2026-10-01'});
     });
 
-    testWidgets('a company opens Employees', (tester) async {
-      expect((await open(tester, 'Almeco')).single.path, '/employees');
-    });
-
-    testWidgets('Today: not started opens today’s Time records, not started', (tester) async {
-      expect((await open(tester, 'Not started')).single.queryParameters, {'status': 'not_started', 'from': '2026-10-31', 'to': '2026-10-31'});
-    });
-
-    testWidgets('Attendance: late opens the period’s late days in Time records', (tester) async {
-      expect((await open(tester, 'Late')).single.queryParameters, {'status': 'late', 'from': '2026-10-25', 'to': '2026-10-31'});
-    });
-
-    testWidgets('Attendance: on time and left early too', (tester) async {
-      expect((await open(tester, 'On time')).single.queryParameters['status'], 'on_time');
+    testWidgets('the ring: not started opens today’s Time records, not started', (tester) async {
+      expect((await open(tester, 'not started')).single.queryParameters, {'status': 'not_started', 'from': '2026-10-31', 'to': '2026-10-31'});
     });
 
     testWidgets('not set up: Employees filtered on it', (tester) async {
       final uri = (await open(tester, 'Employees not set up yet')).single;
       expect(uri.toString(), '/employees?status=not_set_up');
     });
-  });
-
-  testWidgets('pointing at a part shows its number in the centre of the ring', (tester) async {
-    await _pump(tester, FakeDashboardApi());
-
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
-    addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(find.text('Not started')));
-    await tester.pump();
-
-    expect(find.text('14'), findsNWidgets(2), reason: 'in the legend and in the centre');
-    expect(find.text('120'), findsNothing);
   });
 }
