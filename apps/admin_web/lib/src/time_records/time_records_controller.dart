@@ -37,7 +37,9 @@ class TimeRecordsController extends ChangeNotifier {
     this.searchDelay = const Duration(milliseconds: 300),
     this._status,
     ({DateTime from, DateTime to})? range,
-  }) : _today = today ?? DateTime.now {
+    String search = '',
+  }) : _today = today ?? DateTime.now,
+       _search = search.trim() {
     _period = range == null ? ChosenPeriod.of(_defaultPreset, _today()) : ChosenPeriod(PeriodPreset.custom, range.from, range.to);
   }
 
@@ -50,7 +52,7 @@ class TimeRecordsController extends ChangeNotifier {
 
   int? _companyId;
   int? get companyId => _companyId;
-  String _search = '';
+  String _search;
 
   /// The period, chosen with the Dashboard's picker (Figma "Time records V2
   /// — period", 2026-12-11): "Last 7 days" at first, or the exact days a

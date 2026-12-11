@@ -132,7 +132,7 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
                 companiesApi: services.companiesApi,
                 status: TimeRecordStatusFilter.fromWire(state.uri.queryParameters['status']),
                 range: _range(state.uri.queryParameters),
-                openEmployee: int.tryParse(state.uri.queryParameters['employee'] ?? ''),
+                search: state.uri.queryParameters['search'],
               ),
             ),
           ),
@@ -140,11 +140,9 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
             path: AdminRoutes.reports,
             pageBuilder: (context, state) => NoTransitionPage(
               child: ReportsScreen(
-                key: ValueKey(state.uri.query),
                 api: services.reportsApi,
                 companiesApi: services.companiesApi,
                 store: browserSessionStore(),
-                openEmployee: int.tryParse(state.uri.queryParameters['employee'] ?? ''),
               ),
             ),
           ),

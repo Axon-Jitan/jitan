@@ -395,21 +395,19 @@ void main() {
       expect((await open(tester, 'finished')).single.queryParameters['status'], 'finished');
     });
 
-    testWidgets('a person of today opens their day in Time records', (tester) async {
+    testWidgets('a person of today opens their day in the Time records list', (tester) async {
       final uri = (await open(tester, 'Nicolas Lambert')).single;
       expect(uri.path, '/time-records');
-      expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31', 'employee': '4'});
+      expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31', 'search': 'NLA'});
     });
 
-    testWidgets('a person of a longer period opens their report, for the Dashboard’s period', (tester) async {
-      final store = MemorySessionStore();
+    testWidgets('a person of a longer period opens their days of that period in Time records', (tester) async {
       final api = FakeDashboardApi()..answer = dashboardWith(periodPeople: dashboardPeriodPeople);
 
-      final uri = (await openAt(tester, find.text('Nicolas Lambert'), api: api, store: store)).single;
+      final uri = (await openAt(tester, find.text('Nicolas Lambert'), api: api)).single;
 
-      expect(uri.path, '/reports');
-      expect(uri.queryParameters, {'employee': '4'});
-      expect(store.read('jitan.reports.period'), store.read('jitan.dashboard.period') ?? ChosenPeriod.of(PeriodPreset.last7Days, _today).encode());
+      expect(uri.path, '/time-records');
+      expect(uri.queryParameters, {'from': '2026-10-25', 'to': '2026-10-31', 'search': 'NLA'});
     });
 
     testWidgets('See everyone of a longer period opens Reports', (tester) async {

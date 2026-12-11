@@ -10,7 +10,7 @@ import 'dashboard_text.dart';
 /// first few. When the period is today, everyone scheduled today, who has not
 /// started on top, each with where their day stands. For any other period,
 /// who is furthest under their planned hours, with worked of planned. A row
-/// opens that person; "See everyone" opens them all.
+/// opens that person's days; "See everyone" opens them all.
 class DashboardToday extends StatelessWidget {
   const DashboardToday({
     super.key,
@@ -27,8 +27,8 @@ class DashboardToday extends StatelessWidget {
   /// The period's list; today's [people] when `null`.
   final List<DashboardPeriodPerson>? periodPeople;
 
-  /// A person's row, by their id.
-  final ValueChanged<int> onOpen;
+  /// A person's row, by their employee code.
+  final ValueChanged<String> onOpen;
   final VoidCallback onSeeEveryone;
 
   @override
@@ -42,7 +42,7 @@ class DashboardToday extends StatelessWidget {
             lastName: p.lastName,
             code: p.code,
             trailing: _DayStatus(p),
-            onOpen: () => onOpen(p.id),
+            onOpen: () => onOpen(p.code),
           )
       else
         for (final p in period)
@@ -60,7 +60,7 @@ class DashboardToday extends StatelessWidget {
               ),
               style: DashboardCard.noteStyle.copyWith(color: JitanColors.ink),
             ),
-            onOpen: () => onOpen(p.id),
+            onOpen: () => onOpen(p.code),
           ),
     ];
     return DashboardCard(

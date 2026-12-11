@@ -31,14 +31,11 @@ abstract final class AdminRoutes {
 
   /// Time records of exact days, with a status filter or none (from the
   /// Dashboard).
-  /// With [employee], that employee's day opens once the days are loaded.
-  static String timeRecordsOf({String? status, required DateTime from, required DateTime to, int? employee}) => Uri(
+  /// With [search], only the employees it finds (a person on the Dashboard).
+  static String timeRecordsOf({String? status, required DateTime from, required DateTime to, String? search}) => Uri(
     path: timeRecords,
-    queryParameters: {'status': ?status, 'from': _date(from), 'to': _date(to), 'employee': ?employee?.toString()},
+    queryParameters: {'status': ?status, 'from': _date(from), 'to': _date(to), 'search': ?search},
   ).toString();
-
-  /// Reports with one employee's report open (from the Dashboard).
-  static String reportOf(int employee) => Uri(path: reports, queryParameters: {'employee': '$employee'}).toString();
 
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

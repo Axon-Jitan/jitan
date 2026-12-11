@@ -140,18 +140,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final attention = DashboardAttention(dashboard: dashboard, period: _controller.period, today: _now);
       final day = DateTime(_now.year, _now.month, _now.day);
       final ofPeriod = dashboard.periodPeople != null;
-      // Today: the day in Time records. A longer period: Reports, with it.
       final today = DashboardToday(
         title: ofPeriod ? _periodName(context) : context.t(AdminTextKeys.dashboardToday),
         people: dashboard.people,
         periodPeople: dashboard.periodPeople,
-        onOpen: (id) {
-          if (ofPeriod) {
-            ReportsController.rememberPeriod(widget.store, _controller.period);
-            _open(AdminRoutes.reportOf(id));
-          } else {
-            _open(AdminRoutes.timeRecordsOf(from: day, to: day, employee: id));
-          }
+        // Their days in Time records, where HR fixes and approves.
+        onOpen: (code) {
+          final period = _controller.period;
+          _open(
+            ofPeriod
+                ? AdminRoutes.timeRecordsOf(from: period.from, to: period.to, search: code)
+                : AdminRoutes.timeRecordsOf(from: day, to: day, search: code),
+          );
         },
         onSeeEveryone: () {
           if (ofPeriod) {
