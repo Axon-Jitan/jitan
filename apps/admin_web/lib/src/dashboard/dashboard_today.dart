@@ -139,6 +139,7 @@ class _PersonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
+    hoverColor: JitanColors.tableHover,
     onTap: onOpen,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 9),
