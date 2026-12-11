@@ -444,7 +444,7 @@ void main() {
       expect(find.text('Fabian Peeters'), findsOneWidget);
     });
 
-    testWidgets('Employees page and Add employee, every step, at $width px', (tester) async {
+    testWidgets('Employees page and Add employee, one page then set up, at $width px', (tester) async {
       final employees = FakeEmployeesApi();
       final groupsApi = FakeGroupsApi();
       final companiesApi = FakeCompaniesApi();
@@ -459,21 +459,18 @@ void main() {
 
       await tester.tap(find.text('Add employee'));
       await _settle(tester);
-      _fitsTheWindow(tester, width, 'Add employee, step 1');
+      _fitsTheWindow(tester, width, 'Add employee, loading Work');
       Finder field(String label) => find.descendant(of: find.widgetWithText(JitanTextField, label), matching: find.byType(TextField));
       await tester.enterText(field('First name'), 'Kevin');
       await tester.enterText(field('Last name'), 'De Vos');
       await tester.enterText(field('Employee code'), 'KDV');
-      await tester.ensureVisible(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-      await tester.pump();
       companiesApi.succeed([company(7, 'Almeco'), company(8, 'PCA')]);
       await tester.pump();
       groupsApi.succeed(const [GroupSummary(id: 3, name: 'White collar'), GroupSummary(id: 4, name: 'Blue collar')]);
       await tester.pump();
       schedulesApi.succeedList([blue, white]);
       await _settle(tester);
-      _fitsTheWindow(tester, width, 'Add employee, step 2');
+      _fitsTheWindow(tester, width, 'Add employee, one page');
       tester.widget<JitanMultiSelectField<int>>(find.widgetWithText(JitanMultiSelectField<int>, 'Companies')).onChanged!([7]);
       await tester.pump();
 
@@ -485,7 +482,7 @@ void main() {
       await tester.pump();
       employees.qrSucceeds('header.payload.signature', expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)));
       await _settle(tester);
-      _fitsTheWindow(tester, width, 'Add employee, step 3 (onboarding QR)');
+      _fitsTheWindow(tester, width, 'Add employee, set up (onboarding QR)');
     });
 
     testWidgets('an employee and Reset access at $width px', (tester) async {

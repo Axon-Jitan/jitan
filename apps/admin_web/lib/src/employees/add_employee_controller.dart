@@ -4,13 +4,10 @@ import 'package:jitan_models/jitan_models.dart';
 
 import '../l10n/admin_text_keys.dart';
 
-/// The steps of Add employee, in order.
-enum AddEmployeeStep { information, assignments, activation }
-
-/// Step 1's values, as typed.
+/// The employee's details, as typed.
 typedef NewEmployeeInput = ({String firstName, String lastName, String code, String phone, String email});
 
-/// Step 2's choices, loaded from the server.
+/// The Work choices, loaded from the server.
 sealed class AssignmentOptions {
   const AssignmentOptions();
 }
@@ -35,17 +32,21 @@ class AssignmentOptionsFailed extends AssignmentOptions {
   final ApiClientException failure;
 }
 
-/// Add employee (Figma `153:970` → `985:2` → `1233:2`): the employee's
-/// details, their companies, groups and work schedule, then the onboarding
-/// QR. The employee is created when HR leaves step 2 (`POST
-/// /companies/{id}/employees`, one transaction); step 3 shows a temporary
-/// onboarding QR for them.
+/// Add employee, one page (Figma `1634:435`): the employee's details and
+/// their companies, groups and work hours, checked together by one "Add
+/// employee" (`POST /companies/{id}/employees`, one transaction); then the
+/// set-up screen (`1634:654`) shows a temporary onboarding QR for them.
 ///
 /// Client checks are only for quick feedback; the server validates again
 /// and is the authority (ENGINEERING_RULES §19). Server errors land on the
-/// field, and the step, they concern.
+/// field they concern.
 class AddEmployeeController extends ChangeNotifier {
-  AddEmployeeController({required this._employeesApi, required this._groupsApi, required this._companiesApi, required this._schedulesApi});
+  AddEmployeeController({
+    required this._employeesApi,
+    required this._groupsApi,
+    required this._companiesApi,
+    required this._schedulesApi,
+  });
 
   final EmployeesApi _employeesApi;
   final GroupsApi _groupsApi;
@@ -53,22 +54,16 @@ class AddEmployeeController extends ChangeNotifier {
   final SchedulesApi _schedulesApi;
 
   /// The company the employee was created through (the first chosen; they
-  /// are added to every chosen company alike); step 3's QR is asked there.
+  /// are added to every chosen company alike); the set-up QR is asked there.
   int? _createdIn;
   int? get createdIn => _createdIn;
 
   static final _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
-  AddEmployeeStep _step = AddEmployeeStep.information;
-  AddEmployeeStep get step => _step;
-
-  NewEmployeeInput? _input;
-
   AssignmentOptions _options = const AssignmentOptionsLoading();
   AssignmentOptions get options => _options;
-  bool _optionsRequested = false;
 
-  /// The employee's companies: HR's choice in step 2, starting empty. The
+  /// The employee's companies: HR's choice, starting empty. The
   /// Employees "Current company" only filters the list and never chooses
   /// for Add employee (product owner, 2026-10-21).
   List<int> _companyIds = const [];
@@ -95,7 +90,7 @@ class AddEmployeeController extends ChangeNotifier {
 
   bool _disposed = false;
 
-  /// The groups chosen in step 2 that have work hours: the "Work schedule"
+  /// The groups chosen that have work hours: the "Work schedule"
   /// choices (product owner, 2026-10-21: only the employee's own groups).
   List<GroupSchedule> get scheduleChoices => switch (_options) {
     AssignmentOptionsLoaded(:final schedules) => [for (final id in _groupIds) ?schedules[id]],
@@ -109,36 +104,9 @@ class AddEmployeeController extends ChangeNotifier {
     return choices.length == 1 ? choices.single.group.id : null;
   }
 
-  /// Step 1: checks the details, then shows step 2.
-  void next(NewEmployeeInput input) {
-    if (_step != AddEmployeeStep.information) return;
-    final invalid = {
-      CreateEmployeeRequest.fieldFirstName: ?_check(input.firstName, CreateEmployeeRequest.maxFirstNameLength),
-      CreateEmployeeRequest.fieldLastName: ?_check(input.lastName, CreateEmployeeRequest.maxLastNameLength),
-      CreateEmployeeRequest.fieldCode: ?_check(input.code, CreateEmployeeRequest.maxCodeLength),
-      CreateEmployeeRequest.fieldPhone: ?_checkPhone(input.phone),
-      CreateEmployeeRequest.fieldEmail: ?_checkEmail(input.email),
-    };
-    _input = input;
-    _fieldErrors = invalid;
-    _formFailure = null;
-    if (invalid.isEmpty) {
-      _step = AddEmployeeStep.assignments;
-      if (!_optionsRequested) loadOptions();
-    }
-    _notify();
-  }
-
-  void back() {
-    if (_submitting || _step != AddEmployeeStep.assignments) return;
-    _step = AddEmployeeStep.information;
-    _formFailure = null;
-    _notify();
-  }
-
-  /// Companies, groups and the groups' schedules for step 2.
+  /// Companies, groups and the groups' schedules for Work, loaded when the
+  /// panel opens.
   Future<void> loadOptions() async {
-    _optionsRequested = true;
     _options = const AssignmentOptionsLoading();
     _notify();
     try {
@@ -187,14 +155,25 @@ class AddEmployeeController extends ChangeNotifier {
 
   void setScheduleGroup(int? groupId) => _change(() => _scheduleGroupId = groupId);
 
-  /// Step 2: creates the employee; step 3 shows their onboarding QR.
-  Future<void> create() async {
-    final input = _input;
-    if (input == null || _submitting || _step != AddEmployeeStep.assignments) return;
+  /// Checks the details, then creates the employee; the set-up screen
+  /// shows their onboarding QR. Every problem is marked next to its field.
+  Future<void> create(NewEmployeeInput input) async {
+    if (_submitting || _created != null || _options is! AssignmentOptionsLoaded) return;
+    final invalid = {
+      CreateEmployeeRequest.fieldFirstName: ?_check(input.firstName, CreateEmployeeRequest.maxFirstNameLength),
+      CreateEmployeeRequest.fieldLastName: ?_check(input.lastName, CreateEmployeeRequest.maxLastNameLength),
+      CreateEmployeeRequest.fieldCode: ?_check(input.code, CreateEmployeeRequest.maxCodeLength),
+      CreateEmployeeRequest.fieldPhone: ?_checkPhone(input.phone),
+      CreateEmployeeRequest.fieldEmail: ?_checkEmail(input.email),
+    };
+    _formFailure = null;
+    _fieldErrors = invalid;
+    if (invalid.isNotEmpty) {
+      _notify();
+      return;
+    }
     final through = _companyIds.firstOrNull;
     _submitting = true;
-    _fieldErrors = const {};
-    _formFailure = null;
     _notify();
     try {
       _created = await _employeesApi.create(
@@ -211,7 +190,6 @@ class AddEmployeeController extends ChangeNotifier {
         ),
       );
       _createdIn = through;
-      _step = AddEmployeeStep.activation;
     } on ApiClientException catch (failure) {
       _refused(input, failure);
     } finally {
@@ -230,22 +208,20 @@ class AddEmployeeController extends ChangeNotifier {
     _notify();
   }
 
-  /// Takes HR back to the step a refusal is about.
+  /// Marks the field a refusal is about.
   void _refused(NewEmployeeInput input, ApiClientException failure) {
     final error = failure.error;
     final field = error?.field;
     if (error?.code == ApiErrorCode.duplicateEmployeeCode) {
-      _step = AddEmployeeStep.information;
       _fieldErrors = {CreateEmployeeRequest.fieldCode: AdminTextKeys.employeeFieldErrorDuplicateCode};
     } else if (error?.code == ApiErrorCode.validationFailed && field != null) {
-      final onStep1 = const {
+      final isDetail = const {
         CreateEmployeeRequest.fieldFirstName,
         CreateEmployeeRequest.fieldLastName,
         CreateEmployeeRequest.fieldCode,
         CreateEmployeeRequest.fieldPhone,
         CreateEmployeeRequest.fieldEmail,
       }.contains(field);
-      if (onStep1) _step = AddEmployeeStep.information;
       _fieldErrors = {
         field: switch (field) {
           CreateEmployeeRequest.fieldEmail => AdminTextKeys.employeeFieldErrorEmail,
@@ -253,7 +229,7 @@ class AddEmployeeController extends ChangeNotifier {
           CreateEmployeeRequest.fieldCompanyIds ||
           CreateEmployeeRequest.fieldGroupIds ||
           CreateEmployeeRequest.fieldScheduleGroupId => AdminTextKeys.employeeFieldErrorUnavailable,
-          _ when onStep1 && _isBlank(input, field) => AdminTextKeys.employeeFieldErrorRequired,
+          _ when isDetail && _isBlank(input, field) => AdminTextKeys.employeeFieldErrorRequired,
           _ => AdminTextKeys.employeeFieldErrorTooLong,
         },
       };

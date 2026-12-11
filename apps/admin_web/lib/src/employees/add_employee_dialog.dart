@@ -10,16 +10,15 @@ import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
 import '../schedules/schedule_summary_text.dart';
 import 'add_employee_controller.dart';
-import 'add_employee_progress.dart';
 import 'phone_number_input_formatter.dart';
 import 'temporary_qr/temporary_qr_controller.dart';
 import 'temporary_qr/temporary_qr_panel.dart';
 
 /// What Add employee ended with: the employee, and whether they already
-/// finished setting up with the QR of step 3.
+/// finished setting up with the set-up QR.
 typedef AddedEmployee = ({EmployeeSummary employee, bool setUp});
 
-/// Opens Add employee. HR chooses the employee's companies in step 2.
+/// Opens Add employee. HR chooses the employee's companies under Work.
 /// Completes with the created employee once HR is done, `null` when closed
 /// before the employee was created.
 Future<AddedEmployee?> showAddEmployeeDialog(
@@ -32,18 +31,21 @@ Future<AddedEmployee?> showAddEmployeeDialog(
   context,
   // A click beside the dialog must not throw away what HR entered.
   barrierDismissible: false,
-  builder: (_) =>
-      AddEmployeeDialog(employeesApi: employeesApi, groupsApi: groupsApi, companiesApi: companiesApi, schedulesApi: schedulesApi),
+  builder: (_) => AddEmployeeDialog(
+    employeesApi: employeesApi,
+    groupsApi: groupsApi,
+    companiesApi: companiesApi,
+    schedulesApi: schedulesApi,
+  ),
 );
 
-/// Figma Add employee: Details (`1536:2`, a missing field `1536:195`), Work
-/// (`1536:389`) and Set up (`1536:569`), with a slim progress bar.
+/// Figma Add employee, one page (`1634:435`): Details and Work under their
+/// headings, one "Add employee"; then Set up (`1634:654`).
 ///
-/// Decided with the product owner: no "Employee type" in step 1 (it is the
-/// group, chosen in step 2); no default company until IT adds it (GAP-03);
-/// the hours come from the groups chosen. The employee is created when HR
-/// leaves step 2 ("Add employee"), so step 3 has no Back; its QR closes the
-/// dialog by itself once the employee is set up.
+/// Decided with the product owner: no "Employee type" under Details (it is
+/// the group, chosen under Work); no default company until IT adds it
+/// (GAP-03); the hours come from the groups chosen. Set up has no Back: the
+/// employee exists; its QR closes the panel by itself once they are set up.
 class AddEmployeeDialog extends StatefulWidget {
   const AddEmployeeDialog({
     super.key,
@@ -76,7 +78,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
 
-  /// Step 3's QR, made once the employee exists.
+  /// The set-up QR, made once the employee exists.
   TemporaryQrController? _qr;
 
   @override
@@ -92,6 +94,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     ]) {
       field.addListener(() => _controller.clearError(name));
     }
+    _controller.loadOptions();
   }
 
   @override
@@ -106,8 +109,13 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     super.dispose();
   }
 
-  void _continue() =>
-      _controller.next((firstName: _firstName.text, lastName: _lastName.text, code: _code.text, phone: _phone.text, email: _email.text));
+  void _create() => _controller.create((
+    firstName: _firstName.text,
+    lastName: _lastName.text,
+    code: _code.text,
+    phone: _phone.text,
+    email: _email.text,
+  ));
 
   TemporaryQrController _qrFor(EmployeeSummary created) => _qr ??= TemporaryQrController(
     api: widget.employeesApi,
@@ -130,65 +138,52 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       final c = _controller;
       final created = c.created;
       final failure = c.formFailure;
-      if (c.step == AddEmployeeStep.activation && created != null) return _setUp(context, created);
-      final details = c.step == AddEmployeeStep.information;
+      if (created != null) return _setUp(context, created);
       return JitanSidePanel(
         onClose: c.submitting ? null : () => Navigator.of(context).pop(),
         title: context.t(AdminTextKeys.employeeAddTitle),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AddEmployeeProgress(
-              step: details ? 1 : 2,
-              label: context.t(details ? AdminTextKeys.employeeAddStepDetails : AdminTextKeys.employeeAddStepWork),
+            JitanPanelSection(
+              title: context.t(AdminTextKeys.employeeAddStepDetails),
+              first: true,
+              children: _details(context),
             ),
-            const SizedBox(height: 22),
-            // One height on every step, so the pop-up never jumps; a long
-            // step scrolls inside it.
-            SizedBox(
-              height: _stepHeight(MediaQuery.sizeOf(context)),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ...details ? _details(context) : _work(context),
-                    if (failure != null) ...[
-                      const SizedBox(height: 16),
-                      Builder(
-                        builder: (context) {
-                          final keys = failureTextKeysFor(failure);
-                          return JitanInlineError(title: context.t(keys.title), message: context.t(keys.message));
-                        },
-                      ),
-                    ],
-                  ],
-                ),
+            JitanPanelSection(title: context.t(AdminTextKeys.employeeAddStepWork), children: _work(context)),
+            if (failure != null) ...[
+              const SizedBox(height: 16),
+              Builder(
+                builder: (context) {
+                  final keys = failureTextKeysFor(failure);
+                  return JitanInlineError(title: context.t(keys.title), message: context.t(keys.message));
+                },
               ),
-            ),
+            ],
           ],
         ),
         leadingActions: [
           TextButton(
-            onPressed: c.submitting ? null : (details ? () => Navigator.of(context).pop() : c.back),
-            style: TextButton.styleFrom(foregroundColor: JitanColors.ink, padding: const EdgeInsets.symmetric(horizontal: 4)),
-            child: Text(context.t(details ? CommonTextKeys.cancel : CommonTextKeys.back), style: JitanTextStyles.tableCellStrong),
+            onPressed: c.submitting ? null : () => Navigator.of(context).pop(),
+            style: TextButton.styleFrom(
+              foregroundColor: JitanColors.ink,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+            ),
+            child: Text(context.t(CommonTextKeys.cancel), style: JitanTextStyles.tableCellStrong),
           ),
         ],
         actions: [
-          if (details)
-            JitanPrimaryButton(label: context.t(AdminTextKeys.employeeAddContinue), onPressed: _continue)
-          else
-            JitanPrimaryButton(
-              label: context.t(AdminTextKeys.employeeAddAction),
-              busy: c.submitting,
-              onPressed: c.options is AssignmentOptionsLoaded ? c.create : null,
-            ),
+          JitanPrimaryButton(
+            label: context.t(AdminTextKeys.employeeAddAction),
+            busy: c.submitting,
+            onPressed: c.options is AssignmentOptionsLoaded ? _create : null,
+          ),
         ],
       );
     },
   );
 
-  /// Step 3 (`1536:569`): added; the onboarding QR, as in the QR pop-up.
+  /// Set up (`1634:654`): added; the onboarding QR, as in the QR pop-up.
   Widget _setUp(BuildContext context, EmployeeSummary created) {
     if (_controller.createdIn == null) {
       return JitanSidePanel(
@@ -206,23 +201,11 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
         // The employee exists now: closing is "Done", so the list shows them.
         onClose: _done,
         title: context.t(AdminTextKeys.employeeAddAdded, args: {'name': fullName.isEmpty ? created.code : fullName}),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AddEmployeeProgress(step: 3, label: context.t(AdminTextKeys.employeeAddStepSetUp)),
-            const SizedBox(height: 22),
-            SizedBox(
-              height: _stepHeight(MediaQuery.sizeOf(context)),
-              child: SingleChildScrollView(
-                child: TemporaryQrPanel(
-                  controller: qr,
-                  fullName: fullName,
-                  callName: created.firstName ?? (fullName.isEmpty ? created.code : fullName),
-                  size: 208,
-                ),
-              ),
-            ),
-          ],
+        body: TemporaryQrPanel(
+          controller: qr,
+          fullName: fullName,
+          callName: created.firstName ?? (fullName.isEmpty ? created.code : fullName),
+          size: 208,
         ),
         leadingActions: TemporaryQrPanel.leadingActions(context, qr),
         actions: TemporaryQrPanel.actions(context, qr, onDone: _done),
@@ -235,15 +218,19 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     if (key == null) return null;
     // A missing field says which one (Figma `1536:195`).
     return context.t(switch ((key, field)) {
-      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldFirstName) => AdminTextKeys.employeeFieldMissingFirstName,
-      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldLastName) => AdminTextKeys.employeeFieldMissingLastName,
-      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldCode) => AdminTextKeys.employeeFieldMissingCode,
-      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldCompanyIds) => AdminTextKeys.employeeAddMissingCompany,
+      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldFirstName) =>
+        AdminTextKeys.employeeFieldMissingFirstName,
+      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldLastName) =>
+        AdminTextKeys.employeeFieldMissingLastName,
+      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldCode) =>
+        AdminTextKeys.employeeFieldMissingCode,
+      (AdminTextKeys.employeeFieldErrorRequired, CreateEmployeeRequest.fieldCompanyIds) =>
+        AdminTextKeys.employeeAddMissingCompany,
       _ => key,
     });
   }
 
-  /// Step 1 (`1536:2`): names and code, then phone and email (optional).
+  /// Details: names and code, then phone and email (optional).
   List<Widget> _details(BuildContext context) {
     final optional = context.t(AdminTextKeys.employeeFieldOptional);
     final firstName = JitanTextField(
@@ -279,10 +266,16 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       controller: _email,
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.done,
-      onSubmitted: (_) => _continue(),
+      onSubmitted: (_) => _create(),
       errorText: _error(CreateEmployeeRequest.fieldEmail),
     );
-    return [_pair(firstName, lastName), const SizedBox(height: 16), _pair(code, null), const SizedBox(height: 16), _pair(phone, email)];
+    return [
+      _pair(firstName, lastName),
+      const SizedBox(height: 16),
+      _pair(code, null),
+      const SizedBox(height: 16),
+      _pair(phone, email),
+    ];
   }
 
   /// Two fields side by side (Figma `1536:2`); stacked on a phone. [b]
@@ -306,18 +299,20 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   /// Below this, the pairs stack (a phone).
   static const _pairMinWidth = 420.0;
 
-  /// Step 2 (`1536:389`): companies and groups; the hours follow the groups.
   Future<void> _createCompany(List<CompanySummary> companies) async {
     final company = await showAddCompanyDialog(context, api: widget.companiesApi, companies: companies);
     if (!mounted || company == null) return;
     _controller.selectCreatedCompany(company);
   }
 
+  /// Work: companies and groups; the hours follow the groups.
   List<Widget> _work(BuildContext context) {
     final c = _controller;
     return switch (c.options) {
       AssignmentOptionsLoading() => [GroupStateText(context.t(AdminTextKeys.employeeAddLoading))],
-      AssignmentOptionsFailed() => [GroupStateText(context.t(AdminTextKeys.groupsPickerLoadFailed), onRetry: c.loadOptions)],
+      AssignmentOptionsFailed() => [
+        GroupStateText(context.t(AdminTextKeys.groupsPickerLoadFailed), onRetry: c.loadOptions),
+      ],
       AssignmentOptionsLoaded(:final companies, :final groups) => [
         JitanMultiSelectField<int>(
           label: context.t(AdminTextKeys.employeeFieldCompanies),
@@ -379,7 +374,10 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              Text(context.t(AdminTextKeys.employeeAddHours), style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
+              Text(
+                context.t(AdminTextKeys.employeeAddHours),
+                style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted),
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
@@ -396,8 +394,4 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       ),
     ];
   }
-
-  /// The height of every step: room for the QR of step 3 (208 + its
-  /// lines); less on a short window, so the pop-up still fits.
-  static double _stepHeight(Size screen) => (screen.height - 300).clamp(240.0, 370.0);
 }

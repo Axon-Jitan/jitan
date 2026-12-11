@@ -13,9 +13,13 @@ void main() {
   testWidgets('the phone field keeps only + and digits and arranges them as typed', (tester) async {
     final controller = TextEditingController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: TextField(controller: controller, inputFormatters: const [PhoneNumberInputFormatter()])),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TextField(controller: controller, inputFormatters: const [PhoneNumberInputFormatter()]),
+        ),
+      ),
+    );
 
     await tester.enterText(find.byType(TextField), '+32470123456');
     expect(controller.text, '+32 470 12 34 56');
@@ -27,26 +31,41 @@ void main() {
     expect(controller.text, startsWith('+32 470'));
   });
 
-  test('step 1 refuses a phone without country code; a good one is sent in Jitan\'s form', () async {
+  test('Add employee refuses a phone without country code; a good one is sent in Jitan\'s form', () async {
     final employees = FakeEmployeesApi();
+    final companies = FakeCompaniesApi();
+    final groups = FakeGroupsApi();
+    final schedules = FakeSchedulesApi();
     final controller = AddEmployeeController(
       employeesApi: employees,
-      groupsApi: FakeGroupsApi(),
-      companiesApi: FakeCompaniesApi(),
-      schedulesApi: FakeSchedulesApi(),
+      groupsApi: groups,
+      companiesApi: companies,
+      schedulesApi: schedules,
     );
     addTearDown(controller.dispose);
     NewEmployeeInput input(String phone) => (firstName: 'A', lastName: 'B', code: 'C', phone: phone, email: '');
+    final loading = controller.loadOptions();
+    await Future<void>.delayed(Duration.zero);
+    companies.succeed(const []);
+    await Future<void>.delayed(Duration.zero);
+    groups.succeed(const []);
+    await Future<void>.delayed(Duration.zero);
+    schedules.succeedList(const []);
+    await loading;
 
-    controller.next(input('0470 12 34 56'));
-    expect(controller.fieldErrors, {CreateEmployeeRequest.fieldPhone: AdminTextKeys.employeeFieldErrorPhoneCountryCode});
-    controller.next(input('+3247'));
+    await controller.create(input('0470 12 34 56'));
+    expect(controller.fieldErrors, {
+      CreateEmployeeRequest.fieldPhone: AdminTextKeys.employeeFieldErrorPhoneCountryCode,
+    });
+    await controller.create(input('+3247'));
     expect(controller.fieldErrors, {CreateEmployeeRequest.fieldPhone: AdminTextKeys.employeeFieldErrorPhoneInvalid});
-    controller.next(input('+32abc'));
+    await controller.create(input('+32abc'));
     expect(controller.fieldErrors, {CreateEmployeeRequest.fieldPhone: AdminTextKeys.employeeFieldErrorPhoneLetters});
 
-    controller.next(input('+32470123456'));
+    final creating = controller.create(input('+32470123456'));
     expect(controller.fieldErrors, isEmpty);
-    expect(controller.step, AddEmployeeStep.assignments);
+    expect(employees.creates.single.$2.phone, '+32 470 12 34 56');
+    employees.createSucceeds(employee(1, 'A', 'B', 'C'));
+    await creating;
   });
 }

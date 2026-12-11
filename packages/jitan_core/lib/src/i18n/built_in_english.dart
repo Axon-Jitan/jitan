@@ -387,10 +387,8 @@ const builtInEnglish = <String, String>{
   // Add employee (EMP-02)
   'employee.add.action': 'Add employee',
   'employee.add.title': 'Add employee',
-  'employee.add.progress': 'Step {n} of {total} · {step}',
   'employee.add.step.details': 'Details',
   'employee.add.step.work': 'Work',
-  'employee.add.step.setUp': 'Set up',
   'employee.add.added': '{name} is added',
   'employee.field.optional': 'Optional',
   'employee.field.missing.firstName': 'Enter a first name.',
@@ -407,7 +405,6 @@ const builtInEnglish = <String, String>{
   'employee.add.hours.none': 'No hours set for these groups',
   'employee.add.hours.choose': 'Hours from',
   'employee.add.setUp': '{name} is added and set up.',
-  'employee.add.continue': 'Continue',
   'employee.field.code.hint': 'Used to sign in, e.g. LPE',
   'employee.field.email': 'Email',
   'employee.field.companies': 'Companies',

@@ -25,9 +25,9 @@ final _drivers = groupSchedule(
   breakDays: breaks([1, 2, 3, 4, 5], '10:00', 30),
 );
 
-/// Add employee from the Employees page (Figma `1536:2` → `1536:389` →
-/// `1536:569`): details → companies, groups and the hours → the onboarding
-/// QR → Done, and the list reloads.
+/// Add employee from the Employees page, one page (Figma `1634:435`):
+/// details, companies, groups and the hours together → the onboarding QR
+/// (`1634:654`) → Done, and the list reloads.
 void main() {
   late FakeEmployeesApi employees;
   late FakeGroupsApi groups;
@@ -70,7 +70,8 @@ void main() {
   }
 
   /// The text box of the field labelled [label].
-  Finder field(String label) => find.descendant(of: find.widgetWithText(JitanTextField, label), matching: find.byType(TextField));
+  Finder field(String label) =>
+      find.descendant(of: find.widgetWithText(JitanTextField, label), matching: find.byType(TextField));
 
   Future<void> openAdd(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee'));
@@ -78,16 +79,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  Future<void> fillStep1(WidgetTester tester, {String code = 'KDV'}) async {
+  Future<void> fillDetails(WidgetTester tester, {String code = 'KDV'}) async {
     await openAdd(tester);
     await tester.enterText(field('First name'), 'Kevin');
     await tester.enterText(field('Last name'), 'De Vos');
     await tester.enterText(field('Employee code'), code);
   }
 
-  Future<void> continueToStep2(WidgetTester tester, {List<CompanySummary>? all}) async {
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-    await tester.pump();
+  /// The Work choices, asked for when the panel opens, arrive.
+  Future<void> loadWork(WidgetTester tester, {List<CompanySummary>? all}) async {
     companies.succeed(all ?? [company(7, 'Almeco'), company(8, 'PCA')]);
     await tester.pump();
     groups.succeed(const [GroupSummary(id: 3, name: 'White collar'), GroupSummary(id: 4, name: 'Drivers')]);
@@ -100,7 +100,9 @@ void main() {
     // Picking closes the list, so it is opened again for each option.
     for (final option in options) {
       await tester.tap(
-        find.descendant(of: find.widgetWithText(JitanMultiSelectField<int>, fieldLabel), matching: find.byType(InkWell)).first,
+        find
+            .descendant(of: find.widgetWithText(JitanMultiSelectField<int>, fieldLabel), matching: find.byType(InkWell))
+            .first,
       );
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(MenuItemButton, option));
@@ -113,8 +115,8 @@ void main() {
 
   testWidgets('save with no companies, then finish without losing employee details', (tester) async {
     await pumpPage(tester);
-    await fillStep1(tester);
-    await continueToStep2(tester, all: []);
+    await fillDetails(tester);
+    await loadWork(tester, all: []);
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
     await tester.pump();
     final (scope, request) = employees.creates.single;
@@ -134,8 +136,8 @@ void main() {
 
   testWidgets('create a company inside the form and retain the employee draft', (tester) async {
     await pumpPage(tester);
-    await fillStep1(tester);
-    await continueToStep2(tester, all: []);
+    await fillDetails(tester);
+    await loadWork(tester, all: []);
     await tester.tap(find.text('Create it here'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Proceq');
@@ -151,35 +153,43 @@ void main() {
     expect((request.firstName, request.lastName, request.code), ('Kevin', 'De Vos', 'KDV'));
   });
 
-  testWidgets('step 1 (1536:2): a slim progress, optional marks; a missing field says which, and clears as HR types', (tester) async {
-    await pumpPage(tester);
-    await openAdd(tester);
+  testWidgets(
+    'one page (1634:435): Details and Work, optional marks; a missing field says which, and clears as HR types',
+    (tester) async {
+      await pumpPage(tester);
+      await openAdd(tester);
+      expect(companies.calls, [null, null, null], reason: 'the page, the company filter, and Work as the panel opens');
+      await loadWork(tester);
 
-    expect(inModal('Step 1 of 3 · Details'), findsOneWidget);
-    for (final gone in ['Employee information', 'Personal information', 'Contact details', 'Employee type', 'Continue →']) {
-      expect(find.text(gone), findsNothing, reason: gone);
-    }
-    expect(find.text('Optional', findRichText: true), findsNothing, reason: 'part of the label');
-    expect(find.textContaining('Optional', findRichText: true), findsNWidgets(2), reason: 'Phone and Email');
+      expect(inModal('Details'), findsOneWidget);
+      expect(inModal('Work'), findsOneWidget);
+      expect(find.widgetWithText(JitanMultiSelectField<int>, 'Companies'), findsOneWidget, reason: 'on the same page');
+      for (final gone in ['Step 1 of 3 · Details', 'Employee information', 'Employee type', 'Continue', 'Back']) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
+      expect(find.text('Optional', findRichText: true), findsNothing, reason: 'part of the label');
+      expect(find.textContaining('Optional', findRichText: true), findsNWidgets(2), reason: 'Phone and Email');
 
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
-    await tester.pump();
-    expect(find.text('Enter a first name.'), findsOneWidget);
-    expect(find.text('Enter a last name.'), findsOneWidget);
-    expect(find.text('Enter an employee code.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
+      await tester.pump();
+      expect(employees.creates, isEmpty, reason: 'nothing is sent with a problem on the page');
+      expect(find.text('Enter a first name.'), findsOneWidget);
+      expect(find.text('Enter a last name.'), findsOneWidget);
+      expect(find.text('Enter an employee code.'), findsOneWidget);
 
-    await tester.enterText(field('First name'), 'K');
-    await tester.pump();
-    expect(find.text('Enter a first name.'), findsNothing, reason: 'it goes as soon as HR types');
-    expect(find.text('Enter a last name.'), findsOneWidget, reason: 'the others stay');
-    expect(companies.calls, [null, null], reason: 'the page (names in a pop-up) and the company filter; step 2 loads nothing yet');
-  });
+      await tester.enterText(field('First name'), 'K');
+      await tester.pump();
+      expect(find.text('Enter a first name.'), findsNothing, reason: 'it goes as soon as HR types');
+      expect(find.text('Enter a last name.'), findsOneWidget, reason: 'the others stay');
+    },
+  );
 
   testWidgets('a phone without its country code says so in full', (tester) async {
     await pumpPage(tester);
-    await fillStep1(tester);
+    await fillDetails(tester);
+    await loadWork(tester);
     await tester.enterText(find.widgetWithText(TextField, '+32 470 12 34 56'), '0470 12 34 56');
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Continue'));
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
     await tester.pump();
 
     // The page's search, then first name, last name, code and phone.
@@ -190,15 +200,16 @@ void main() {
 
   testWidgets('the whole flow: details, work with the hours, the QR, Done', (tester) async {
     await pumpPage(tester);
-    await fillStep1(tester);
+    await fillDetails(tester);
     await tester.enterText(find.widgetWithText(TextField, 'name@company.be'), 'kevin@example.com');
-    await continueToStep2(tester, all: [company(7, 'Almeco'), company(8, 'PCA'), company(9, 'Proceq', active: false)]);
+    await loadWork(tester, all: [company(7, 'Almeco'), company(8, 'PCA'), company(9, 'Proceq', active: false)]);
 
-    expect(inModal('Step 2 of 3 · Work'), findsOneWidget);
     expect(find.text('Select companies'), findsOneWidget, reason: 'the Employees filter never chooses');
     expect(inModal('Hours'), findsNothing, reason: 'nothing before a group is chosen');
     await tester.tap(
-      find.descendant(of: find.widgetWithText(JitanMultiSelectField<int>, 'Companies'), matching: find.byType(InkWell)).first,
+      find
+          .descendant(of: find.widgetWithText(JitanMultiSelectField<int>, 'Companies'), matching: find.byType(InkWell))
+          .first,
     );
     await tester.pumpAndSettle();
     expect(find.widgetWithText(MenuItemButton, 'Proceq'), findsNothing, reason: 'an inactive company can’t be chosen');
@@ -210,7 +221,11 @@ void main() {
     await choose(tester, 'Groups', ['White collar']);
     expect(inModal('Mon–Fri 08:00–16:30 · from White collar'), findsOneWidget, reason: 'one group: the hours, plainly');
     await choose(tester, 'Groups', ['Drivers']);
-    expect(find.widgetWithText(JitanSelectField<int>, 'Hours from'), findsOneWidget, reason: 'two groups with hours: a choice');
+    expect(
+      find.widgetWithText(JitanSelectField<int>, 'Hours from'),
+      findsOneWidget,
+      reason: 'two groups with hours: a choice',
+    );
 
     await tester.tap(find.widgetWithText(JitanSelectField<int>, 'Hours from'));
     await tester.pumpAndSettle();
@@ -221,19 +236,26 @@ void main() {
     await tester.pump();
     final (companyId, request) = employees.creates.single;
     expect(companyId, 7);
-    expect((request.firstName, request.lastName, request.code, request.email), ('Kevin', 'De Vos', 'KDV', 'kevin@example.com'));
+    expect(
+      (request.firstName, request.lastName, request.code, request.email),
+      ('Kevin', 'De Vos', 'KDV', 'kevin@example.com'),
+    );
     expect(request.companyIds, [7, 8]);
     expect(request.groupIds, [3, 4]);
     expect(request.scheduleGroupId, 4);
 
-    employees.createSucceeds(employee(2, 'Kevin', 'De Vos', 'KDV', groups: ['White collar', 'Drivers'], companyIds: [7, 8]));
+    employees.createSucceeds(
+      employee(2, 'Kevin', 'De Vos', 'KDV', groups: ['White collar', 'Drivers'], companyIds: [7, 8]),
+    );
     await tester.pump();
     await tester.pump();
-    expect(inModal('Kevin De Vos is added'), findsOneWidget, reason: '1536:569');
-    expect(inModal('Step 3 of 3 · Set up'), findsOneWidget);
+    expect(inModal('Kevin De Vos is added'), findsOneWidget, reason: '1634:654');
     expect(inModal('Back'), findsNothing, reason: 'the employee exists now');
     expect(employees.qrRequests.single, (7, 2, TemporaryQrPurpose.onboarding));
-    employees.qrSucceeds('header.payload.signature', expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)));
+    employees.qrSucceeds(
+      'header.payload.signature',
+      expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)),
+    );
     await tester.pump();
     await tester.pump();
     expect(find.byType(JitanQrCode), findsOneWidget);
@@ -250,10 +272,10 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('step 3 closes by itself once the employee is set up', (tester) async {
+  testWidgets('set up closes by itself once the employee is set up', (tester) async {
     await pumpPage(tester);
-    await fillStep1(tester);
-    await continueToStep2(tester);
+    await fillDetails(tester);
+    await loadWork(tester);
     await choose(tester, 'Companies', ['Almeco']);
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
     await tester.pump();
@@ -288,19 +310,22 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('a taken code brings HR back to step 1, under the code', (tester) async {
+  testWidgets('a taken code is marked under the code, the rest kept', (tester) async {
     await pumpPage(tester);
-    await fillStep1(tester);
-    await continueToStep2(tester);
+    await fillDetails(tester);
+    await loadWork(tester);
     await choose(tester, 'Companies', ['Almeco']);
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
     await tester.pump();
     employees.createFails(
-      const ApiClientException.server(409, ApiError(code: ApiErrorCode.duplicateEmployeeCode, message: 'x', field: 'code')),
+      const ApiClientException.server(
+        409,
+        ApiError(code: ApiErrorCode.duplicateEmployeeCode, message: 'x', field: 'code'),
+      ),
     );
     await tester.pump();
 
-    expect(inModal('Step 1 of 3 · Details'), findsOneWidget);
     expect(find.text('This employee code is already in use.'), findsOneWidget);
+    expect(find.text('Kevin'), findsOneWidget, reason: 'the rest of the page is kept');
   });
 }

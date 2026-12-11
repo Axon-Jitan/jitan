@@ -344,12 +344,9 @@ abstract final class AdminTextKeys {
   static const employeeFilterCompanyFailed = 'employee.filter.company.failed';
   static const employeeNoCompany = 'employee.noCompany';
   static const employeeNoMatch = 'employee.noMatch';
-  // Add employee (Figma 1536:2, 1536:195, 1536:389, 1536:569).
-  /// Arguments: `{n}`, `{total}`, `{step}` ("Details").
-  static const employeeAddProgress = 'employee.add.progress';
+  // Add employee (Figma 1634:435 one page, 1634:654 set up; a missing field 1536:195).
   static const employeeAddStepDetails = 'employee.add.step.details';
   static const employeeAddStepWork = 'employee.add.step.work';
-  static const employeeAddStepSetUp = 'employee.add.step.setUp';
 
   /// Argument: `{name}`.
   static const employeeAddAdded = 'employee.add.added';
@@ -368,7 +365,6 @@ abstract final class AdminTextKeys {
 
   /// Argument: `{name}`. Add employee closed because the QR was used.
   static const employeeAddSetUp = 'employee.add.setUp';
-  static const employeeAddContinue = 'employee.add.continue';
   static const employeeFieldCodeHint = 'employee.field.code.hint';
   static const employeeFieldEmail = 'employee.field.email';
   static const employeeFieldCompanies = 'employee.field.companies';
