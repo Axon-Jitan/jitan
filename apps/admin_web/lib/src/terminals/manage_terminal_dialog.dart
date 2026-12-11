@@ -14,7 +14,7 @@ Future<TerminalAction?> showManageTerminalDialog(
   BuildContext context, {
   required Terminal terminal,
   required DateTime now,
-}) => showJitanModal<TerminalAction>(
+}) => showJitanSidePanel<TerminalAction>(
   context,
   builder: (_) => _ManageTerminalDialog(terminal: terminal, now: now),
 );
@@ -99,8 +99,7 @@ class _ManageTerminalDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
-    return JitanModal(
-      width: 480,
+    return JitanSidePanel(
       title: terminal.name,
       subtitle: _statusLine(context),
       onClose: () => Navigator.of(context).pop(),

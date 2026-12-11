@@ -14,7 +14,7 @@ const terminalBodyHeight = 344.0;
 
 /// Adds a terminal, or changes [terminal]. Returns what the server saved.
 Future<Terminal?> showTerminalDialog(BuildContext context, {required TerminalsApi api, Terminal? terminal}) =>
-    showJitanModal<Terminal>(
+    showJitanSidePanel<Terminal>(
       context,
       barrierDismissible: false,
       builder: (_) => _TerminalDialog(api: api, terminal: terminal),
@@ -173,22 +173,17 @@ class _TerminalDialogState extends State<_TerminalDialog> {
   @override
   Widget build(BuildContext context) {
     final options = _options;
-    return JitanModal(
-      width: 480,
+    return JitanSidePanel(
       title: context.t(_editing ? AdminTextKeys.terminalEditTitle : AdminTextKeys.terminalAddTitle),
       // A line under the title, as Connect has, so both are one size.
       subtitle: widget.terminal?.name ?? context.t(AdminTextKeys.terminalAddSubtitle),
-      onClose: () => Navigator.of(context).pop(),
-      body: SizedBox(
-        height: terminalBodyHeight,
-        child: SingleChildScrollView(
-          child: options != null
-              ? _form(options)
-              : _failure != null
-              ? _failureNote(_failure!)
-              : JitanLoadingState(label: context.t(AdminTextKeys.terminalsLoading)),
-        ),
-      ),
+      onClose: _busy ? null : () => Navigator.of(context).pop(),
+      // The panel scrolls by itself.
+      body: options != null
+          ? _form(options)
+          : _failure != null
+          ? _failureNote(_failure!)
+          : JitanLoadingState(label: context.t(AdminTextKeys.terminalsLoading)),
       actions: [
         JitanSecondaryButton(label: context.t(CommonTextKeys.cancel), onPressed: () => Navigator.of(context).pop()),
         JitanPrimaryButton(
