@@ -4,7 +4,6 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 import 'time_record_status_filter.dart';
-import 'time_records_controller.dart';
 
 /// The words and colours of Time records that depend on data.
 abstract final class TimeRecordText {
@@ -57,13 +56,6 @@ abstract final class TimeRecordText {
       TimeRecordEventKind.nonWork => AdminTextKeys.timeRecordEventNonWork,
     }, args: args);
   }
-
-  static String period(BuildContext context, TimeRecordPeriod period) => context.t(switch (period) {
-    TimeRecordPeriod.thisWeek => AdminTextKeys.timeRecordsPeriodThisWeek,
-    TimeRecordPeriod.lastWeek => AdminTextKeys.timeRecordsPeriodLastWeek,
-    TimeRecordPeriod.thisMonth => AdminTextKeys.timeRecordsPeriodThisMonth,
-    TimeRecordPeriod.lastMonth => AdminTextKeys.timeRecordsPeriodLastMonth,
-  });
 
   /// "08:45 – 16:45"; a day still open "08:45 – …", a missing time "—",
   /// nothing at all "—".

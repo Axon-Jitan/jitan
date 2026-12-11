@@ -154,10 +154,15 @@ void main() {
       'from=2026-10-21',
       'from=21-10-2026&to=2026-10-21',
       'from=2026-10-22&to=2026-10-21',
-      'from=2026-01-01&to=2026-03-31',
+      'from=2025-01-01&to=2026-01-02', // 367 days: longer than a year
     ]) {
       expect((await app.get('/time-records?$query')).statusCode, 400, reason: query);
     }
+  });
+
+  test('a whole year fits, as on the Dashboard (2026-12-11)', () async {
+    final app = _app();
+    expect((await app.get('/time-records?from=2026-01-01&to=2026-10-22')).statusCode, 200);
   });
 
   group('only in HR’s list, as the Dashboard counts them', () {

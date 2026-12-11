@@ -9,6 +9,8 @@ import '../l10n/admin_text_keys.dart';
 import 'time_correction_flow.dart';
 import 'time_record_dialog.dart';
 import 'time_record_text.dart';
+import '../period/chosen_period.dart';
+import '../period/period_button.dart';
 import '../period/period_text.dart';
 import 'time_record_status_filter.dart';
 import 'time_records_controller.dart';
@@ -88,36 +90,26 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// "This week · 9 – 15 Nov 2026 · 24 days to review".
+  /// "Last 7 days · 5 – 11 Dec 2026 · 24 days to review"; a custom period
+  /// shows its days only.
   String _subtitle(BuildContext context) {
     final (from, to) = _controller.dates;
-    final period = _controller.period;
+    final preset = _controller.period.preset;
     final toReview = _controller.toReviewCount;
     return [
-      if (period != null) TimeRecordText.period(context, period),
+      if (preset != PeriodPreset.custom) context.t(preset.labelKey),
       PeriodText.range(context, from, to),
       if (toReview > 0) context.tPlural(AdminTextKeys.timeRecordsToReviewDays, toReview),
     ].join(' · ');
   }
 
-  /// This week, last week, this month, last month; the exact days a
-  /// Dashboard link opened until another is chosen.
-  Widget _period(BuildContext context) {
-    final range = _controller.range;
-    final (from, to) = _controller.dates;
-    return JitanFilterSelect<TimeRecordPeriod?>(
-      value: _controller.period,
-      detail: _controller.period == null ? null : PeriodText.range(context, from, to),
-      alignEnd: true,
-      options: [
-        if (range != null) JitanSelectOption(value: null, label: PeriodText.range(context, range.from, range.to)),
-        for (final p in TimeRecordPeriod.values) JitanSelectOption(value: p, label: TimeRecordText.period(context, p)),
-      ],
-      onChanged: (p) {
-        if (p != null) _controller.selectPeriod(p);
-      },
-    );
-  }
+  /// The Dashboard's period picker (Figma "Time records V2 — period").
+  Widget _period(BuildContext context) => PeriodButton(
+    period: _controller.period,
+    today: _controller.today,
+    onChanged: _controller.selectPeriod,
+    expanded: MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint,
+  );
 
   Widget _toolbar(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {

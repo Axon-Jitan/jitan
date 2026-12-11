@@ -45,8 +45,6 @@ class DashboardService {
   /// Up to this long, a bar per week; longer, a bar per month.
   static const _maxWeeklyDays = 184;
 
-  /// How far back a correction still waits for HR.
-  static const _correctionsDays = 62;
 
   static const _toReview = {
     TimeRecordStatus.missingStart,
@@ -84,7 +82,7 @@ class DashboardService {
 
     final local = _clock.wallClockOf(_now().toUtc());
     final today = DateTime.utc(local.year, local.month, local.day);
-    final waitingFrom = today.subtract(const Duration(days: _correctionsDays - 1));
+    final waitingFrom = today.subtract(const Duration(days: Dashboard.correctionsDays - 1));
     final loadFrom = first.isBefore(waitingFrom) ? first : waitingFrom;
     final loadTo = last.isAfter(today) ? last : today;
     final days = await _days.daysOf(employees, loadFrom, loadTo);

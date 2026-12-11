@@ -27,7 +27,7 @@ class DashboardAttention extends StatelessWidget {
   static const _maxDays = TimeRecordList.maxPeriodDays;
 
   /// The days to review of [period] in Time records: a longer period opens
-  /// its last 62 days.
+  /// its last [TimeRecordList.maxPeriodDays] days.
   static (DateTime, DateTime) reviewDays(ChosenPeriod period) {
     final to = DateTime(period.to.year, period.to.month, period.to.day);
     final earliest = DateTime(to.year, to.month, to.day - (_maxDays - 1));
@@ -44,10 +44,10 @@ class DashboardAttention extends StatelessWidget {
       (
         AdminTextKeys.dashboardCorrections,
         dashboard.correctionsWaiting,
-        // The server counts the corrections of the last 62 days.
+        // The days the server counts the corrections in.
         AdminRoutes.timeRecordsOf(
           status: TimeRecordStatus.pendingReview.wireName,
-          from: back(date(today), _maxDays - 1),
+          from: back(date(today), Dashboard.correctionsDays - 1),
           to: date(today),
         ),
       ),

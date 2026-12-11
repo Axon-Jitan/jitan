@@ -246,10 +246,6 @@ abstract final class AdminTextKeys {
   static const timeReviewSubtitle = 'timeReview.subtitle';
   static const timeRecordsFilterCompany = 'timeRecords.filter.company';
   static const timeRecordsFilterEmployeeHint = 'timeRecords.filter.employee.hint';
-  static const timeRecordsPeriodThisWeek = 'timeRecords.period.thisWeek';
-  static const timeRecordsPeriodLastWeek = 'timeRecords.period.lastWeek';
-  static const timeRecordsPeriodThisMonth = 'timeRecords.period.thisMonth';
-  static const timeRecordsPeriodLastMonth = 'timeRecords.period.lastMonth';
   static const timeRecordsStatusToReview = 'timeRecords.status.toReview';
   static const timeRecordsStatusFinished = 'timeRecords.status.finished';
   static const timeRecordsStatusNotStarted = 'timeRecords.status.notStarted';

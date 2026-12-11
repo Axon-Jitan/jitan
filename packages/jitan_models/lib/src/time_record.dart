@@ -436,8 +436,9 @@ class TimeRecordList {
 
   final List<TimeRecordDay> days;
 
-  /// Longest period one request may cover, in days.
-  static const maxPeriodDays = 62;
+  /// Longest period one request may cover, in days: the same as the
+  /// Dashboard's, so Time records offers the same periods (2026-12-11).
+  static const maxPeriodDays = 366;
 
   Map<String, Object?> toJson() => {
     'days': [for (final d in days) d.toJson()],

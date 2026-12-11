@@ -68,7 +68,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return () => _open(AdminRoutes.timeRecordsOf(status: status.wireName, from: today, to: today));
   }
 
-  /// Time records with [status] in the Dashboard's period (its last 62 days
+  /// Time records with [status] in the Dashboard's period (its last [TimeRecordList.maxPeriodDays] days
   /// when longer).
   VoidCallback _inPeriod(TimeRecordStatusFilter status) => () {
     final (from, to) = DashboardAttention.reviewDays(_controller.period);

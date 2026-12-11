@@ -1,3 +1,5 @@
+import 'package:admin_web/src/period/period_button.dart';
+import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/time_records/time_records_controller.dart';
 import 'package:admin_web/src/time_records/time_record_status_filter.dart';
 import 'package:admin_web/src/time_records/time_records_screen.dart';
@@ -70,30 +72,30 @@ Future<(FakeTimeRecordsApi, FakeCompaniesApi)> _pump(
 }
 
 void main() {
-  group('periods', () {
-    test('weeks start on Monday; months run to their last day', () {
-      final today = DateTime(2026, 10, 22);
-      expect(TimeRecordsController.rangeOf(TimeRecordPeriod.thisWeek, today), (DateTime.utc(2026, 10, 19), DateTime.utc(2026, 10, 25)));
-      expect(TimeRecordsController.rangeOf(TimeRecordPeriod.lastWeek, today), (DateTime.utc(2026, 10, 12), DateTime.utc(2026, 10, 18)));
-      expect(TimeRecordsController.rangeOf(TimeRecordPeriod.thisMonth, today), (DateTime.utc(2026, 10, 1), DateTime.utc(2026, 10, 31)));
-      expect(TimeRecordsController.rangeOf(TimeRecordPeriod.lastMonth, today), (DateTime.utc(2026, 9, 1), DateTime.utc(2026, 9, 30)));
-      expect(
-        TimeRecordsController.rangeOf(TimeRecordPeriod.lastMonth, DateTime(2027, 1, 5)),
-        (DateTime.utc(2026, 12, 1), DateTime.utc(2026, 12, 31)),
-        reason: 'across the year',
-      );
+  group('periods (the Dashboard\'s picker, 2026-12-11)', () {
+    test('"Last 7 days" at first; every shortcut fits what the server takes', () {
+      final controller = TimeRecordsController(_FakeApiForPeriods(), today: _today);
+      expect(controller.dates, (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22)));
+      for (final preset in PeriodPreset.values) {
+        final period = ChosenPeriod.of(preset, _today());
+        final days = DateTime.utc(period.to.year, period.to.month, period.to.day)
+                .difference(DateTime.utc(period.from.year, period.from.month, period.from.day))
+                .inDays +
+            1;
+        expect(days, lessThanOrEqualTo(TimeRecordList.maxPeriodDays), reason: preset.name);
+      }
     });
   });
 
-  testWidgets('loads this week for every company and shows the days grouped, newest first (Figma 1565:2)', (tester) async {
+  testWidgets('loads the last 7 days for every company and shows the days grouped, newest first (Figma 1565:2)', (tester) async {
     final (api, _) = await _pump(tester);
-    expect(api.calls.single, (DateTime.utc(2026, 10, 19), DateTime.utc(2026, 10, 25), null, ''));
+    expect(api.calls.single, (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22), null, ''));
 
     api.succeed([_working, _complete, _missing]);
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('This week · 19 – 25 Oct 2026 · 1 day to review'), findsOneWidget);
+    expect(find.text('Last 7 days · 16 – 22 Oct 2026 · 1 day to review'), findsOneWidget);
     for (final header in ['Employee', 'Rounded', 'Actual', 'How', 'Status']) {
       expect(find.text(header), findsOneWidget, reason: header);
     }
@@ -137,9 +139,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    tester.widget<JitanFilterSelect<TimeRecordPeriod?>>(find.byType(JitanFilterSelect<TimeRecordPeriod?>)).onChanged(
-      TimeRecordPeriod.lastMonth,
-    );
+    _choose(tester, PeriodPreset.lastMonth);
     await tester.pump();
     expect((api.calls.last.$1, api.calls.last.$2), (DateTime.utc(2026, 9, 1), DateTime.utc(2026, 9, 30)));
     api.succeed([]);
@@ -149,7 +149,7 @@ void main() {
 
     await tester.tap(find.text('Clear'));
     await tester.pump();
-    expect(api.calls.last, (DateTime.utc(2026, 10, 19), DateTime.utc(2026, 10, 25), null, ''));
+    expect(api.calls.last, (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22), null, ''));
   });
 
   testWidgets('a row opens its day: actual and rounded start and finish, and why a time was entered afterwards (Figma 1566:2)', (tester) async {
@@ -188,9 +188,7 @@ void main() {
     await tester.pump();
     expect(find.text('No time records'), findsOneWidget);
 
-    tester.widget<JitanFilterSelect<TimeRecordPeriod?>>(find.byType(JitanFilterSelect<TimeRecordPeriod?>)).onChanged(
-      TimeRecordPeriod.lastWeek,
-    );
+    _choose(tester, PeriodPreset.yesterday);
     await tester.pump();
     expect(find.text('Loading time records…'), findsOneWidget);
     api.fail(const ApiClientException.network('offline'));
@@ -218,11 +216,9 @@ void main() {
     expect(find.text('Kevin De Vos'), findsOneWidget, reason: 'the missing finish');
     expect(find.text('Disan Ssebowa'), findsNothing);
 
-    tester.widget<JitanFilterSelect<TimeRecordPeriod?>>(find.byType(JitanFilterSelect<TimeRecordPeriod?>)).onChanged(
-      TimeRecordPeriod.thisWeek,
-    );
+    _choose(tester, PeriodPreset.last7Days);
     await tester.pump();
-    expect((api.calls.last.$1, api.calls.last.$2), (DateTime.utc(2026, 10, 19), DateTime.utc(2026, 10, 25)));
+    expect((api.calls.last.$1, api.calls.last.$2), (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22)));
   });
 
   test('a link names the status, and only a known one', () {
@@ -261,13 +257,20 @@ void main() {
     expect(find.text('Late'), findsOneWidget);
     expect(find.text('Left early'), findsNothing);
 
-    tester.widget<JitanFilterSelect<TimeRecordPeriod?>>(find.byType(JitanFilterSelect<TimeRecordPeriod?>)).onChanged(
-      TimeRecordPeriod.lastWeek,
-    );
+    _choose(tester, PeriodPreset.yesterday);
     await tester.pump();
     api.succeed([_complete.copyWith(attendance: DayAttendance.onTime)]);
     await tester.pump();
     await tester.pump();
     expect(find.text('On time'), findsNothing, reason: 'on time needs no mark');
   });
+}
+
+/// Picks [preset] in the period button, as the picker would.
+void _choose(WidgetTester tester, PeriodPreset preset) =>
+    tester.widget<PeriodButton>(find.byType(PeriodButton)).onChanged(ChosenPeriod.of(preset, _today()));
+
+class _FakeApiForPeriods implements TimeRecordsApi {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }

@@ -107,6 +107,10 @@ class Dashboard {
   /// The longest period the Dashboard takes.
   static const maxDays = 366;
 
+  /// How far back a correction still counts as waiting for HR: the
+  /// Dashboard counts them in these days, and its link opens them.
+  static const correctionsDays = 62;
+
   // Today, whatever the period.
   final int working;
   final int finished;

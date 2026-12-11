@@ -309,7 +309,7 @@ void main() {
 
     Future<List<Uri>> open(WidgetTester tester, String row) => openAt(tester, find.text(row));
 
-    testWidgets('corrections: Time records waiting for HR, the last 62 days', (tester) async {
+    testWidgets('corrections: Time records waiting for HR, the last 62 days the server counts', (tester) async {
       final uri = (await open(tester, 'Corrections waiting for you')).single;
       expect(uri.path, '/time-records');
       expect(uri.queryParameters, {'status': 'pending_review', 'from': '2026-08-31', 'to': '2026-10-31'});
