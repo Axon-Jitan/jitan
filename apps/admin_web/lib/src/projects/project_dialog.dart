@@ -7,6 +7,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../common/api_failure_text.dart';
 import '../l10n/admin_text_keys.dart';
+import '../locations/location_area_control.dart';
 import '../locations/location_form_controller.dart';
 import '../locations/location_map.dart';
 import '../locations/location_map_panel.dart';
@@ -21,7 +22,7 @@ Future<bool> showProjectDialog(
   required LocationMaps? maps,
   int? projectId,
 }) async =>
-    await showJitanModal<bool>(
+    await showJitanSidePanel<bool>(
       context,
       barrierDismissible: false,
       builder: (_) => ProjectDialog(api: api, locationsApi: locationsApi, maps: maps, projectId: projectId),
@@ -47,11 +48,8 @@ class ProjectDialog extends StatefulWidget {
 }
 
 class _ProjectDialogState extends State<ProjectDialog> {
-  static const _width = 900.0;
-  static const _height = 600.0;
-  static const _formWidth = 440.0;
-  static const _phoneMapHeight = 340.0;
-  static const _radius = 24.0;
+  static const _mapHeight = 240.0;
+  static const _mapRadius = 16.0;
 
   final _sap = TextEditingController();
   final _name = TextEditingController();
@@ -62,6 +60,7 @@ class _ProjectDialogState extends State<ProjectDialog> {
   int? _workshopId;
   bool _loading = true;
   bool _busy = false;
+
   /// Something was saved (deactivated, reactivated): the list reloads.
   bool _saved = false;
   ApiClientException? _failure;
@@ -101,8 +100,11 @@ class _ProjectDialogState extends State<ProjectDialog> {
         _name.text = details?.summary.name ?? '';
         _clientSite = details?.summary.isClientSite ?? true;
         _workshopId = details?.workshopId ?? (workshops.length == 1 ? workshops.single.id : null);
-        _site = LocationFormController(api: widget.locationsApi, location: details?.site, geocoder: widget.maps?.geocoder)
-          ..addListener(_refresh);
+        _site = LocationFormController(
+          api: widget.locationsApi,
+          location: details?.site,
+          geocoder: widget.maps?.geocoder,
+        )..addListener(_refresh);
         _loading = false;
       });
     } on ApiClientException catch (e) {
@@ -137,7 +139,12 @@ class _ProjectDialogState extends State<ProjectDialog> {
   Future<void> _save() async {
     final sap = _sap.text, name = _name.text;
     final site = _clientSite ? _site?.request(ProjectRequest.fullName(sap.trim(), name.trim())) : null;
-    final request = ProjectRequest(sapNumber: sap, name: name, site: site, workshopId: _clientSite ? null : _workshopId);
+    final request = ProjectRequest(
+      sapNumber: sap,
+      name: name,
+      site: site,
+      workshopId: _clientSite ? null : _workshopId,
+    );
     setState(() {
       _busy = true;
       _failure = null;
@@ -149,7 +156,10 @@ class _ProjectDialogState extends State<ProjectDialog> {
       if (!mounted) return;
       showJitanToast(
         context,
-        context.t(id == null ? AdminTextKeys.projectAdded : AdminTextKeys.projectSaved, args: {'project': saved.summary.fullName}),
+        context.t(
+          id == null ? AdminTextKeys.projectAdded : AdminTextKeys.projectSaved,
+          args: {'project': saved.summary.fullName},
+        ),
       );
       Navigator.of(context).pop(true);
     } on ApiClientException catch (e) {
@@ -187,7 +197,10 @@ class _ProjectDialogState extends State<ProjectDialog> {
       _saved = true;
       showJitanToast(
         context,
-        context.t(active ? AdminTextKeys.projectDeactivated : AdminTextKeys.projectReactivated, args: {'project': saved.summary.fullName}),
+        context.t(
+          active ? AdminTextKeys.projectDeactivated : AdminTextKeys.projectReactivated,
+          args: {'project': saved.summary.fullName},
+        ),
       );
       Navigator.of(context).pop(true);
     } on ApiClientException catch (e) {
@@ -205,59 +218,53 @@ class _ProjectDialogState extends State<ProjectDialog> {
     return key == null ? null : context.t(key);
   }
 
+  /// The side panel (Figma "HR / Projects V2 — … — side panel", 2026-12-11):
+  /// the kind first, then the map (the client site's pin and area, or the
+  /// workshop's), the fields, and the buttons at the bottom.
   @override
-  Widget build(BuildContext context) => Dialog(
-    backgroundColor: JitanColors.surface,
-    surfaceTintColor: JitanColors.surface,
-    insetPadding: const EdgeInsets.all(16),
-    clipBehavior: Clip.antiAlias,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_radius)),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final site = _site;
-        // The right half: the client site's pin and area, or the workshop's,
-        // so the pop-up is one size for both kinds.
-        final Widget map = _loading
-            ? const ColoredBox(color: JitanColors.warmWhite)
-            : _clientSite && site != null
-            ? LocationMapPanel(form: site, maps: widget.maps, busy: _busy, showClose: false)
-            : ProjectWorkshopMap(workshop: _workshop, maps: widget.maps);
-        if (constraints.maxWidth < _width) {
-          return SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) {
+    final site = _site;
+    final idle = !_busy && !_loading;
+    final enabled = idle;
+    final (title, subtitle) = _heading(context);
+    final Widget map = _clientSite && site != null
+        ? LocationMapPanel(form: site, maps: widget.maps, busy: _busy, showClose: false, showArea: false)
+        : ProjectWorkshopMap(workshop: _workshop, maps: widget.maps);
+    return JitanSidePanel(
+      title: title,
+      subtitle: subtitle,
+      onClose: idle ? () => Navigator.of(context).pop(_saved) : null,
+      body: _loading
+          ? JitanLoadingState(label: context.t(AdminTextKeys.projectsLoading))
+          : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                JitanSegmentedSwitch<bool>(
+                  options: [
+                    (true, context.t(AdminTextKeys.projectKindClient)),
+                    (false, context.t(AdminTextKeys.projectKindWorkshop)),
+                  ],
+                  value: _clientSite,
+                  // A project keeps its kind once added.
+                  onChanged: _editing || !enabled ? null : (client) => setState(() => _clientSite = client),
+                ),
+                const SizedBox(height: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(_mapRadius),
+                  child: SizedBox(height: _mapHeight, child: map),
+                ),
+                if (_clientSite && site != null) ...[
+                  const SizedBox(height: 16),
+                  LocationAreaControl(meters: site.radiusMeters, onChanged: _busy ? null : site.setRadius, flat: true),
+                ],
+                const SizedBox(height: 24),
                 _fields(context),
-                SizedBox(height: _phoneMapHeight, child: map),
-                Padding(padding: const EdgeInsets.all(20), child: _actions(context)),
               ],
             ),
-          );
-        }
-        return SizedBox(
-          width: _width,
-          height: _height,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: _formWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: SingleChildScrollView(child: _fields(context))),
-                    Padding(padding: const EdgeInsets.fromLTRB(28, 8, 28, 24), child: _actions(context)),
-                  ],
-                ),
-              ),
-              Expanded(child: map),
-            ],
-          ),
-        );
-      },
-    ),
-  );
+      leadingActions: [?_quiet(context, idle)],
+      actions: _buttons(context, idle),
+    );
+  }
 
   /// "P-1063 Warehouse upgrade" and its status when editing; the kind's
   /// sentence when adding.
@@ -282,84 +289,68 @@ class _ProjectDialogState extends State<ProjectDialog> {
   Widget _fields(BuildContext context) {
     final enabled = !_busy && !_loading;
     final site = _site;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 32, 28, 16),
-      child: FocusTraversalGroup(
-        policy: WidgetOrderTraversalPolicy(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(header: true, child: Text(_heading(context).$1, style: JitanTextStyles.modalTitle)),
-            const SizedBox(height: 4),
-            Text(_heading(context).$2, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
-            const SizedBox(height: 24),
-            if (_loading)
-              JitanLoadingState(label: context.t(AdminTextKeys.projectsLoading))
-            else ...[
-              JitanSegmentedSwitch<bool>(
-                options: [
-                  (true, context.t(AdminTextKeys.projectKindClient)),
-                  (false, context.t(AdminTextKeys.projectKindWorkshop)),
-                ],
-                value: _clientSite,
-                // A project keeps its kind once added.
-                onChanged: _editing || !enabled ? null : (client) => setState(() => _clientSite = client),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 120,
-                    child: JitanTextField(
-                      label: context.t(AdminTextKeys.projectSapNumber),
-                      controller: _sap,
-                      enabled: enabled,
-                      autofocus: !_editing,
-                      maxLength: ProjectRequest.maxSapNumberLength,
-                      errorText: _error(ProjectRequest.fieldSapNumber),
-                      inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
-                    ),
+    return FocusTraversalGroup(
+      policy: WidgetOrderTraversalPolicy(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 120,
+                  child: JitanTextField(
+                    label: context.t(AdminTextKeys.projectSapNumber),
+                    controller: _sap,
+                    enabled: enabled,
+                    autofocus: !_editing,
+                    maxLength: ProjectRequest.maxSapNumberLength,
+                    errorText: _error(ProjectRequest.fieldSapNumber),
+                    inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: JitanTextField(
-                      label: context.t(AdminTextKeys.projectName),
-                      controller: _name,
-                      enabled: enabled,
-                      maxLength: ProjectRequest.maxFullNameLength,
-                      errorText: _error(ProjectRequest.fieldName),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              if (_clientSite && site != null)
-                ..._address(context, site, enabled)
-              else ...[
-                JitanSelectField<int>(
-                  label: context.t(AdminTextKeys.projectWorkshop),
-                  value: _workshopId,
-                  hintText: context.t(AdminTextKeys.projectChoose),
-                  errorText: _error(ProjectRequest.fieldWorkshop),
-                  options: [for (final w in _workshops) JitanSelectOption(value: w.id, label: w.name)],
-                  onChanged: enabled ? (id) => setState(() => _workshopId = id) : null,
                 ),
-                const SizedBox(height: 10),
-                Text(context.t(AdminTextKeys.projectWorkshopHint), style: JitanTextStyles.stateMessage.copyWith(fontSize: 12)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: JitanTextField(
+                    label: context.t(AdminTextKeys.projectName),
+                    controller: _name,
+                    enabled: enabled,
+                    maxLength: ProjectRequest.maxFullNameLength,
+                    errorText: _error(ProjectRequest.fieldName),
+                  ),
+                ),
               ],
-            ],
-            if (_failure case final failure?) ...[
-              const SizedBox(height: 16),
-              Builder(
-                builder: (context) {
-                  final keys = failureTextKeysFor(failure);
-                  return JitanInlineError(title: context.t(keys.title), message: context.t(keys.message));
-                },
+            ),
+            const SizedBox(height: 16),
+            if (_clientSite && site != null)
+              ..._address(context, site, enabled)
+            else ...[
+              JitanSelectField<int>(
+                label: context.t(AdminTextKeys.projectWorkshop),
+                value: _workshopId,
+                hintText: context.t(AdminTextKeys.projectChoose),
+                errorText: _error(ProjectRequest.fieldWorkshop),
+                options: [for (final w in _workshops) JitanSelectOption(value: w.id, label: w.name)],
+                onChanged: enabled ? (id) => setState(() => _workshopId = id) : null,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                context.t(AdminTextKeys.projectWorkshopHint),
+                style: JitanTextStyles.stateMessage.copyWith(fontSize: 12),
               ),
             ],
           ],
-        ),
+          if (_failure case final failure?) ...[
+            const SizedBox(height: 16),
+            Builder(
+              builder: (context) {
+                final keys = failureTextKeysFor(failure);
+                return JitanInlineError(title: context.t(keys.title), message: context.t(keys.message));
+              },
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -425,48 +416,36 @@ class _ProjectDialogState extends State<ProjectDialog> {
     ),
   ];
 
-  Widget _actions(BuildContext context) {
+  /// Deactivate in red, Reactivate in ink (as on a location), on the left.
+  Widget? _quiet(BuildContext context, bool idle) {
     final details = _details;
-    final idle = !_busy && !_loading;
-    // Deactivate in red, Reactivate in ink (as on a location).
-    final color = details?.summary.isActive ?? true ? JitanColors.errorStrong : JitanColors.ink;
-    final quiet = details == null
-        ? null
-        : TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: color,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-              minimumSize: Size.zero,
-            ),
-            onPressed: idle ? _toggleActive : null,
-            child: Text(
-              context.t(details.summary.isActive ? AdminTextKeys.projectDeactivate : AdminTextKeys.projectReactivate),
-              style: JitanTextStyles.tableCellStrong.copyWith(color: color),
-            ),
-          );
-    final buttons = Wrap(
-      spacing: 10,
-      runSpacing: 8,
-      alignment: WrapAlignment.end,
-      children: [
-        JitanSecondaryButton(
-          label: context.t(CommonTextKeys.cancel),
-          onPressed: idle ? () => Navigator.of(context).pop(_saved) : null,
-        ),
-        JitanPrimaryButton(
-          label: context.t(_editing ? AdminTextKeys.projectSave : AdminTextKeys.projectCreate),
-          busy: _busy,
-          onPressed: _canSave && _changed && idle ? _save : null,
-        ),
-      ],
-    );
-    return Wrap(
-      alignment: quiet == null ? WrapAlignment.end : WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: 4,
-      children: [?quiet, buttons],
+    if (details == null) return null;
+    final color = details.summary.isActive ? JitanColors.errorStrong : JitanColors.ink;
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        minimumSize: Size.zero,
+      ),
+      onPressed: idle ? _toggleActive : null,
+      child: Text(
+        context.t(details.summary.isActive ? AdminTextKeys.projectDeactivate : AdminTextKeys.projectReactivate),
+        style: JitanTextStyles.tableCellStrong.copyWith(color: color),
+      ),
     );
   }
+
+  List<Widget> _buttons(BuildContext context, bool idle) => [
+    JitanSecondaryButton(
+      label: context.t(CommonTextKeys.cancel),
+      onPressed: idle ? () => Navigator.of(context).pop(_saved) : null,
+    ),
+    JitanPrimaryButton(
+      label: context.t(_editing ? AdminTextKeys.projectSave : AdminTextKeys.projectCreate),
+      busy: _busy,
+      onPressed: _canSave && _changed && idle ? _save : null,
+    ),
+  ];
 }
 
 /// Figma "Deactivate?" (`1562:605`): one plain question; `true` to go ahead.
@@ -483,7 +462,10 @@ Future<bool> confirmProjectDeactivate(BuildContext context, ProjectSummary proje
             spacing: 12,
             runSpacing: 10,
             children: [
-              JitanSecondaryButton(label: dialog.t(CommonTextKeys.cancel), onPressed: () => Navigator.of(dialog).pop(false)),
+              JitanSecondaryButton(
+                label: dialog.t(CommonTextKeys.cancel),
+                onPressed: () => Navigator.of(dialog).pop(false),
+              ),
               JitanPrimaryButton(
                 label: dialog.t(AdminTextKeys.projectDeactivate),
                 color: JitanColors.errorStrong,

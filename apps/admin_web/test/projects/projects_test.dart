@@ -103,11 +103,11 @@ void main() {
     expect(find.text('P-1100 Painting added.'), findsOneWidget);
   });
 
-  testWidgets('switching to our workshop keeps the pop-up one size (1562:350)', (tester) async {
+  testWidgets('switching to our workshop keeps the panel one size (1562:350)', (tester) async {
     await pump(tester);
     await tester.tap(find.text('Add project'));
     await tester.pumpAndSettle();
-    final popup = find.descendant(of: find.byType(Dialog), matching: find.byType(LayoutBuilder)).first;
+    final popup = find.byType(JitanSidePanel);
     final first = tester.getSize(popup);
     await tester.tap(find.text('Our workshop'));
     await tester.pumpAndSettle();
