@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 /// The small tile with a location pin (Figma `Location mark`, 2026-12-11):
-/// the pin in ink for an active location, muted when deactivated.
+/// the pin in the brand's vermilion for an active location, muted when
+/// deactivated.
 class LocationMark extends StatelessWidget {
   const LocationMark({super.key, required this.active});
 
@@ -19,7 +20,7 @@ class LocationMark extends StatelessWidget {
     decoration: BoxDecoration(color: JitanColors.warmWhite, borderRadius: BorderRadius.circular(12)),
     child: CustomPaint(
       size: const Size.square(_pinSize),
-      painter: _PinPainter(active ? JitanColors.ink : JitanColors.inkMuted),
+      painter: _PinPainter(active ? JitanColors.vermilion : JitanColors.inkMuted),
     ),
   );
 }
