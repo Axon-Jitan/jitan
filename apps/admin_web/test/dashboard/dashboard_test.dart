@@ -387,12 +387,14 @@ void main() {
       await _pump(tester, FakeDashboardApi());
       await tester.tap(find.text('Last 7 days'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Click a day, or type a date any way'), findsOneWidget);
+      expect(find.byType(JitanInfoIcon), findsOneWidget, reason: 'how to use the fields, behind the ⓘ');
+      expect(find.textContaining('·  7 days', findRichText: true), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, 'someday');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       expect(find.text('Type a date like 5 Jan 2026 or 5/1/2026.'), findsOneWidget);
+      expect(find.textContaining('·  7 days', findRichText: true), findsNothing, reason: 'the reason stands where the period was');
       expect(tester.widget<JitanPrimaryButton>(find.byType(JitanPrimaryButton)).onPressed, isNull);
 
       await tester.enterText(find.byType(TextField).last, '1 Nov 2026');

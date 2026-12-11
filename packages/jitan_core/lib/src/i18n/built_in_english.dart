@@ -1531,7 +1531,7 @@ const builtInEnglish = <String, String>{
   'dashboard.period.nextMonth': 'Next month',
   'dashboard.period.start': 'Start',
   'dashboard.period.end': 'End',
-  'dashboard.period.hint': 'Click a day, or type a date any way: 5/1, 5 jan, 05-01-2026',
+  'dashboard.period.hint': 'Click a day in the calendar, or type a date any way you like: 5/1, 5 jan, 05-01-2026. Click a month’s name to jump to another month.',
   'dashboard.period.dateUnreadable': 'Type a date like 5 Jan 2026 or 5/1/2026.',
   'dashboard.period.dateFuture': 'A period can’t go past today.',
   'dashboard.period.tooLong': 'A period can be at most {days} days.',

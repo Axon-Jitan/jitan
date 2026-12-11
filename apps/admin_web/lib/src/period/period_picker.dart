@@ -316,12 +316,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
     );
   }
 
-  static final _labelStyle = JitanTextStyles.tableCell.copyWith(
-    fontSize: 10,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 1.2,
-    color: JitanColors.inkMuted,
-  );
+  static final _labelStyle = JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted);
   static final _noteStyle = JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted);
 
   /// A labelled date; the end being set has the dark border.
@@ -335,7 +330,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
       children: [
-        ExcludeSemantics(child: Text(context.t(labelKey).toUpperCase(), style: _labelStyle)),
+        ExcludeSemantics(child: Text(context.t(labelKey), style: _labelStyle)),
         Semantics(
           label: context.t(labelKey),
           child: TextField(
@@ -353,31 +348,30 @@ class _PeriodPickerState extends State<_PeriodPicker> {
     );
   }
 
-  /// Start → End, and under them how to use them, or why a date was refused.
-  Widget _dateFields() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 8,
+  /// Start → End, and an ⓘ that says how to use them. Nothing else: why a
+  /// date was refused stands by the buttons ([_summary]).
+  Widget _dateFields() => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
     children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Flexible(child: SizedBox(width: 170, child: _dateField(_End.start, AdminTextKeys.periodStart))),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(10, 0, 10, 12),
-            child: Icon(Icons.arrow_forward, size: 16, color: JitanColors.inkMuted),
-          ),
-          Flexible(child: SizedBox(width: 170, child: _dateField(_End.end, AdminTextKeys.periodEnd))),
-        ],
+      Flexible(child: SizedBox(width: 170, child: _dateField(_End.start, AdminTextKeys.periodStart))),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(10, 0, 10, 12),
+        child: Icon(Icons.arrow_forward, size: 16, color: JitanColors.inkMuted),
       ),
-      Text(
-        _error ?? context.t(AdminTextKeys.periodHint),
-        style: _error == null ? _noteStyle : _noteStyle.copyWith(color: JitanColors.error),
+      Flexible(child: SizedBox(width: 170, child: _dateField(_End.end, AdminTextKeys.periodEnd))),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 0, 0, 5),
+        child: JitanInfoIcon(message: context.t(AdminTextKeys.periodHint)),
       ),
     ],
   );
 
-  /// "5 Jan – 11 Dec 2026 · 341 days".
+  /// "5 Jan – 11 Dec 2026 · 341 days"; or why a typed date was refused,
+  /// here so the picker keeps its size.
   Widget _summary() {
+    if (_error case final error?) {
+      return Text(error, maxLines: 2, overflow: TextOverflow.ellipsis, style: _noteStyle.copyWith(color: JitanColors.error));
+    }
     final days = DateTime.utc(_to.year, _to.month, _to.day).difference(DateTime.utc(_from.year, _from.month, _from.day)).inDays + 1;
     return Text.rich(
       TextSpan(
@@ -419,7 +413,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
             _chooserYear = month.year;
           }),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -431,8 +425,6 @@ class _PeriodPickerState extends State<_PeriodPicker> {
                     style: JitanTextStyles.tableCellStrong,
                   ),
                 ),
-                const SizedBox(width: 2),
-                const Icon(Icons.expand_more, size: 16, color: JitanColors.inkMuted),
               ],
             ),
           ),
