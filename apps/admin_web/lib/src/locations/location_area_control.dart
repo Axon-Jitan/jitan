@@ -5,24 +5,28 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'location_form_controller.dart';
 
-/// The floating card on the map: the area and its slider (Figma `Area
-/// control` in 1465:301). [onChanged] `null` disables it.
+/// The area and its slider (Figma `Area control` in 1465:301): a floating
+/// card on the map, or [flat] under it in the side panel. [onChanged]
+/// `null` disables it.
 class LocationAreaControl extends StatelessWidget {
-  const LocationAreaControl({super.key, required this.meters, required this.onChanged});
+  const LocationAreaControl({super.key, required this.meters, required this.onChanged, this.flat = false});
 
   final int meters;
   final ValueChanged<int>? onChanged;
+  final bool flat;
 
   static const _range = LocationRequest.maxRadiusMeters - LocationRequest.minRadiusMeters;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
-    decoration: BoxDecoration(
-      color: JitanColors.surface.withValues(alpha: 0.96),
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: const [BoxShadow(color: Color(0x14182021), blurRadius: 24, offset: Offset(0, 8))],
-    ),
+    padding: flat ? EdgeInsets.zero : const EdgeInsets.fromLTRB(20, 14, 12, 14),
+    decoration: flat
+        ? null
+        : BoxDecoration(
+            color: JitanColors.surface.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: const [BoxShadow(color: Color(0x14182021), blurRadius: 24, offset: Offset(0, 8))],
+          ),
     child: Row(
       children: [
         Column(

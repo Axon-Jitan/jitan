@@ -9,7 +9,14 @@ import 'location_map.dart';
 /// The map side of Add location (Figma `1465:301`) and of Add project for a
 /// client site (`1512:114`): the pin, its area, a hint and the close button.
 class LocationMapPanel extends StatelessWidget {
-  const LocationMapPanel({super.key, required this.form, required this.maps, required this.busy, this.showClose = true});
+  const LocationMapPanel({
+    super.key,
+    required this.form,
+    required this.maps,
+    required this.busy,
+    this.showClose = true,
+    this.showArea = true,
+  });
 
   final LocationFormController form;
   final LocationMaps? maps;
@@ -17,6 +24,10 @@ class LocationMapPanel extends StatelessWidget {
 
   /// The ✕ in the corner; off where the form has Cancel (Figma `1542:153`).
   final bool showClose;
+
+  /// The area slider on the map; off in the side panel, which shows it
+  /// under the map.
+  final bool showArea;
 
   /// Required by Mapbox, in every language.
   static const _attribution = '© Mapbox © OpenStreetMap';
@@ -58,12 +69,13 @@ class LocationMapPanel extends StatelessWidget {
               ),
             ),
           ),
-        Positioned(
-          left: 20,
-          right: 20,
-          bottom: 28,
-          child: LocationAreaControl(meters: form.radiusMeters, onChanged: busy ? null : form.setRadius),
-        ),
+        if (showArea)
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 28,
+            child: LocationAreaControl(meters: form.radiusMeters, onChanged: busy ? null : form.setRadius),
+          ),
         const Positioned(left: 22, bottom: 8, child: Text(_attribution, style: TextStyle(fontSize: 9, color: JitanColors.inkMuted))),
       ],
     );
