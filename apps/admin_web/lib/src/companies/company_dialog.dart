@@ -17,7 +17,7 @@ Future<(CompanyChange, CompanySummary)?> showCompanyDialog(
   required CompaniesApi api,
   required CompanySummary company,
   required List<CompanySummary> companies,
-}) => showJitanModal<(CompanyChange, CompanySummary)>(
+}) => showJitanSidePanel<(CompanyChange, CompanySummary)>(
   context,
   builder: (_) => CompanyDialog(api: api, company: company, companies: companies),
 );
@@ -112,8 +112,8 @@ class _CompanyDialogState extends State<CompanyDialog> {
     final company = widget.company;
     final taken = _taken?.name ?? _serverTaken;
     final updated = company.lastUpdatedAt;
-    return JitanModal(
-      width: 460,
+    return JitanSidePanel(
+      onClose: _busy ? null : () => Navigator.of(context).pop(),
       title: company.name,
       subtitle: context.t(company.isActive ? CommonTextKeys.statusActive : CommonTextKeys.statusInactive),
       body: Column(

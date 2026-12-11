@@ -12,7 +12,7 @@ Future<CompanySummary?> showAddCompanyDialog(
   BuildContext context, {
   required CompaniesApi api,
   required List<CompanySummary> companies,
-}) => showJitanModal<CompanySummary>(context, builder: (_) => AddCompanyDialog(api: api, companies: companies));
+}) => showJitanSidePanel<CompanySummary>(context, builder: (_) => AddCompanyDialog(api: api, companies: companies));
 
 /// Add company (Figma `1524:233`): only the name, ready to type. A name
 /// already in Jitan is said under the field while typing; the server decides.
@@ -85,8 +85,8 @@ class _AddCompanyDialogState extends State<AddCompanyDialog> {
         : _serverError == null
         ? null
         : context.t(_serverError!.$1, args: _serverError!.$2);
-    return JitanModal(
-      width: 440,
+    return JitanSidePanel(
+      onClose: _busy ? null : () => Navigator.of(context).pop(),
       title: context.t(AdminTextKeys.companyAdd),
       subtitle: context.t(AdminTextKeys.companyAddText),
       body: Column(
