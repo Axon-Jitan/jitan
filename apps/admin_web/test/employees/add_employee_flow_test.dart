@@ -109,7 +109,7 @@ void main() {
     }
   }
 
-  Finder inModal(String text) => find.descendant(of: find.byType(JitanModal), matching: find.text(text));
+  Finder inModal(String text) => find.descendant(of: find.byType(JitanSidePanel), matching: find.text(text));
 
   testWidgets('save with no companies, then finish without losing employee details', (tester) async {
     await pumpPage(tester);
@@ -128,7 +128,7 @@ void main() {
     await tester.pump();
     employees.succeed([employee(2, 'Kevin', 'De Vos', 'KDV')]);
     await tester.pumpAndSettle();
-    expect(find.byType(JitanModal), findsNothing);
+    expect(find.byType(JitanSidePanel), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

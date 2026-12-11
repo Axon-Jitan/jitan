@@ -28,7 +28,7 @@ Future<AddedEmployee?> showAddEmployeeDialog(
   required GroupsApi groupsApi,
   required CompaniesApi companiesApi,
   required SchedulesApi schedulesApi,
-}) => showJitanModal<AddedEmployee>(
+}) => showJitanSidePanel<AddedEmployee>(
   context,
   // A click beside the dialog must not throw away what HR entered.
   barrierDismissible: false,
@@ -132,8 +132,8 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       final failure = c.formFailure;
       if (c.step == AddEmployeeStep.activation && created != null) return _setUp(context, created);
       final details = c.step == AddEmployeeStep.information;
-      return JitanModal(
-        width: 560,
+      return JitanSidePanel(
+        onClose: c.submitting ? null : () => Navigator.of(context).pop(),
         title: context.t(AdminTextKeys.employeeAddTitle),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -191,8 +191,8 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   /// Step 3 (`1536:569`): added; the onboarding QR, as in the QR pop-up.
   Widget _setUp(BuildContext context, EmployeeSummary created) {
     if (_controller.createdIn == null) {
-      return JitanModal(
-        width: 560,
+      return JitanSidePanel(
+        onClose: _done,
         title: context.t(AdminTextKeys.employeeAddTitle),
         body: Text(context.t(AdminTextKeys.employeeAddCompanyLater)),
         actions: [JitanPrimaryButton(label: context.t(AdminTextKeys.temporaryQrDone), onPressed: _done)],
@@ -202,8 +202,9 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     final fullName = [created.firstName, created.lastName].whereType<String>().join(' ');
     return ListenableBuilder(
       listenable: qr,
-      builder: (context, _) => JitanModal(
-        width: 560,
+      builder: (context, _) => JitanSidePanel(
+        // The employee exists now: closing is "Done", so the list shows them.
+        onClose: _done,
         title: context.t(AdminTextKeys.employeeAddAdded, args: {'name': fullName.isEmpty ? created.code : fullName}),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

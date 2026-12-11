@@ -18,7 +18,7 @@ Future<bool> showManageAssignmentsDialog(
   required EmployeeDetails employee,
   SchedulesApi? schedulesApi,
 }) async =>
-    await showJitanModal<bool>(
+    await showJitanSidePanel<bool>(
       context,
       builder: (_) => ManageAssignmentsDialog(api: api, employee: employee, schedulesApi: schedulesApi),
     ) ??
@@ -124,8 +124,8 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
       builder: (context, _) {
         final tab = _controller.tabs[_tab];
         final failure = _controller.saveFailure;
-        return JitanModal(
-          width: 520,
+        return JitanSidePanel(
+          onClose: () => Navigator.of(context).pop(),
           title: fullName.isEmpty ? employee.code : fullName,
           subtitle: context.t(AdminTextKeys.assignmentsTitle),
           body: Column(

@@ -66,6 +66,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     employees.detailsSucceed(_disan);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300)); // the panel slides in
     await tester.tap(find.text('Show onboarding QR'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

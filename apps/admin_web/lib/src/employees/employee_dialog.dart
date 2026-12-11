@@ -21,7 +21,7 @@ Future<(EmployeeChoice, EmployeeDetails)?> showEmployeeDialog(
   required EmployeeSummary employee,
   required int companyId,
   required List<CompanySummary> companies,
-}) => showJitanModal<(EmployeeChoice, EmployeeDetails)>(
+}) => showJitanSidePanel<(EmployeeChoice, EmployeeDetails)>(
   context,
   builder: (_) => EmployeeDialog(api: api, employee: employee, companyId: companyId, companies: companies),
 );
@@ -83,8 +83,8 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     final standing = EmployeeStanding.ofSummary(employee);
     final name = [employee.firstName, employee.lastName].whereType<String>().join(' ');
     final details = _details;
-    return JitanModal(
-      width: 460,
+    return JitanSidePanel(
+      onClose: () => Navigator.of(context).pop(),
       title: name.isEmpty ? employee.code : name,
       subtitle: '${employee.code} · ${standing.label(context)}',
       body: switch ((details, _failure)) {

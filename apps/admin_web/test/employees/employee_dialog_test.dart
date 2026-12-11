@@ -76,7 +76,7 @@ void main() {
     await settle(tester);
   }
 
-  Finder inModal(String text) => find.descendant(of: find.byType(Dialog), matching: find.text(text));
+  Finder inModal(String text) => find.descendant(of: find.byWidgetPredicate((w) => w is Dialog || w is JitanSidePanel), matching: find.text(text));
 
   testWidgets('a row opens the employee, asked through one of their companies with no company chosen', (tester) async {
     await open(tester);
