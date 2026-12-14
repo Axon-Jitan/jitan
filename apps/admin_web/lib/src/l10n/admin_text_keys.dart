@@ -88,13 +88,11 @@ abstract final class AdminTextKeys {
   static const companyNoMatchMessage = 'company.noMatch.message';
 
   static const employeeTitle = 'employee.title';
-  static const employeeListSubtitle = 'employee.list.subtitle';
   static const employeeSearch = 'employee.search';
   static const employeeListLoading = 'employee.list.loading';
   static const employeeColumnName = 'employee.column.name';
   static const employeeColumnCode = 'employee.column.code';
   static const employeeColumnType = 'employee.column.type';
-  static const employeeColumnStatus = 'employee.column.status';
   static const employeeEmptyTitle = 'employee.empty.title';
 
   /// Argument: `{company}`.
@@ -1061,7 +1059,6 @@ abstract final class AdminTextKeys {
   static const locationReactivated = 'location.reactivated';
 
   // Employees V2 (Figma 1531:2, an employee 1531:259 / 1531:459).
-  static const employeeCount = 'employee.count';
   static const employeeFilterAll = 'employee.filter.all';
   static const employeeNotSetUp = 'employee.status.notSetUp';
   static const employeeSetUp = 'employee.status.setUp';

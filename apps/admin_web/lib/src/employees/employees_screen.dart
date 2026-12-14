@@ -24,7 +24,7 @@ import 'temporary_qr/temporary_qr_dialog.dart';
 /// HR/Admin "Employees" page (Figma `1531:2`): the employees of the company
 /// chosen on the right ("All companies" or one), with search and the status
 /// buttons. A row opens the employee (`1531:259`, not set up `1531:459`).
-/// "Import CSV / Excel" opens Import employees.
+/// "Import" opens Import employees.
 class EmployeesScreen extends StatefulWidget {
   const EmployeesScreen({
     super.key,
@@ -199,42 +199,18 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   Widget build(BuildContext context) {
     final company = _company;
     final controller = _controller;
-    // Rebuilt with the list, so the count under the title follows it.
+    // Rebuilt with the list, so the counts on the tabs follow it.
     Widget top() => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // The title alone, and at its right whose employees these are.
         JitanPageHeader(
           title: context.t(AdminTextKeys.employeeTitle),
-          subtitle: switch (controller?.state) {
-            EmployeesLoaded(:final employees, search: '') when employees.isNotEmpty => context.tPlural(
-              AdminTextKeys.employeeCount,
-              employees.length,
-            ),
-            _ => context.t(AdminTextKeys.employeeListSubtitle),
-          },
-          action: Wrap(
-            spacing: 12,
-            runSpacing: 10,
-            children: [
-              JitanOutlineButton(
-                label: context.t(AdminTextKeys.employeeImportAction),
-                height: JitanDimensions.controlHeight,
-                // The company is chosen on the Import page; the filter is only a filter.
-                onPressed: () => context.go(AdminRoutes.employeeImport),
-              ),
-              JitanPrimaryButton(
-                label: context.t(AdminTextKeys.employeeAddAction),
-                icon: Icons.add,
-                height: JitanDimensions.controlHeight,
-                // The company is chosen in the wizard; the filter is only a filter.
-                onPressed: _addEmployee,
-              ),
-            ],
-          ),
+          action: CompanySwitcher(companiesApi: widget.companiesApi),
         ),
-        const SizedBox(height: JitanDimensions.headerToToolbar),
+        const SizedBox(height: 24),
         _toolbar(context),
-        const SizedBox(height: JitanDimensions.toolbarToTable),
+        const SizedBox(height: 16),
       ],
     );
     return JitanListPage(
@@ -245,55 +221,97 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     );
   }
 
-  /// The narrowest width that holds the toolbar on one row.
-  static const _toolbarRowWidth = 760.0;
+  /// From this width the tabs, the search and the two buttons fit on one line.
+  static const _oneLineFrom = 940.0;
 
+  /// One line, all one height (Figma `1682:2`): at the left what is shown,
+  /// plain tabs with their counts; at the right what can be done: search,
+  /// Import and Add employee. Narrower, the tabs go above the rest.
   Widget _toolbar(BuildContext context) {
     final search = JitanSearchField(
       controller: _searchText,
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
+      leadingIcon: true,
+      height: JitanDimensions.controlHeight,
       hintText: context.t(AdminTextKeys.employeeSearch),
       onChanged: (text) {
         _search = text;
         _controller?.updateSearch(text);
       },
     );
-    final status = JitanPillSwitch<EmployeeStatusFilter>(
+    final state = _controller?.state;
+    final tabs = JitanTextTabs<EmployeeStatusFilter>(
       options: [
         (EmployeeStatusFilter.all, context.t(AdminTextKeys.employeeFilterAll)),
         (EmployeeStatusFilter.active, context.t(CommonTextKeys.statusActive)),
         (EmployeeStatusFilter.notSetUp, context.t(AdminTextKeys.employeeNotSetUp)),
         (EmployeeStatusFilter.inactive, context.t(CommonTextKeys.statusInactive)),
       ],
+      // While a list is being loaded the last counts would be of another one.
+      counts: state is! EmployeesLoaded
+          ? null
+          : {for (final filter in EmployeeStatusFilter.values) filter: state.employees.where(filter.lets).length},
+      height: JitanDimensions.controlHeight,
       value: _status,
       onChanged: (value) => setState(() => _status = value),
     );
-    final switcher = CompanySwitcher(companiesApi: widget.companiesApi);
+    final import = JitanOutlineButton(
+      label: context.t(AdminTextKeys.employeeImportAction),
+      height: JitanDimensions.controlHeight,
+      // The company is chosen on the Import page; the filter is only a filter.
+      onPressed: () => context.go(AdminRoutes.employeeImport),
+    );
+    final add = JitanPrimaryButton(
+      label: context.t(AdminTextKeys.employeeAddAction),
+      icon: Icons.add,
+      height: JitanDimensions.controlHeight,
+      // The company is chosen in the wizard; the filter is only a filter.
+      onPressed: _addEmployee,
+    );
     return LayoutBuilder(
-      // One row needs the search, the four buttons and the company side by
-      // side; narrower, they stack.
-      builder: (context, constraints) => constraints.maxWidth < _toolbarRowWidth
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                search,
-                Align(alignment: Alignment.centerLeft, child: status),
-                switcher,
-              ],
-            )
-          : Row(
-              spacing: 12,
-              children: [
-                Flexible(
-                  child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 320), child: search),
-                ),
-                status,
-                const Spacer(),
-                SizedBox(width: 220, child: switcher),
-              ],
-            ),
+      builder: (context, constraints) {
+        // A phone: under each other, the two buttons side by side.
+        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              tabs,
+              search,
+              Wrap(spacing: 12, runSpacing: 10, children: [import, add]),
+            ],
+          );
+        }
+        // A tablet: the tabs, then search and the buttons on one line.
+        if (constraints.maxWidth < _oneLineFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              tabs,
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  import,
+                  add,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 12,
+          children: [
+            // The tabs take what is left and scroll sideways before anything overflows.
+            Expanded(child: Align(alignment: Alignment.centerLeft, child: tabs)),
+            SizedBox(width: 260, child: search),
+            import,
+            add,
+          ],
+        );
+      },
     );
   }
 

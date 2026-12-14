@@ -419,6 +419,11 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   Reactivate ("This company is inactive. It can’t be chosen until you reactivate it."), before
   the name; without employees it has no Employees section. Under the title only the status when
   there are no employees, so "No employees yet" is said once.
+- 2026-12-14, the Employees list as Companies (Figma `1682:2`): the title alone with the quiet
+  company chooser beside it ("PCA ⌄", `JitanInlineSelect`), text tabs with counts (All, Active,
+  Not set up, Inactive), then search, Import and Add employee at the right. Four columns
+  (Employee, Code, Group, Schedule) on thin lines; no Status column: only Not set up and
+  Inactive are tagged, after the name. "Type" became "Group" and "Import CSV / Excel" "Import".
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

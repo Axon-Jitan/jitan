@@ -62,7 +62,7 @@ void main() {
     await tester.pump();
     expect(find.text('Disan Ssebowa'), findsOneWidget);
     expect(find.text('Kevin De Vos'), findsOneWidget);
-    expect(find.text('2 employees'), findsOneWidget, reason: 'the count under the title');
+    expect(find.text('2'), findsNWidgets(2), reason: 'the counts on the tabs: All, and Not set up');
   });
 
   testWidgets('without a current company and no employees: the empty state names no company', (tester) async {
@@ -73,7 +73,7 @@ void main() {
     expect(find.text('Employees you add will appear here.'), findsOneWidget);
   });
 
-  testWidgets('Figma 1531:2: five columns, one status (Active, Not set up, Inactive)', (tester) async {
+  testWidgets('Figma 1682:2: four columns; only Not set up and Inactive are marked, after the name', (tester) async {
     final (api, _) = await _pump(tester, selected: _almeco);
     expect(find.text('Loading employees…'), findsOneWidget);
     expect(api.calls, [(7, '')]);
@@ -85,18 +85,18 @@ void main() {
     ]);
     await tester.pump();
 
-    for (final header in ['Employee', 'Code', 'Type', 'Schedule', 'Status']) {
+    for (final header in ['Employee', 'Code', 'Group', 'Schedule']) {
       expect(find.text(header), findsOneWidget, reason: header);
     }
-    for (final gone in ['Onboarding', 'Actions', 'Location', 'Policy', 'Current company']) {
+    for (final gone in ['Type', 'Status', 'Onboarding', 'Actions', 'Location', 'Policy', 'Current company']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
     expect(find.text('Employees'), findsOneWidget, reason: 'the title only, no section heading');
     expect(find.byTooltip('Employee actions'), findsNothing, reason: 'no ⋯: a row opens the employee');
     expect(find.text('Blue collar, Night shift'), findsOneWidget, reason: 'all groups, no priority');
-    expect(find.text('Active'), findsNWidgets(2), reason: 'the button and Disan');
-    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the button and Thomas');
-    expect(find.text('Not set up'), findsNWidgets(2), reason: 'the button and X1');
+    expect(find.text('Active'), findsOneWidget, reason: 'the tab only: an active employee carries no tag');
+    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the tab and Thomas');
+    expect(find.text('Not set up'), findsNWidgets(2), reason: 'the tab and X1');
     expect(find.text('Activated'), findsNothing);
   });
 
@@ -185,7 +185,7 @@ void main() {
     api.succeed([for (var i = 1; i <= 60; i++) employee(i, 'First$i', 'Last', 'C$i')]);
     await tester.pump();
 
-    final title = tester.getRect(find.text('60 employees'));
+    final title = tester.getRect(find.text('Employees'));
     final search = tester.getRect(find.text('Search name or code'));
     final headingBefore = tester.getRect(find.text('Schedule'));
     expect(find.text('First40 Last'), findsNothing, reason: 'rows are built as they come into view');
@@ -193,7 +193,7 @@ void main() {
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -1200));
     await tester.pump();
 
-    expect(tester.getRect(find.text('60 employees')), title, reason: 'the title stays');
+    expect(tester.getRect(find.text('Employees')), title, reason: 'the title stays');
     expect(tester.getRect(find.text('Search name or code')), search, reason: 'the filters stay');
     expect(tester.getRect(find.text('Schedule')).top, headingBefore.top, reason: 'pinned at the top of the list');
     expect(find.text('First1 Last'), findsNothing, reason: 'rows scrolled under it');
@@ -205,11 +205,11 @@ void main() {
     api.succeed([for (var i = 1; i <= 30; i++) employee(i, 'First$i', 'Last', 'C$i')]);
     await tester.pump();
 
-    final title = tester.getRect(find.text('30 employees'));
+    final title = tester.getRect(find.text('Employees'));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -60));
     await tester.pump();
 
-    expect(tester.getRect(find.text('30 employees')).top, lessThan(title.top));
+    expect(tester.getRect(find.text('Employees')).top, lessThan(title.top));
   });
 
   testWidgets('the company can go back to All companies', (tester) async {

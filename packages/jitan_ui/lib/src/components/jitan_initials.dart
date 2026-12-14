@@ -11,9 +11,21 @@ class JitanInitials extends StatelessWidget {
 
   /// A person, from the parts of their name; [fallback] (their code) when
   /// they have none.
-  factory JitanInitials.person(Iterable<String?> names, {required String fallback, Key? key, double size = 28}) {
+  factory JitanInitials.person(
+    Iterable<String?> names, {
+    required String fallback,
+    Key? key,
+    double size = 28,
+    bool faded = false,
+  }) {
     final parts = names.whereType<String>().map((part) => part.trim()).where((part) => part.isNotEmpty).toList();
-    return JitanInitials(parts.isEmpty ? lettersOf(fallback) : lettersOf(parts.join(' ')), key: key, size: size, round: true);
+    return JitanInitials(
+      parts.isEmpty ? lettersOf(fallback) : lettersOf(parts.join(' ')),
+      key: key,
+      size: size,
+      round: true,
+      faded: faded,
+    );
   }
 
   final String letters;

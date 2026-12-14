@@ -123,8 +123,6 @@ const builtInEnglish = <String, String>{
 
   // ── Employees ─────────────────────────────────────────────────────────
   'employee.title': 'Employees',
-  'employee.count.one': '{n} employee',
-  'employee.count.other': '{n} employees',
   'employee.filter.all': 'All',
   'employee.status.notSetUp': 'Not set up',
   'employee.status.setUp': 'Set up',
@@ -147,13 +145,11 @@ const builtInEnglish = <String, String>{
   'employee.reactivated': '{name} reactivated.',
   'employee.inactive.note': '{name} can’t sign in or register time. Time records stay.',
   'employee.resetAccess.refused': 'Access not reset',
-  'employee.list.subtitle': 'Manage your workforce and employee onboarding',
   'employee.search': 'Search name or code',
   'employee.list.loading': 'Loading employees…',
   'employee.column.name': 'Employee',
   'employee.column.code': 'Code',
-  'employee.column.type': 'Type',
-  'employee.column.status': 'Status',
+  'employee.column.type': 'Group',
   'employee.column.schedule': 'Schedule',
   'employee.filter.company.hint': 'Select a company',
   'employee.filter.company.all': 'All companies',
@@ -169,7 +165,7 @@ const builtInEnglish = <String, String>{
   'employee.noCompany.message': 'Select a company to see its employees.',
 
   // Import employees
-  'employee.import.action': 'Import CSV / Excel',
+  'employee.import.action': 'Import',
   'employee.import.back': '← Employees',
   'employee.import.title': 'Import employees',
   'employee.import.subtitle': 'Add many employees at once from an Excel or CSV file.',

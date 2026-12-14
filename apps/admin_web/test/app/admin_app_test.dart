@@ -66,7 +66,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Manage your workforce and employee onboarding'), findsOneWidget);
+    expect(find.text('Search name or code'), findsOneWidget);
   });
 
   testWidgets('Employees lists every company\'s employees until a company is chosen; nothing is chosen for HR', (tester) async {
