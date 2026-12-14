@@ -69,6 +69,9 @@ enum _End { start, end }
 
 class _PeriodPickerState extends State<_PeriodPicker> {
   late PeriodPreset _preset = widget.period.preset;
+
+  /// The shortcut the keyboard is on.
+  PeriodPreset? _focusedPreset;
   late DateTime _from = widget.period.from;
   late DateTime _to = widget.period.to;
 
@@ -296,11 +299,24 @@ class _PeriodPickerState extends State<_PeriodPicker> {
 
   Widget _shortcut(PeriodPreset preset, {required bool list}) {
     final selected = preset == _preset;
+    // Reached with the keyboard: a thin outline, never a fill, so only the chosen shortcut looks chosen.
+    final outlined = _focusedPreset == preset && FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
     return Material(
       color: selected ? JitanColors.inputFill : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: outlined ? const BorderSide(color: JitanColors.ink, width: 1.5) : BorderSide.none,
+      ),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
+        focusColor: Colors.transparent,
+        onFocusChange: (focused) => setState(() {
+          if (focused) {
+            _focusedPreset = preset;
+          } else if (_focusedPreset == preset) {
+            _focusedPreset = null;
+          }
+        }),
         onTap: () => _pickPreset(preset),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 12, vertical: list ? 9 : 7),

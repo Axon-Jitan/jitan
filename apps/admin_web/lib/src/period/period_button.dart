@@ -40,6 +40,28 @@ class _PeriodButtonState extends State<PeriodButton> {
     if (chosen != null) widget.onChanged(chosen);
   }
 
+  /// The shortcut's name and its days; both give way on a narrow line (a
+  /// phone, beside Export).
+  List<Widget> _texts(BuildContext context, ChosenPeriod period) => [
+    Flexible(
+      child: Text(
+        context.t(period.preset.labelKey),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: JitanTextStyles.inputText,
+      ),
+    ),
+    const SizedBox(width: 8),
+    Flexible(
+      child: Text(
+        PeriodText.range(context, period.from, period.to),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: JitanTextStyles.inputText.copyWith(color: JitanColors.inkMuted),
+      ),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(JitanDimensions.inputRadius);
@@ -49,7 +71,10 @@ class _PeriodButtonState extends State<PeriodButton> {
       expanded: _open,
       child: Material(
         color: JitanColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: radius, side: const BorderSide(color: JitanColors.inputBorder)),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: const BorderSide(color: JitanColors.inputBorder),
+        ),
         child: InkWell(
           borderRadius: radius,
           focusColor: Colors.transparent,
@@ -61,25 +86,11 @@ class _PeriodButtonState extends State<PeriodButton> {
               child: Row(
                 mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
                 children: [
-                  // Both give way on a narrow line (a phone, beside Export).
-                  Flexible(
-                    child: Text(
-                      context.t(period.preset.labelKey),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: JitanTextStyles.inputText,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    fit: widget.expanded ? FlexFit.tight : FlexFit.loose,
-                    child: Text(
-                      PeriodText.range(context, period.from, period.to),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: JitanTextStyles.inputText.copyWith(color: JitanColors.inkMuted),
-                    ),
-                  ),
+                  if (widget.expanded)
+                    // Full width: the texts start at the left, the chevron stands at the right edge.
+                    Expanded(child: Row(children: _texts(context, period)))
+                  else
+                    ..._texts(context, period),
                   const SizedBox(width: 10),
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,

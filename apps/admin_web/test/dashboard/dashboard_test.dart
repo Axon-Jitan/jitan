@@ -424,6 +424,26 @@ void main() {
       expect(find.text('Jan'), findsNothing, reason: 'the chooser closed');
     });
 
+    testWidgets('a shortcut reached with the keyboard gets an outline, not the fill of the chosen one', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+
+      Material row(String name) =>
+          tester.widget<Material>(find.ancestor(of: find.text(name), matching: find.byType(Material)).first);
+      BorderSide side(String name) => (row(name).shape! as RoundedRectangleBorder).side;
+      expect(side('Yesterday'), BorderSide.none);
+
+      FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(() => FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic);
+      Focus.of(tester.element(find.text('Yesterday'))).requestFocus();
+      await tester.pump();
+
+      expect(side('Yesterday').color, JitanColors.ink);
+      expect(row('Yesterday').color, Colors.transparent, reason: 'not filled like the chosen shortcut');
+      expect((tester.widget<Material>(find.ancestor(of: find.text('Last 7 days').last, matching: find.byType(Material)).first).shape! as RoundedRectangleBorder).side, BorderSide.none);
+    });
+
     testWidgets('after a click on End or Start, a day changes only that end', (tester) async {
       final api = FakeDashboardApi();
       await _pump(tester, api);
