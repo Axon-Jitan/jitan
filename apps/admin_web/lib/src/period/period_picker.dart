@@ -537,6 +537,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
             from: _from,
             to: _to,
             latest: widget.today,
+            today: _today,
             selectable: _selectable,
             onPick: _pickDay,
             previewTo: _previewTo,

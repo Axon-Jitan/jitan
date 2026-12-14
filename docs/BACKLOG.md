@@ -394,7 +394,9 @@ remembered in the browser, one period for both views. The picker now lives in
 `apps/admin_web/lib/src/period/` and is shared by the Dashboard, Reports and Time records. Its custom dates (Figma `1657:2`,
 2026-12-11): Start and End take a click on a day or a date typed any way (`5/1`, `5 jan`,
 `05-01-2026`), read on Enter or on leaving the field; a month's name opens a chooser of months
-and years; the period and its number of days stand beside the buttons. Exports are named
+and years; the period and its number of days stand beside the buttons. Its days (Figma `1659:2`,
+2026-12-14): a circle on the start and the end, one soft band between them, rounded where a
+week ends, and a dot under today. Exports are named
 by period (`jitan-hours-2026-10-01_2026-10-31.xlsx`).
 
 Reports has "Employees | Projects" (Figma `1515:2`, a project `1515:190`).
