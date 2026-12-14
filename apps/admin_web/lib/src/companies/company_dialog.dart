@@ -295,15 +295,17 @@ class _CompanyDialogState extends State<CompanyDialog> {
     );
   }
 
-  /// Deactivate (or Reactivate) in its own block: what it is, what it does,
-  /// and the one small button.
+  /// Deactivate in its own quiet block under the employees: what it is,
+  /// what it does, and the one small button. An inactive company says so
+  /// first instead, in a calm band with Reactivate (Figma `1680:2`).
   Widget _activeBlock(BuildContext context) {
     final active = _company.isActive;
     final colour = active ? JitanColors.errorStrong : JitanColors.ink;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        border: Border.all(color: JitanColors.inputBorder),
+        color: active ? null : JitanColors.tableHeader,
+        border: active ? Border.all(color: JitanColors.inputBorder) : null,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -314,12 +316,12 @@ class _CompanyDialogState extends State<CompanyDialog> {
               spacing: 2,
               children: [
                 Text(
-                  context.t(active ? AdminTextKeys.companyDeactivateTitle : AdminTextKeys.companyReactivateTitle),
+                  context.t(active ? AdminTextKeys.companyDeactivateTitle : AdminTextKeys.companyInactiveTitle),
                   style: JitanTextStyles.tableCellStrong,
                 ),
                 // What it does, so nobody fears losing the company.
                 Text(
-                  context.t(active ? AdminTextKeys.companyDeactivateNote : AdminTextKeys.companyReactivateNote),
+                  context.t(active ? AdminTextKeys.companyDeactivateNote : AdminTextKeys.companyInactiveNote),
                   style: _quiet.copyWith(fontSize: 12),
                 ),
               ],
@@ -334,6 +336,7 @@ class _CompanyDialogState extends State<CompanyDialog> {
                       : _run(CompanyChange.reactivated, () => widget.api.reactivate(_company.id)),
             style: OutlinedButton.styleFrom(
               foregroundColor: colour,
+              backgroundColor: JitanColors.surface,
               side: const BorderSide(color: JitanColors.inputBorder),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -356,17 +359,19 @@ class _CompanyDialogState extends State<CompanyDialog> {
     final taken = _taken?.name ?? _serverTaken;
     final updated = company.lastUpdatedAt;
     final status = context.t(company.isActive ? CommonTextKeys.statusActive : CommonTextKeys.statusInactive);
-    final employees = company.employeeCount == 0
-        ? context.t(AdminTextKeys.companyNoEmployees)
-        : context.tPlural(AdminTextKeys.companyEmployeeCount, company.employeeCount);
+    final none = company.employeeCount == 0;
+    final employees = context.tPlural(AdminTextKeys.companyEmployeeCount, company.employeeCount);
     return JitanSidePanel(
       onClose: _busy ? null : () => Navigator.of(context).pop(),
       leading: JitanInitials(JitanInitials.lettersOf(company.name), size: 44, faded: !company.isActive),
       title: company.name,
-      subtitle: '$status · $employees',
+      // Without employees only the status: "No employees yet" is said once, below.
+      subtitle: none ? status : '$status · $employees',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Inactive: that first, with the way back.
+          if (!company.isActive) ...[_activeBlock(context), const SizedBox(height: 24)],
           JitanTextField(
             label: context.t(AdminTextKeys.companyName),
             controller: _name,
@@ -375,12 +380,14 @@ class _CompanyDialogState extends State<CompanyDialog> {
             onSubmitted: (_) => _save(),
             errorText: taken == null ? null : context.t(AdminTextKeys.companyNameTaken, args: {'name': taken}),
           ),
-          const SizedBox(height: 24),
-          _employeesHeading(context),
-          const SizedBox(height: 4),
-          _employeesList(context),
-          const SizedBox(height: 32),
-          _activeBlock(context),
+          // An inactive company without employees has none to show and none to add.
+          if (company.isActive || !none) ...[
+            const SizedBox(height: 24),
+            _employeesHeading(context),
+            const SizedBox(height: 4),
+            _employeesList(context),
+          ],
+          if (company.isActive) ...[const SizedBox(height: 32), _activeBlock(context)],
           if (_failed) ...[
             const SizedBox(height: 12),
             Text(context.t(AdminTextKeys.companySaveFailed), style: JitanTextStyles.fieldError),

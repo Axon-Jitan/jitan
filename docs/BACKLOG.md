@@ -415,6 +415,10 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   Email on its own line, and the bottom row as on a company (a thin line, Cancel as a button).
   A company that is not in the list is its last row, "+ Add a company", always in sight under
   the scrolling options (`actionLabel`/`onAction` on `JitanMultiSelectField`).
+- 2026-12-14, an inactive company (Figma `1680:2`): that comes first, in a calm band with
+  Reactivate ("This company is inactive. It can’t be chosen until you reactivate it."), before
+  the name; without employees it has no Employees section. Under the title only the status when
+  there are no employees, so "No employees yet" is said once.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

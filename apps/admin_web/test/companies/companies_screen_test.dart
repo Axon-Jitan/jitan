@@ -398,7 +398,9 @@ void main() {
       expect(find.text('Jonas Claes'), findsOneWidget);
     });
 
-    testWidgets('a company without employees says so, asks nothing, and offers no way to them', (tester) async {
+    testWidgets('an inactive company without employees: that first with Reactivate, and no Employees section', (
+      tester,
+    ) async {
       final api = await _pumpScreen(tester);
       api.succeed([almeco, proceq]);
       await tester.pump();
@@ -408,9 +410,34 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(employees.calls, isEmpty);
-      expect(find.text('Inactive · No employees yet'), findsOneWidget);
+      expect(find.text('This company is inactive'), findsOneWidget);
+      expect(find.text('It can’t be chosen until you reactivate it.'), findsOneWidget);
+      expect(find.text('Employees'), findsOneWidget, reason: 'only the column heading of the list behind');
       expect(find.textContaining('View all'), findsNothing);
-      expect(find.text('It can be chosen again.'), findsOneWidget, reason: 'under Reactivate');
+      expect(
+        tester.getTopLeft(find.text('This company is inactive')).dy,
+        lessThan(tester.getTopLeft(find.text('Company name')).dy),
+        reason: 'before the name',
+      );
+
+      api.answer = (_) => company(3, 'Proceq');
+      await tester.tap(find.text('Reactivate'));
+      await tester.pumpAndSettle();
+      expect(api.writes, ['reactivate 3']);
+      expect(find.text('Proceq reactivated'), findsOneWidget);
+    });
+
+    testWidgets('an active company without employees says so once, and offers Add employee', (tester) async {
+      final api = await _pumpScreen(tester);
+      api.succeed([almeco, company(4, 'Nieuw')]);
+      await tester.pump();
+      await tester.tap(find.text('Nieuw'));
+      await tester.pumpAndSettle();
+
+      expect(employees.calls, isEmpty);
+      expect(find.text('No employees yet'), findsNWidgets(2), reason: 'the row behind, and once in the panel');
+      expect(find.text('Add employee'), findsOneWidget);
+      expect(find.text('Deactivate company'), findsOneWidget);
     });
 
     testWidgets('Deactivate is saved at once, and the company greys', (tester) async {

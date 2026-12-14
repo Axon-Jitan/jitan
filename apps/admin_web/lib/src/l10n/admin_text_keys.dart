@@ -53,7 +53,8 @@ abstract final class AdminTextKeys {
   /// Arguments: `{name}`, `{what}` (the company).
   static const companyOnlyCompany = 'company.employee.onlyCompany';
   static const companyDeactivateTitle = 'company.deactivate.title';
-  static const companyReactivateTitle = 'company.reactivate.title';
+  static const companyInactiveTitle = 'company.inactive.title';
+  static const companyInactiveNote = 'company.inactive.note';
 
   /// Plural; `{n}`.
   static const companyEmployeeCount = 'company.employeeCount';
@@ -64,7 +65,6 @@ abstract final class AdminTextKeys {
   /// Argument: `{when}`.
   static const companyLastChanged = 'company.lastChanged';
   static const companyDeactivateNote = 'company.deactivate.note';
-  static const companyReactivateNote = 'company.reactivate.note';
   static const companySave = 'company.save';
   static const companyClose = 'company.close';
   static const companyDeactivate = 'company.deactivate';

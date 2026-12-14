@@ -92,7 +92,8 @@ const builtInEnglish = <String, String>{
   'company.employee.onlyCompany':
       '{name} works only for {what}. Add them to another company first, or deactivate them.',
   'company.deactivate.title': 'Deactivate company',
-  'company.reactivate.title': 'Reactivate company',
+  'company.inactive.title': 'This company is inactive',
+  'company.inactive.note': 'It can’t be chosen until you reactivate it.',
   'company.employeeCount.one': '{n} employee',
   'company.employeeCount.other': '{n} employees',
   'company.noEmployees': 'No employees yet',
@@ -100,7 +101,6 @@ const builtInEnglish = <String, String>{
   'company.employees.failed': 'The employees could not be loaded. Try again →',
   'company.lastChanged': 'Last changed {when}',
   'company.deactivate.note': 'It can no longer be chosen. Nothing is deleted.',
-  'company.reactivate.note': 'It can be chosen again.',
   'company.save': 'Save',
   'company.close': 'Close',
   'company.deactivate': 'Deactivate',
