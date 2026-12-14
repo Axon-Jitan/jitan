@@ -21,7 +21,11 @@ class JitanSliverTable extends StatelessWidget {
     this.rowColor,
     this.onRowTap,
     this.hoverChevron = false,
+    this.divided = false,
   });
+
+  /// As [JitanDataTable.divided].
+  final bool divided;
 
   final List<JitanTableColumn> columns;
   final int rowCount;
@@ -60,6 +64,7 @@ class JitanSliverTable extends StatelessWidget {
                   rows: [for (var i = 0; i < rowCount; i++) cells(i)],
                   rowColor: rowColor,
                   onRowTap: onRowTap,
+                  divided: divided,
                 ),
                 ?footer,
               ],
@@ -73,8 +78,10 @@ class JitanSliverTable extends StatelessWidget {
           SliverList.builder(
             itemCount: rowCount,
             itemBuilder: (context, i) {
-              final row = ColoredBox(
-                color: rowColor?.call(i) ?? (i.isOdd ? JitanColors.tableStripe : JitanColors.surface),
+              final row = jitanTableRowBackground(
+                i,
+                colour: rowColor?.call(i),
+                divided: divided,
                 child: onRowTap == null
                     ? JitanTableRow(columns: columns, cells: cells(i))
                     : JitanTappableRow(onTap: () => onRowTap!(i), hoverChevron: hoverChevron, child: JitanTableRow(columns: columns, cells: cells(i))),

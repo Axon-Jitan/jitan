@@ -46,6 +46,7 @@ class JitanSidePanel extends StatelessWidget {
     required this.title,
     required this.body,
     this.subtitle,
+    this.leading,
     this.actions = const [],
     this.leadingActions = const [],
     this.onClose,
@@ -58,6 +59,9 @@ class JitanSidePanel extends StatelessWidget {
 
   final String title;
   final String? subtitle;
+
+  /// Before the title, e.g. a company's initials.
+  final Widget? leading;
   final Widget body;
 
   /// Right of the footer (Cancel, Save).
@@ -115,6 +119,10 @@ class JitanSidePanel extends StatelessWidget {
   Widget _header(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      if (leading case final leading?) ...[
+        Padding(padding: const EdgeInsets.only(top: 3), child: leading),
+        const SizedBox(width: 14),
+      ],
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

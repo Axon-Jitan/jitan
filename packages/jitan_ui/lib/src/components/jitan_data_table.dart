@@ -39,9 +39,13 @@ class JitanDataTable extends StatelessWidget {
     this.maxHeight,
     this.onRowTap,
     this.rowColor,
+    this.divided = false,
   });
 
   final List<JitanTableColumn> columns;
+
+  /// A thin line between rows instead of the alternating background.
+  final bool divided;
 
   /// One list of cell widgets per row, in column order.
   final List<List<Widget>> rows;
@@ -68,9 +72,11 @@ class JitanDataTable extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < rows.length; i++)
-              ColoredBox(
-                // Rows 2, 4, …: the subtle alternating background, edge to edge.
-                color: rowColor?.call(i) ?? (i.isOdd ? JitanColors.tableStripe : JitanColors.surface),
+              jitanTableRowBackground(
+                // Rows 2, 4, …: the subtle alternating background, edge to edge; or a line above each row but the first.
+                i,
+                colour: rowColor?.call(i),
+                divided: divided,
                 child: onRowTap == null
                     ? JitanTableRow(columns: columns, cells: rows[i])
                     : JitanTappableRow(
@@ -106,6 +112,33 @@ class JitanDataTable extends StatelessWidget {
   }
 }
 
+/// The background of row [index] around [child]: [colour] when it has one of
+/// its own, else the alternating stripe; with [divided] plain, with a line
+/// above every row but the first.
+Widget jitanTableRowBackground(int index, {required Widget child, Color? colour, bool divided = false}) => divided
+    ? DecoratedBox(
+        decoration: BoxDecoration(
+          color: colour ?? JitanColors.surface,
+          border: index > 0 ? const Border(top: BorderSide(color: JitanColors.inputBorder)) : null,
+        ),
+        child: child,
+      )
+    : ColoredBox(color: colour ?? (index.isOdd ? JitanColors.tableStripe : JitanColors.surface), child: child);
+
+/// Whether the pointer is over the table row around a cell, for a cell that
+/// shows something only then; `null` where rows do not say (a touch screen,
+/// the narrow table).
+class JitanRowHover extends InheritedWidget {
+  const JitanRowHover({super.key, required this.hovered, required super.child});
+
+  final bool hovered;
+
+  static bool? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<JitanRowHover>()?.hovered;
+
+  @override
+  bool updateShouldNotify(JitanRowHover oldWidget) => hovered != oldWidget.hovered;
+}
+
 /// A table row that opens something: hover highlight, keyboard focusable,
 /// and with [hoverChevron] a "›" at the end while hovered (Figma `1524:2`,
 /// `1531:2`) for tables with no chevron of their own.
@@ -136,7 +169,7 @@ class _JitanTappableRowState extends State<JitanTappableRow> {
                 ? widget.child
                 : Stack(
                     children: [
-                      widget.child,
+                      JitanRowHover(hovered: _hovered, child: widget.child),
                       Positioned(
                         right: 14,
                         top: 0,

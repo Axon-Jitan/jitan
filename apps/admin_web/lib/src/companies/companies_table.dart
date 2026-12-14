@@ -6,9 +6,9 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'company_text.dart';
 
-/// The companies table (Figma `1524:2`): a row opens the company; its
-/// employee count opens their Employees. An inactive company is greyed; the
-/// one just added is lit up.
+/// The companies table (Figma `1666:2`): a row opens the company; its
+/// employees open their Employees. Only the exception is marked: an inactive
+/// company is greyed and tagged; the one just added is lit up.
 class CompaniesTable extends StatelessWidget {
   const CompaniesTable({
     super.key,
@@ -29,11 +29,10 @@ class CompaniesTable extends StatelessWidget {
   /// The company just added.
   final int? fresh;
 
-  /// Column widths proportional to Figma (380/200/200/260).
-  static const _flexCompany = 380;
-  static const _flexEmployees = 200;
-  static const _flexStatus = 200;
-  static const _flexLastUpdated = 260;
+  /// Column widths proportional to Figma (660/240/220).
+  static const _flexCompany = 660;
+  static const _flexEmployees = 240;
+  static const _flexLastUpdated = 220;
 
   @override
   Widget build(BuildContext context) {
@@ -41,12 +40,17 @@ class CompaniesTable extends StatelessWidget {
     return JitanSliverTable(
       onRowTap: (i) => onOpen(companies[i]),
       hoverChevron: true,
+      divided: true,
+      minWidth: 620,
       rowColor: (i) => companies[i].id == fresh ? JitanColors.successSurface : null,
       columns: [
         JitanTableColumn(label: t.t(AdminTextKeys.companyColumnName), flex: _flexCompany),
         JitanTableColumn(label: t.t(AdminTextKeys.companyColumnEmployees), flex: _flexEmployees),
-        JitanTableColumn(label: t.t(AdminTextKeys.companyColumnStatus), flex: _flexStatus),
-        JitanTableColumn(label: t.t(AdminTextKeys.companyColumnLastUpdated), flex: _flexLastUpdated),
+        JitanTableColumn(
+          label: t.t(AdminTextKeys.companyColumnLastUpdated),
+          flex: _flexLastUpdated,
+          align: JitanColumnAlign.end,
+        ),
       ],
       rowCount: companies.length,
       cells: (i) => _cells(context, companies[i]),
@@ -55,45 +59,101 @@ class CompaniesTable extends StatelessWidget {
 
   List<Widget> _cells(BuildContext context, CompanySummary company) {
     final faded = !company.isActive;
-    final ink = faded ? JitanColors.disabledText : JitanColors.ink;
     final updated = company.lastUpdatedAt;
     return [
-      Text(company.name, style: JitanTextStyles.tableCellStrong.copyWith(color: ink), overflow: TextOverflow.ellipsis),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: company.employeeCount == 0
-            ? Text('0', style: JitanTextStyles.tableCell.copyWith(color: ink))
-            : Semantics(
-                button: true,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => onEmployees(company),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 6,
-                      children: [
-                        Text('${company.employeeCount}', style: JitanTextStyles.tableCell.copyWith(color: ink)),
-                        const Icon(Icons.arrow_forward, size: 14, color: JitanColors.inkMuted),
-                      ],
-                    ),
+      Row(
+        children: [
+          JitanInitials(JitanInitials.lettersOf(company.name), faded: faded),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              company.name,
+              style: JitanTextStyles.tableCellStrong.copyWith(
+                color: faded ? JitanColors.disabledText : JitanColors.ink,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (faded) ...[
+            const SizedBox(width: 10),
+            DecoratedBox(
+              decoration: BoxDecoration(color: JitanColors.inputFill, borderRadius: BorderRadius.circular(6)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                child: Text(
+                  context.t(CommonTextKeys.statusInactive),
+                  style: JitanTextStyles.tableCell.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: JitanColors.inkMuted,
                   ),
                 ),
               ),
+            ),
+          ],
+        ],
       ),
-      JitanStatusLabel(
-        label: context.t(company.isActive ? CommonTextKeys.statusActive : CommonTextKeys.statusInactive),
-        isPositive: company.isActive,
-      ),
-      Align(
-        alignment: Alignment.centerLeft,
+      company.employeeCount == 0
+          ? Text(
+              context.t(AdminTextKeys.companyNoEmployees),
+              style: JitanTextStyles.tableCell.copyWith(color: JitanColors.disabledText),
+            )
+          : _EmployeesLink(company: company, faded: faded, onTap: () => onEmployees(company)),
+      Padding(
+        // Room for the "›" of the row under the pointer.
+        padding: const EdgeInsets.only(right: 18),
         child: Tooltip(
           message: updated == null ? '' : CompanyText.updatedExactly(context, updated),
           waitDuration: const Duration(milliseconds: 300),
-          child: Text(CompanyText.updated(context, company, now), style: JitanTextStyles.tableCell.copyWith(color: ink)),
+          child: Text(
+            CompanyText.updated(context, company, now),
+            style: JitanTextStyles.tableCell.copyWith(
+              fontSize: 13,
+              color: faded ? JitanColors.disabledText : JitanColors.inkMuted,
+            ),
+          ),
         ),
       ),
     ];
   }
+}
+
+/// "22 employees", which opens them; its arrow shows on the row under the
+/// pointer (always where rows do not say, e.g. a touch screen).
+class _EmployeesLink extends StatelessWidget {
+  const _EmployeesLink({required this.company, required this.faded, required this.onTap});
+
+  final CompanySummary company;
+  final bool faded;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            Flexible(
+              child: Text(
+                context.tPlural(AdminTextKeys.companyEmployeeCount, company.employeeCount),
+                overflow: TextOverflow.ellipsis,
+                style: JitanTextStyles.tableCell.copyWith(color: faded ? JitanColors.disabledText : JitanColors.ink),
+              ),
+            ),
+            AnimatedOpacity(
+              opacity: JitanRowHover.maybeOf(context) ?? true ? 1 : 0,
+              duration: const Duration(milliseconds: 120),
+              child: const Icon(Icons.arrow_forward, size: 14, color: JitanColors.inkMuted),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

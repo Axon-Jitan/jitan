@@ -348,7 +348,7 @@ void main() {
 
     testWidgets('Companies page at $width px', (tester) async {
       final api = FakeCompaniesApi();
-      await _pump(tester, width, CompaniesScreen(api: api));
+      await _pump(tester, width, CompaniesScreen(api: api, employeesApi: FakeEmployeesApi()));
       api.succeed([company(1, 'Almeco', employees: 4), company(2, 'PCA', employees: 2)]);
       await tester.pump();
 
@@ -367,7 +367,7 @@ void main() {
 
     testWidgets('Companies the very first time at $width px', (tester) async {
       final api = FakeCompaniesApi();
-      await _pump(tester, width, CompaniesScreen(api: api));
+      await _pump(tester, width, CompaniesScreen(api: api, employeesApi: FakeEmployeesApi()));
       api.succeed(const []);
       await tester.pump();
       _fitsTheWindow(tester, width, 'No companies yet');

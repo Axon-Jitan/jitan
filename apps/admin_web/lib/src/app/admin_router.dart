@@ -98,7 +98,9 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
           ),
           GoRoute(
             path: AdminRoutes.companies,
-            pageBuilder: (context, state) => NoTransitionPage(child: CompaniesScreen(api: services.companiesApi)),
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: CompaniesScreen(api: services.companiesApi, employeesApi: services.employeesApi),
+            ),
           ),
           GoRoute(
             path: AdminRoutes.employees,

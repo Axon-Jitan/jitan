@@ -46,8 +46,23 @@ abstract final class AdminTextKeys {
   static const companyNameTaken = 'company.name.taken';
   static const companyAdded = 'company.added';
   static const companyEmployees = 'company.employees';
-  static const companyViewEmployees = 'company.viewEmployees';
-  static const companyLastUpdated = 'company.lastUpdated';
+
+  /// Argument: `{count}`.
+  static const companyViewAll = 'company.viewAll';
+
+  /// Argument: `{count}`.
+  static const companyMoreEmployees = 'company.moreEmployees';
+
+  /// Plural; `{n}`.
+  static const companyEmployeeCount = 'company.employeeCount';
+  static const companyNoEmployees = 'company.noEmployees';
+  static const companyEmployeesLoading = 'company.employees.loading';
+  static const companyEmployeesFailed = 'company.employees.failed';
+
+  /// Argument: `{when}`.
+  static const companyLastChanged = 'company.lastChanged';
+  static const companyDeactivateNote = 'company.deactivate.note';
+  static const companyReactivateNote = 'company.reactivate.note';
   static const companySave = 'company.save';
   static const companyClose = 'company.close';
   static const companyDeactivate = 'company.deactivate';
@@ -59,13 +74,15 @@ abstract final class AdminTextKeys {
 
   /// Plural; `{n}`.
   static const companyCount = 'company.count';
+
+  /// Arguments: `{active}`, `{inactive}`.
+  static const companyCountByStatus = 'company.countByStatus';
   static const companyListSubtitle = 'company.list.subtitle';
   static const companySearch = 'company.search';
   static const companyListLoading = 'company.list.loading';
   static const companyLoadFailed = 'company.list.loadFailed';
   static const companyColumnName = 'company.column.name';
   static const companyColumnEmployees = 'company.column.employees';
-  static const companyColumnStatus = 'company.column.status';
   static const companyColumnLastUpdated = 'company.column.lastUpdated';
   static const companyEmptyTitle = 'company.empty.title';
   static const companyEmptyMessage = 'company.empty.message';

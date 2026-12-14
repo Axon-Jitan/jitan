@@ -7,8 +7,12 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_companies_api.dart';
+import '../support/fake_employees_api.dart';
 
 final _now = DateTime(2026, 10, 7, 14);
+
+/// The employees an opened company asks for.
+late FakeEmployeesApi employees;
 
 Future<FakeCompaniesApi> _pumpScreen(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1440, 1024);
@@ -16,12 +20,15 @@ Future<FakeCompaniesApi> _pumpScreen(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 
   final api = FakeCompaniesApi();
+  employees = FakeEmployeesApi();
   await tester.pumpWidget(
     TranslationScope(
       translations: Translations.english(),
       child: MaterialApp(
         theme: JitanTheme.light(),
-        home: Scaffold(body: CompaniesScreen(api: api, clock: () => _now)),
+        home: Scaffold(
+          body: CompaniesScreen(api: api, employeesApi: employees, clock: () => _now),
+        ),
       ),
     ),
   );
@@ -49,18 +56,22 @@ void main() {
     ]);
     await tester.pump();
 
-    for (final header in ['Company', 'Employees', 'Status', 'Last updated']) {
+    for (final header in ['Company', 'Employees', 'Last updated']) {
       expect(find.text(header), findsOneWidget, reason: header);
     }
+    expect(find.text('Status'), findsNothing, reason: 'only the exception is marked, beside the name');
     expect(find.text('Locations'), findsNothing, reason: 'a company has no places of its own');
-    expect(find.text('4 companies'), findsOneWidget);
+    expect(find.text('3 active · 1 inactive'), findsOneWidget);
     expect(find.text('Almeco'), findsOneWidget);
-    expect(find.text('48'), findsOneWidget);
+    expect(find.text('48 employees'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
     expect(find.text('3 days ago'), findsOneWidget);
-    expect(find.text('Active'), findsNWidgets(4), reason: 'three rows and the pill');
-    expect(find.text('Inactive'), findsNWidgets(2), reason: 'one row and the pill');
+    expect(find.text('Active'), findsOneWidget, reason: 'only the pill: an active company is not labelled');
+    expect(find.text('Inactive'), findsNWidgets(2), reason: 'Proceq’s tag and the pill');
+    expect(find.byType(JitanInitials), findsNWidgets(4));
+    expect(find.text('AL'), findsOneWidget, reason: 'one word: its first two letters');
+    expect(find.text('AP'), findsOneWidget, reason: 'Akwa Plus');
     // Proceq has no event-log history: its "Last updated" is a placeholder.
     expect(find.text('—'), findsOneWidget);
   });
@@ -143,7 +154,9 @@ void main() {
       expect(find.text('Almeco'), findsNothing);
     });
 
-    testWidgets('Add company: ready to type; a name already in Jitan is said at once; the new one lights up', (tester) async {
+    testWidgets('Add company: ready to type; a name already in Jitan is said at once; the new one lights up', (
+      tester,
+    ) async {
       final api = await _pumpScreen(tester);
       api.succeed([almeco, pca]);
       await tester.pump();
@@ -155,7 +168,10 @@ void main() {
       await tester.enterText(find.byType(TextField).last, 'almecó');
       await tester.pump();
       expect(find.text('Almeco is already in Jitan.'), findsOneWidget);
-      expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Add company').last).onPressed, isNull);
+      expect(
+        tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Add company').last).onPressed,
+        isNull,
+      );
 
       await tester.enterText(find.byType(TextField).last, 'Proceq');
       await tester.pump();
@@ -193,7 +209,8 @@ void main() {
 
       await tester.tap(find.text('Almeco'));
       await tester.pumpAndSettle();
-      expect(find.text('View employees'), findsOneWidget);
+      expect(find.text('Active · 15 employees'), findsOneWidget);
+      expect(find.text('View all 15'), findsOneWidget);
       expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Save')).onPressed, isNull);
 
       await tester.enterText(find.byType(TextField).last, 'Almeco Group');
@@ -203,6 +220,71 @@ void main() {
 
       expect(api.writes, ['rename 1 Almeco Group']);
       expect(find.text('Almeco Group'), findsOneWidget);
+    });
+
+    testWidgets('an opened company shows its first five employees, and how many more', (tester) async {
+      final api = await _pumpScreen(tester);
+      api.succeed([almeco, pca]);
+      await tester.pump();
+
+      await tester.tap(find.text('Almeco'));
+      await tester.pumpAndSettle();
+      expect(employees.calls, [(1, null)]);
+      expect(find.text('Loading employees…'), findsOneWidget);
+
+      employees.succeed([
+        employee(1, 'Jonas', 'Claes', 'JCL'),
+        employee(2, 'Sofie', 'Claeys', 'SCL'),
+        employee(3, 'Emma', 'De Smet', 'EDS'),
+        employee(4, 'Kevin', 'De Vos', 'KDV'),
+        employee(5, 'Elke', 'Desmet', 'EDE'),
+        employee(6, 'Tom', 'Dubois', 'TDU'),
+        employee(7, null, null, 'XYZ'),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Loading employees…'), findsNothing);
+      expect(find.text('Jonas Claes'), findsOneWidget);
+      expect(find.text('JCL'), findsOneWidget);
+      expect(find.text('Elke Desmet'), findsOneWidget);
+      expect(find.text('Tom Dubois'), findsNothing, reason: 'five are shown');
+      expect(find.text('and 10 more'), findsOneWidget, reason: '15 in the company');
+      expect(find.text('Last changed Wednesday 7 October, 09:42'), findsOneWidget);
+      expect(find.text('It can no longer be chosen. Nothing is deleted.'), findsOneWidget);
+    });
+
+    testWidgets('employees that can’t be loaded: one line, and a click tries again', (tester) async {
+      final api = await _pumpScreen(tester);
+      api.succeed([almeco, pca]);
+      await tester.pump();
+      await tester.tap(find.text('Almeco'));
+      await tester.pumpAndSettle();
+
+      employees.fail(const ApiClientException.network('offline'));
+      await tester.pumpAndSettle();
+      expect(find.text('The employees could not be loaded. Try again →'), findsOneWidget);
+
+      await tester.tap(find.text('The employees could not be loaded. Try again →'));
+      await tester.pumpAndSettle();
+      expect(employees.calls, hasLength(2));
+      employees.succeed([employee(1, 'Jonas', 'Claes', 'JCL')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Jonas Claes'), findsOneWidget);
+    });
+
+    testWidgets('a company without employees says so, asks nothing, and offers no way to them', (tester) async {
+      final api = await _pumpScreen(tester);
+      api.succeed([almeco, proceq]);
+      await tester.pump();
+
+      expect(find.text('No employees yet'), findsOneWidget, reason: 'Proceq’s row');
+      await tester.tap(find.text('Proceq'));
+      await tester.pumpAndSettle();
+
+      expect(employees.calls, isEmpty);
+      expect(find.text('Inactive · No employees yet'), findsOneWidget);
+      expect(find.textContaining('View all'), findsNothing);
+      expect(find.text('It can be chosen again.'), findsOneWidget, reason: 'under Reactivate');
     });
 
     testWidgets('Deactivate is saved at once, and the company greys', (tester) async {
@@ -272,7 +354,11 @@ void main() {
 
       expect(find.text('No companies yet'), findsOneWidget);
       expect(find.text('Add the first one to start. Its employees, workplace and schedules follow.'), findsOneWidget);
-      expect(find.widgetWithText(JitanPrimaryButton, 'Add company'), findsOneWidget, reason: 'only the one with the text');
+      expect(
+        find.widgetWithText(JitanPrimaryButton, 'Add company'),
+        findsOneWidget,
+        reason: 'only the one with the text',
+      );
       expect(find.text('Search companies'), findsNothing);
     });
   });

@@ -385,6 +385,12 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   inactive companies grey, the exact time on hover. Right after adding: the row lights up and a
   message offers "Add employees". The first time: one calm line and the button, no card.
 - The Locations and Terminals columns are gone: a company has no places or terminals of its own.
+- 2026-12-14, a calmer list and a fuller company (Figma `1666:2`, a company `1666:179`): initials
+  before each name, the employees in words ("22 employees", "No employees yet"), no Status column
+  (only an inactive company is tagged), a quieter Last updated, a thin line between rows, and
+  "10 active · 1 inactive" under the title. An opened company shows its first five employees
+  (`GET /companies/{id}/employees`), "View all 22" and "and 17 more", when it last changed, and
+  what Deactivate does under the word.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

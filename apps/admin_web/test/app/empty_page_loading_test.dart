@@ -9,6 +9,7 @@ import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 import '../support/fake_companies_api.dart';
+import '../support/fake_employees_api.dart';
 import '../support/fake_locations.dart';
 import '../support/fake_projects.dart';
 import '../support/fake_terminals.dart';
@@ -44,7 +45,7 @@ void main() {
           projects = _Projects(),
           terminals = _Terminals();
       final Widget screen = switch (name) {
-        'Companies' => CompaniesScreen(api: companies),
+        'Companies' => CompaniesScreen(api: companies, employeesApi: FakeEmployeesApi()),
         'Locations' => LocationsScreen(api: locations, maps: null),
         'Projects' => ProjectsScreen(
           api: projects,

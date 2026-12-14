@@ -17,14 +17,17 @@ import 'companies_controller.dart';
 import 'companies_table.dart';
 import 'company_dialog.dart';
 
-/// HR/Admin "Companies" (Figma `1524:2`; a company `1524:105`, Add company
+/// HR/Admin "Companies" (Figma `1666:2`; a company `1666:179`, Add company
 /// `1524:233`, just added `1524:350`, nothing yet `1524:453`). IT's database
 /// starts empty, so HR adds the companies here; a company holds only its
 /// name. Every change is the server's, confirmed before it shows.
 class CompaniesScreen extends StatefulWidget {
-  const CompaniesScreen({super.key, required this.api, this.clock = DateTime.now});
+  const CompaniesScreen({super.key, required this.api, required this.employeesApi, this.clock = DateTime.now});
 
   final CompaniesApi api;
+
+  /// For the first employees of an opened company.
+  final EmployeesApi employeesApi;
   final DateTime Function() clock;
 
   @override
@@ -70,7 +73,13 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
   }
 
   Future<void> _open(CompanySummary company) async {
-    final result = await showCompanyDialog(context, api: widget.api, company: company, companies: _controller.loaded);
+    final result = await showCompanyDialog(
+      context,
+      api: widget.api,
+      employeesApi: widget.employeesApi,
+      company: company,
+      companies: _controller.loaded,
+    );
     if (result == null || !mounted) return;
     final (change, saved) = result;
     if (change == CompanyChange.openEmployees) return _openEmployees(saved);
@@ -100,8 +109,7 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
             JitanPageHeader(
               title: context.t(AdminTextKeys.companyTitle),
               subtitle: switch (state) {
-                CompaniesLoaded(:final companies, search: '') when companies.isNotEmpty =>
-                  context.tPlural(AdminTextKeys.companyCount, companies.length),
+                CompaniesLoaded(:final companies, search: '') when companies.isNotEmpty => _count(context, companies),
                 _ => context.t(AdminTextKeys.companyListSubtitle),
               },
               action: nothingYet || state is! CompaniesLoaded
@@ -124,6 +132,17 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
       );
     },
   );
+
+  /// "6 active · 1 inactive"; just "7 companies" while none is switched off.
+  static String _count(BuildContext context, List<CompanySummary> companies) {
+    final inactive = companies.where((company) => !company.isActive).length;
+    return inactive == 0
+        ? context.tPlural(AdminTextKeys.companyCount, companies.length)
+        : context.t(
+            AdminTextKeys.companyCountByStatus,
+            args: {'active': companies.length - inactive, 'inactive': inactive},
+          );
+  }
 
   Widget _toolbar(BuildContext context) {
     final search = JitanSearchField(
