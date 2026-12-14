@@ -67,52 +67,89 @@ class _GroupsScreenState extends State<GroupsScreen> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // With groups to show, the toolbar says it all: the counts are on the tabs, Add is beside them.
           JitanPageHeader(
             title: context.t(AdminTextKeys.groupsTitle),
-            subtitle: switch (_controller.state) {
-              GroupsLoaded(:final groups) when groups.isNotEmpty => context.tPlural(AdminTextKeys.groupsCount, groups.length),
-              _ => context.t(AdminTextKeys.groupsSubtitle),
-            },
-            action: _isEmpty
-                ? null
-                : JitanPrimaryButton(
-                    label: context.t(AdminTextKeys.groupsAdd),
-                    icon: Icons.add,
-                    height: JitanDimensions.controlHeight,
-                    onPressed: _create,
-                  ),
+            subtitle: _isEmpty ? context.t(AdminTextKeys.groupsSubtitle) : null,
           ),
-          const SizedBox(height: JitanDimensions.headerToToolbar),
-          if (!_isEmpty) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+          if (!_isEmpty) ...[const SizedBox(height: 24), _toolbar(context), const SizedBox(height: 16)],
         ],
       ),
     ),
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// A search box and All · Active · Inactive, as on Terminals.
+  /// One line, all one height (Figma `1685:2`), as on Companies: at the left
+  /// what is shown, plain tabs with their counts; at the right search and Add.
+  /// Narrower, the tabs go above the other two.
   Widget _toolbar(BuildContext context) {
+    final state = _controller.state;
+    final groups = state is GroupsLoaded ? state.groups : const <GroupOverview>[];
+    final active = groups.where((group) => group.isActive).length;
     final search = JitanSearchField(
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
+      leadingIcon: true,
+      height: JitanDimensions.controlHeight,
       hintText: context.t(AdminTextKeys.groupsSearch),
       onChanged: _controller.updateSearch,
     );
-    final status = JitanPillSwitch<GroupStatusFilter?>(
+    final tabs = JitanTextTabs<GroupStatusFilter?>(
       options: [
         (null, context.t(AdminTextKeys.groupsFilterAll)),
         (GroupStatusFilter.active, context.t(CommonTextKeys.statusActive)),
         (GroupStatusFilter.inactive, context.t(CommonTextKeys.statusInactive)),
       ],
+      counts: state is! GroupsLoaded
+          ? null
+          : {null: groups.length, GroupStatusFilter.active: active, GroupStatusFilter.inactive: groups.length - active},
+      height: JitanDimensions.controlHeight,
       value: _controller.status,
       onChanged: _controller.updateStatus,
     );
+    final add = JitanPrimaryButton(
+      label: context.t(AdminTextKeys.groupsAdd),
+      icon: Icons.add,
+      height: JitanDimensions.controlHeight,
+      onPressed: _create,
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < JitanDimensions.phoneBreakpoint
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [search, status])
-          : Row(spacing: 12, children: [SizedBox(width: 320, child: search), status]),
+      builder: (context, constraints) {
+        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search, add]);
+        }
+        if (constraints.maxWidth < _oneLineFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              tabs,
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  add,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Align(alignment: Alignment.centerLeft, child: tabs),
+            ),
+            SizedBox(width: 260, child: search),
+            add,
+          ],
+        );
+      },
     );
   }
+
+  /// From this width the tabs, the search and Add fit on one line.
+  static const _oneLineFrom = 860.0;
 
   Widget _content(BuildContext context) => switch (_controller.state) {
     GroupsLoading() => _line(GroupStateText(context.t(AdminTextKeys.groupsLoading))),
@@ -141,5 +178,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
     return JitanNoResults(title: context.t(title), message: context.t(message));
   }
 
-  static Widget _line(Widget child) => SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(top: 4), child: child));
+  static Widget _line(Widget child) => SliverToBoxAdapter(
+    child: Padding(padding: const EdgeInsets.only(top: 4), child: child),
+  );
 }

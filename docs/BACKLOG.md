@@ -426,6 +426,11 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   Inactive are tagged, after the name. "Type" became "Group" and "Import CSV / Excel" "Import".
 - 2026-12-14, column headings stand out (Figma `1683:2`): bold and in ink at the same size,
   not grey, on every list (`JitanTextStyles.tableHeader`).
+- 2026-12-14, the Groups list as Companies (Figma `1685:2`): the title alone, text tabs with
+  counts (All, Active, Inactive), search and Add group at the right. Three columns on thin
+  lines (Group with its initials, Employees as "22 employees" / "No employees yet", Schedule);
+  no Status column: only an inactive group is tagged, after its name. Still with the old top:
+  Locations, Terminals, Schedules, Projects.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

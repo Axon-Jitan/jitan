@@ -594,7 +594,7 @@ abstract final class AdminTextKeys {
   static const groupsHoursFrom = 'groups.hours.from';
   static const groupsHoursFromOwn = 'groups.hours.fromOwn';
   static const groupsPickerAddNone = 'groups.picker.addNone';
-  static const groupsCount = 'groups.count';
+  static const groupsEmployeeCount = 'groups.employeeCount';
   static const groupsEmptyTitle = 'groups.empty.title';
   static const groupsNoMatchTitle = 'groups.noMatch.title';
   static const groupsNoInactiveTitle = 'groups.noInactive.title';
@@ -608,7 +608,7 @@ abstract final class AdminTextKeys {
   static const groupsColumnName = 'groups.column.name';
   static const groupsColumnEmployees = 'groups.column.employees';
   static const groupsColumnSchedule = 'groups.column.schedule';
-  static const groupsColumnStatus = 'groups.column.status';
+  static const groupsNoEmployees = 'groups.noEmployees';
   static const groupsScheduleNone = 'groups.schedule.none';
   static const groupsScheduleDiffer = 'groups.schedule.differ';
   static const groupsScheduleNoOwn = 'groups.schedule.noOwn';

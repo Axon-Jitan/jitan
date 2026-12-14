@@ -73,14 +73,15 @@ Future<void> _hoursFrom(WidgetTester tester, String option) async {
 }
 
 void main() {
-  testWidgets('the list (1554:2): name, employees, schedule, status; a count; search and the status pills', (tester) async {
+  testWidgets('the list (1685:2): name, employees, schedule; tabs with counts; search', (tester) async {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
 
     expect(find.text('Groups'), findsWidgets);
-    expect(find.text('4 groups'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget, reason: 'the count on the All tab');
+    expect(find.text('Status'), findsNothing, reason: 'only an inactive group is tagged');
     expect(find.text('Blue collar'), findsOneWidget);
-    expect(find.text('64'), findsOneWidget);
+    expect(find.text('64 employees'), findsOneWidget);
     expect(find.text('Mon–Fri 08:00–16:30'), findsOneWidget);
     expect(find.text('No schedule yet'), findsNWidgets(2), reason: 'White collar, and Old (deactivated)');
     expect(find.text('No schedule of its own'), findsOneWidget, reason: 'Drivers: nobody only in it');
@@ -184,7 +185,7 @@ void main() {
     fakes.schedules.succeedList([_blue, _white, _drivers]);
     await tester.pumpAndSettle();
     expect(find.text('Group Van drivers created.'), findsOneWidget);
-    expect(find.text('5 groups'), findsOneWidget, reason: 'the new group is in the list');
+    expect(find.text('5'), findsOneWidget, reason: 'the new group is in the list: the count on the All tab');
     expect(fakes.groupManagement.calls.where((c) => c == 'overview'), hasLength(2), reason: 'the list reloads');
   });
 
