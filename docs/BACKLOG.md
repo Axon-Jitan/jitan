@@ -409,6 +409,11 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   (`DELETE /companies/{other}/employees/{id}/assignments/companies/{this}`). The server takes
   an employee out only through another company of theirs, so someone who works only for this
   company is not taken out and the question says what to do instead. Rule unchanged.
+- 2026-12-14, a calmer Add employee (Figma `1676:2`): what the code is for stays under its
+  field ("They sign in with this code.", the hint only "e.g. LPE"), a thin line between Details
+  and Work, "Not in the list? Add a company" as one quiet line in place of the red "Create it
+  here", and the bottom row as on a company: a thin line, Cancel as a button beside Add
+  employee. Shared, opt-in: `helperText` on `JitanTextField`, `divided` on `JitanPanelSection`.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

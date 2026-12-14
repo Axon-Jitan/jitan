@@ -23,6 +23,7 @@ class JitanTextField extends StatelessWidget {
     this.maxLines = 1,
     this.obscureText = false,
     this.note,
+    this.helperText,
   });
 
   final String label;
@@ -53,6 +54,10 @@ class JitanTextField extends StatelessWidget {
   /// A quiet word after the label, e.g. "Optional".
   final String? note;
 
+  /// What the field is for, small and quiet under it ("They sign in with
+  /// this code."); an error takes its place.
+  final String? helperText;
+
   @override
   Widget build(BuildContext context) => JitanFieldLabel(
         label: label,
@@ -70,7 +75,7 @@ class JitanTextField extends StatelessWidget {
           inputFormatters: [...inputFormatters, if (maxLength case final max?) LengthLimitingTextInputFormatter(max)],
           style: JitanTextStyles.inputText,
           cursorColor: JitanColors.ink,
-          decoration: jitanFieldDecoration(hintText: hintText, errorText: errorText),
+          decoration: jitanFieldDecoration(hintText: hintText, errorText: errorText, helperText: helperText),
         ),
       );
 }

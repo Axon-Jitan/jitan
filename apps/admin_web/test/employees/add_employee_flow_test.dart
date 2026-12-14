@@ -138,7 +138,11 @@ void main() {
     await pumpPage(tester);
     await fillDetails(tester);
     await loadWork(tester, all: []);
-    await tester.tap(find.text('Create it here'));
+    // What the code is for stays under its field; the way to a new company is one quiet line.
+    expect(find.text('They sign in with this code.'), findsOneWidget);
+    expect(find.text('Not in the list?'), findsOneWidget);
+    expect(find.widgetWithText(JitanSecondaryButton, 'Cancel'), findsOneWidget);
+    await tester.tap(find.text('Add a company'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Proceq');
     await tester.pump();

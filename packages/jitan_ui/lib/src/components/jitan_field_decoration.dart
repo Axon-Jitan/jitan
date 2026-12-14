@@ -8,6 +8,7 @@ import '../theme/jitan_text_styles.dart';
 InputDecoration jitanFieldDecoration({
   String? hintText,
   String? errorText,
+  String? helperText,
   EdgeInsetsGeometry contentPadding = const EdgeInsets.symmetric(horizontal: 11, vertical: 15.5),
 }) {
   OutlineInputBorder border(Color color) => OutlineInputBorder(
@@ -18,6 +19,10 @@ InputDecoration jitanFieldDecoration({
     hintText: hintText,
     hintStyle: JitanTextStyles.inputHint,
     errorText: errorText,
+    // What the field is for, small under it; an error takes its place.
+    helperText: helperText,
+    helperStyle: JitanTextStyles.fieldError.copyWith(color: JitanColors.inkMuted),
+    helperMaxLines: 3,
     errorStyle: JitanTextStyles.fieldError,
     // A message wraps instead of being cut off.
     errorMaxLines: 3,

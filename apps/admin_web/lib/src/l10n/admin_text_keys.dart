@@ -379,10 +379,13 @@ abstract final class AdminTextKeys {
   /// Argument: `{name}`. Add employee closed because the QR was used.
   static const employeeAddSetUp = 'employee.add.setUp';
   static const employeeFieldCodeHint = 'employee.field.code.hint';
+  static const employeeFieldCodeHelp = 'employee.field.code.help';
   static const employeeFieldEmail = 'employee.field.email';
   static const employeeFieldCompanies = 'employee.field.companies';
   static const employeeAddMissingCompany = 'employee.add.missing.company';
   static const employeeAddCreateCompany = 'employee.add.create.company';
+  static const employeeAddCompanyMissing = 'employee.add.company.missing';
+  static const employeeAddCompanyAdd = 'employee.add.company.add';
   static const employeeAddCompanyLater = 'employee.add.company.later';
   static const employeeLinkCompany = 'employee.link.company';
   static const employeeFieldCompaniesHint = 'employee.field.companies.hint';
