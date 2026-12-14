@@ -22,6 +22,8 @@ class JitanMultiSelectField<T> extends StatefulWidget {
     this.hintText,
     this.errorText,
     this.locked = const {},
+    this.actionLabel,
+    this.onAction,
   });
 
   final String? label;
@@ -39,12 +41,24 @@ class JitanMultiSelectField<T> extends StatefulWidget {
   /// company HR is working in.
   final Set<T> locked;
 
+  /// A last row of the open list, under a thin line, for what is not in it
+  /// yet ("+ Add a company"); shown with [onAction].
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
   @override
   State<JitanMultiSelectField<T>> createState() => _JitanMultiSelectFieldState<T>();
 }
 
 class _JitanMultiSelectFieldState<T> extends State<JitanMultiSelectField<T>> {
   final _menu = MenuController();
+  final _optionsScroll = ScrollController();
+
+  @override
+  void dispose() {
+    _optionsScroll.dispose();
+    super.dispose();
+  }
 
   static const _menuGap = 6.0;
   static const _menuMaxHeight = 320.0;
@@ -59,6 +73,47 @@ class _JitanMultiSelectFieldState<T> extends State<JitanMultiSelectField<T>> {
     next.contains(value) ? next.remove(value) : next.add(value);
     widget.onChanged?.call(next);
   }
+
+  /// The options, then the action when there is one. With an action the
+  /// options scroll on their own, so its row stays in sight under them
+  /// however long the list is.
+  List<Widget> _rows(double width) {
+    final options = [
+      for (final option in widget.options)
+        _Row(
+          label: option.label,
+          chosen: widget.values.contains(option.value),
+          width: width,
+          onPressed: () => _toggle(option.value),
+        ),
+    ];
+    final (label, action) = (widget.actionLabel, widget.onAction);
+    if (label == null || action == null) return options;
+    return [
+      if (options.isNotEmpty) ...[
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: _menuMaxHeight - _menuInset * 2 - _itemHeight - _lineHeight),
+          // Its own scrolling, apart from the menu's.
+          child: Scrollbar(
+            controller: _optionsScroll,
+            child: SingleChildScrollView(
+              controller: _optionsScroll,
+              primary: false,
+              child: Column(mainAxisSize: MainAxisSize.min, children: options),
+            ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: (_lineHeight - 1) / 2),
+          child: Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+        ),
+      ],
+      _Row(label: label, chosen: false, add: true, width: width, onPressed: action),
+    ];
+  }
+
+  /// The thin line above the action, with its room.
+  static const _lineHeight = 9.0;
 
   @override
   Widget build(BuildContext context) {
@@ -83,20 +138,15 @@ class _JitanMultiSelectFieldState<T> extends State<JitanMultiSelectField<T>> {
           minimumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, 0)),
           maximumSize: WidgetStatePropertyAll(Size(constraints.maxWidth, _menuMaxHeight)),
         ),
-        menuChildren: [
-          for (final option in widget.options)
-            _Row(
-              label: option.label,
-              chosen: widget.values.contains(option.value),
-              width: constraints.maxWidth - _menuInset * 2,
-              onPressed: () => _toggle(option.value),
-            ),
-        ],
+        menuChildren: _rows(constraints.maxWidth - _menuInset * 2),
         builder: (context, menu, _) => _Field<T>(
           chips: [
             for (final value in widget.values)
               if (widget.options.where((o) => o.value == value).firstOrNull case final option?)
-                (label: option.label, onRemove: _enabled && !widget.locked.contains(value) ? () => _toggle(value) : null),
+                (
+                  label: option.label,
+                  onRemove: _enabled && !widget.locked.contains(value) ? () => _toggle(value) : null,
+                ),
           ],
           hintText: widget.hintText,
           open: menu.isOpen,
@@ -112,11 +162,19 @@ class _JitanMultiSelectFieldState<T> extends State<JitanMultiSelectField<T>> {
 }
 
 /// A row of the open list: ✓ when chosen (on a soft grey); no sign otherwise.
+/// The action row ([add]) carries a + and stronger words.
 class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.chosen, required this.width, required this.onPressed});
+  const _Row({
+    required this.label,
+    required this.chosen,
+    required this.width,
+    required this.onPressed,
+    this.add = false,
+  });
 
   final String label;
   final bool chosen;
+  final bool add;
   final double width;
   final VoidCallback onPressed;
 
@@ -124,7 +182,9 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) => MenuItemButton(
     onPressed: onPressed,
     // The same space either way, so the names line up.
-    leadingIcon: chosen
+    leadingIcon: add
+        ? const Icon(Icons.add, size: 16, color: JitanColors.ink)
+        : chosen
         ? const Icon(Icons.check_rounded, size: 16, color: JitanColors.inkMuted)
         : const SizedBox.square(dimension: 16),
     style: ButtonStyle(
@@ -141,7 +201,11 @@ class _Row extends StatelessWidget {
             : null,
       ),
     ),
-    child: Text(label, overflow: TextOverflow.ellipsis, style: JitanTextStyles.inputText),
+    child: Text(
+      label,
+      overflow: TextOverflow.ellipsis,
+      style: add ? JitanTextStyles.inputText.copyWith(fontWeight: FontWeight.w500) : JitanTextStyles.inputText,
+    ),
   );
 }
 
@@ -244,7 +308,9 @@ class _Chip extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: JitanTextStyles.tableCell)),
+        Flexible(
+          child: Text(label, overflow: TextOverflow.ellipsis, style: JitanTextStyles.tableCell),
+        ),
         if (onRemove case final remove?)
           InkWell(
             onTap: remove,

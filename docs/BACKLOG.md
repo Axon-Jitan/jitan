@@ -409,11 +409,12 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   (`DELETE /companies/{other}/employees/{id}/assignments/companies/{this}`). The server takes
   an employee out only through another company of theirs, so someone who works only for this
   company is not taken out and the question says what to do instead. Rule unchanged.
-- 2026-12-14, a calmer Add employee (Figma `1676:2`): what the code is for stays under its
-  field ("They sign in with this code.", the hint only "e.g. LPE"), a thin line between Details
-  and Work, "Not in the list? Add a company" as one quiet line in place of the red "Create it
-  here", and the bottom row as on a company: a thin line, Cancel as a button beside Add
-  employee. Shared, opt-in: `helperText` on `JitanTextField`, `divided` on `JitanPanelSection`.
+- 2026-12-14, a quiet Add employee (Figma `1679:2`, after the calmer `1676:2`): no headings and
+  no line (room alone sets the person apart from their work), no example texts in empty fields,
+  "Used to sign in" after the Employee code label like "Optional", Phone beside the code and
+  Email on its own line, and the bottom row as on a company (a thin line, Cancel as a button).
+  A company that is not in the list is its last row, "+ Add a company", always in sight under
+  the scrolling options (`actionLabel`/`onAction` on `JitanMultiSelectField`).
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

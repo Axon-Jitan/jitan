@@ -358,8 +358,6 @@ abstract final class AdminTextKeys {
   static const employeeNoCompany = 'employee.noCompany';
   static const employeeNoMatch = 'employee.noMatch';
   // Add employee (Figma 1634:435 one page, 1634:654 set up; a missing field 1536:195).
-  static const employeeAddStepDetails = 'employee.add.step.details';
-  static const employeeAddStepWork = 'employee.add.step.work';
 
   /// Argument: `{name}`.
   static const employeeAddAdded = 'employee.add.added';
@@ -368,7 +366,6 @@ abstract final class AdminTextKeys {
   static const employeeFieldMissingLastName = 'employee.field.missing.lastName';
   static const employeeFieldMissingCode = 'employee.field.missing.code';
   static const employeeFieldMissingCompany = 'employee.field.missing.company';
-  static const employeeFieldEmailHint = 'employee.field.email.hint';
   static const employeeAddHours = 'employee.add.hours';
 
   /// Arguments: `{hours}`, `{group}`.
@@ -378,13 +375,11 @@ abstract final class AdminTextKeys {
 
   /// Argument: `{name}`. Add employee closed because the QR was used.
   static const employeeAddSetUp = 'employee.add.setUp';
-  static const employeeFieldCodeHint = 'employee.field.code.hint';
   static const employeeFieldCodeHelp = 'employee.field.code.help';
   static const employeeFieldEmail = 'employee.field.email';
   static const employeeFieldCompanies = 'employee.field.companies';
   static const employeeAddMissingCompany = 'employee.add.missing.company';
   static const employeeAddCreateCompany = 'employee.add.create.company';
-  static const employeeAddCompanyMissing = 'employee.add.company.missing';
   static const employeeAddCompanyAdd = 'employee.add.company.add';
   static const employeeAddCompanyLater = 'employee.add.company.later';
   static const employeeLinkCompany = 'employee.link.company';
@@ -402,7 +397,6 @@ abstract final class AdminTextKeys {
   static const employeeFieldLastName = 'employee.field.lastName';
   static const employeeFieldCode = 'employee.field.code';
   static const employeeFieldPhone = 'employee.field.phone';
-  static const employeeFieldPhoneHint = 'employee.field.phone.hint';
   static const employeeFieldErrorRequired = 'employee.field.error.required';
   static const employeeFieldErrorDuplicateCode = 'employee.field.error.duplicateCode';
   static const employeeFieldErrorTooLong = 'employee.field.error.tooLong';

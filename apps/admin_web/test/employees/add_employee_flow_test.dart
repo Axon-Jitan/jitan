@@ -70,8 +70,10 @@ void main() {
   }
 
   /// The text box of the field labelled [label].
-  Finder field(String label) =>
-      find.descendant(of: find.widgetWithText(JitanTextField, label), matching: find.byType(TextField));
+  Finder field(String label) => find.descendant(
+    of: find.byWidgetPredicate((widget) => widget is JitanTextField && widget.label == label),
+    matching: find.byType(TextField),
+  );
 
   Future<void> openAdd(WidgetTester tester) async {
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee'));
@@ -138,10 +140,11 @@ void main() {
     await pumpPage(tester);
     await fillDetails(tester);
     await loadWork(tester, all: []);
-    // What the code is for stays under its field; the way to a new company is one quiet line.
-    expect(find.text('They sign in with this code.'), findsOneWidget);
-    expect(find.text('Not in the list?'), findsOneWidget);
+    // The way to a new company is the last row of the open list.
     expect(find.widgetWithText(JitanSecondaryButton, 'Cancel'), findsOneWidget);
+    expect(find.text('Add a company'), findsNothing);
+    await tester.tap(find.byType(JitanMultiSelectField<int>).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add a company'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Proceq');
@@ -165,8 +168,7 @@ void main() {
       expect(companies.calls, [null, null, null], reason: 'the page, the company filter, and Work as the panel opens');
       await loadWork(tester);
 
-      expect(inModal('Details'), findsOneWidget);
-      expect(inModal('Work'), findsOneWidget);
+      expect(inModal('Details'), findsNothing, reason: 'no headings: the title says it');
       expect(find.widgetWithText(JitanMultiSelectField<int>, 'Companies'), findsOneWidget, reason: 'on the same page');
       for (final gone in ['Step 1 of 3 · Details', 'Employee information', 'Employee type', 'Continue', 'Back']) {
         expect(find.text(gone), findsNothing, reason: gone);
@@ -192,12 +194,11 @@ void main() {
     await pumpPage(tester);
     await fillDetails(tester);
     await loadWork(tester);
-    await tester.enterText(find.widgetWithText(TextField, '+32 470 12 34 56'), '0470 12 34 56');
+    await tester.enterText(field('Phone'), '0470 12 34 56');
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
     await tester.pump();
 
-    // The page's search, then first name, last name, code and phone.
-    final error = tester.widget<TextField>(find.byType(TextField).at(4)).decoration!;
+    final error = tester.widget<TextField>(field('Phone')).decoration!;
     expect(error.errorText, 'Start with + and the country code, like +32 470 12 34 56.');
     expect(error.errorMaxLines, greaterThan(1), reason: 'it wraps instead of being cut off');
   });
@@ -205,7 +206,7 @@ void main() {
   testWidgets('the whole flow: details, work with the hours, the QR, Done', (tester) async {
     await pumpPage(tester);
     await fillDetails(tester);
-    await tester.enterText(find.widgetWithText(TextField, 'name@company.be'), 'kevin@example.com');
+    await tester.enterText(field('Email'), 'kevin@example.com');
     await loadWork(tester, all: [company(7, 'Almeco'), company(8, 'PCA'), company(9, 'Proceq', active: false)]);
 
     expect(find.text('Select companies'), findsOneWidget, reason: 'the Employees filter never chooses');

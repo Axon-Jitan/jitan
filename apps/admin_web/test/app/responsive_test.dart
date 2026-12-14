@@ -507,7 +507,7 @@ void main() {
       await tester.tap(find.text('Add employee'));
       await _settle(tester);
       _fitsTheWindow(tester, width, 'Add employee, loading Work');
-      Finder field(String label) => find.descendant(of: find.widgetWithText(JitanTextField, label), matching: find.byType(TextField));
+      Finder field(String label) => find.descendant(of: find.byWidgetPredicate((widget) => widget is JitanTextField && widget.label == label), matching: find.byType(TextField));
       await tester.enterText(field('First name'), 'Kevin');
       await tester.enterText(field('Last name'), 'De Vos');
       await tester.enterText(field('Employee code'), 'KDV');

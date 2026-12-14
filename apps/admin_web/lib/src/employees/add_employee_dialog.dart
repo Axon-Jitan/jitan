@@ -41,7 +41,7 @@ Future<AddedEmployee?> showAddEmployeeDialog(
   ),
 );
 
-/// Figma Add employee, one page (`1676:2`): Details and Work under their
+/// Figma Add employee, one page (`1679:2`): Details and Work under their
 /// headings, one "Add employee"; then Set up (`1634:654`).
 ///
 /// Decided with the product owner: no "Employee type" under Details (it is
@@ -152,16 +152,11 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            JitanPanelSection(
-              title: context.t(AdminTextKeys.employeeAddStepDetails),
-              first: true,
-              children: _details(context),
-            ),
-            JitanPanelSection(
-              title: context.t(AdminTextKeys.employeeAddStepWork),
-              divided: true,
-              children: _work(context),
-            ),
+            // No headings and no line (Figma `1679:2`): the title says what
+            // this is, and room alone sets the person apart from their work.
+            ..._details(context),
+            const SizedBox(height: 36),
+            ..._work(context),
             if (failure != null) ...[
               const SizedBox(height: 16),
               Builder(
@@ -254,15 +249,14 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     );
     final code = JitanTextField(
       label: context.t(AdminTextKeys.employeeFieldCode),
-      hintText: context.t(AdminTextKeys.employeeFieldCodeHint),
-      helperText: context.t(AdminTextKeys.employeeFieldCodeHelp),
+      // What it is for, as quiet as "Optional"; no example in the field.
+      note: context.t(AdminTextKeys.employeeFieldCodeHelp),
       controller: _code,
       errorText: _error(CreateEmployeeRequest.fieldCode),
     );
     final phone = JitanTextField(
       label: context.t(AdminTextKeys.employeeFieldPhone),
       note: optional,
-      hintText: context.t(AdminTextKeys.employeeFieldPhoneHint),
       controller: _phone,
       keyboardType: TextInputType.phone,
       inputFormatters: const [PhoneNumberInputFormatter()],
@@ -271,7 +265,6 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     final email = JitanTextField(
       label: context.t(AdminTextKeys.employeeFieldEmail),
       note: optional,
-      hintText: context.t(AdminTextKeys.employeeFieldEmailHint),
       controller: _email,
       keyboardType: TextInputType.emailAddress,
       textInputAction: TextInputAction.done,
@@ -330,34 +323,11 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
           values: c.companyIds,
           errorText: _error(CreateEmployeeRequest.fieldCompanyIds),
           onChanged: c.submitting ? null : c.setCompanies,
+          // A company that is not in the list yet: its last row.
+          actionLabel: context.t(AdminTextKeys.employeeAddCompanyAdd),
+          onAction: c.submitting ? null : () => _createCompany(companies),
         ),
-        // One quiet line to a new company, not a red word.
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                context.t(AdminTextKeys.employeeAddCompanyMissing),
-                style: JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted),
-              ),
-              TextButton(
-                onPressed: c.submitting ? null : () => _createCompany(companies),
-                style: TextButton.styleFrom(
-                  foregroundColor: JitanColors.ink,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: const Size(0, 28),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  context.t(AdminTextKeys.employeeAddCompanyAdd),
-                  style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 13),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         JitanMultiSelectField<int>(
           label: context.t(AdminTextKeys.employeeFieldGroups),
           hintText: context.t(AdminTextKeys.employeeFieldGroupsHint),
