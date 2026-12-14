@@ -411,6 +411,11 @@ void main() {
       await tester.tap(find.text('October 2026'));
       await tester.pump();
       expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right).last).onPressed, isNull, reason: 'no next year');
+      // It lies over the whole month, so no day shows half under its edge.
+      final boxes = find.ancestor(of: find.text('Jan'), matching: find.byType(DecoratedBox));
+      final months = [for (final grid in find.byType(JitanMonthGrid).evaluate()) tester.getRect(find.byWidget(grid.widget))];
+      expect([for (final box in boxes.evaluate()) tester.getRect(find.byWidget(box.widget))], contains(isIn(months)));
+      expect(tester.takeException(), isNull);
       await tester.tap(find.text('Jan'));
       await tester.pump();
 

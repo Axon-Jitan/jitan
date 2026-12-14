@@ -462,8 +462,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 children: [
@@ -550,7 +549,8 @@ class _PeriodPickerState extends State<_PeriodPicker> {
                 onTap: () => setState(() => _chooserOnLeft = null),
               ),
             ),
-            Positioned(top: 0, left: 0, right: 0, child: _monthChooser(month, left: left)),
+            // Over the whole month, so no day shows half under its edge.
+            Positioned.fill(child: _monthChooser(month, left: left)),
           ],
         ],
       ),
