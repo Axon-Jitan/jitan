@@ -238,7 +238,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     });
   }
 
-  /// Details: names and code, then phone and email (optional).
+  /// Details: names, then code and phone, then email (phone and email optional).
   List<Widget> _details(BuildContext context) {
     final optional = context.t(AdminTextKeys.employeeFieldOptional);
     final firstName = JitanTextField(
@@ -281,25 +281,25 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     return [
       _pair(firstName, lastName),
       const SizedBox(height: 16),
-      _pair(code, null),
+      // No empty half beside the code: Phone stands there, Email takes the width.
+      _pair(code, phone),
       const SizedBox(height: 16),
-      _pair(phone, email),
+      email,
     ];
   }
 
-  /// Two fields side by side (Figma `1536:2`); stacked on a phone. [b]
-  /// `null` keeps [a] at half width.
-  static Widget _pair(Widget a, Widget? b) => LayoutBuilder(
+  /// Two fields side by side (Figma `1536:2`); stacked on a phone.
+  static Widget _pair(Widget a, Widget b) => LayoutBuilder(
     builder: (context, constraints) {
       if (constraints.maxWidth < _pairMinWidth) {
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [a, ?b]);
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: [a, b]);
       }
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 16,
         children: [
           Expanded(child: a),
-          Expanded(child: b ?? const SizedBox.shrink()),
+          Expanded(child: b),
         ],
       );
     },
