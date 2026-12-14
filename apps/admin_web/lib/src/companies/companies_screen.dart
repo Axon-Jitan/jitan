@@ -126,9 +126,9 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
     },
   );
 
-  /// One line of controls, all one height (Figma `1668:2`): search, the
-  /// filter with its counts, and Add at the right; under each other on a
-  /// phone.
+  /// One line, all one height (Figma `1669:2`): at the left what is shown,
+  /// plain tabs with their counts; at the right what can be done, search
+  /// and Add. Narrower, the tabs go above the other two.
   Widget _toolbar(BuildContext context, CompaniesState state) {
     final companies = state is CompaniesLoaded ? state.companies : const <CompanySummary>[];
     final active = companies.where((company) => company.isActive).length;
@@ -140,7 +140,7 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
       hintText: context.t(AdminTextKeys.companySearch),
       onChanged: _controller.updateSearch,
     );
-    final pills = JitanPillSwitch<CompanyStatusFilter>(
+    final tabs = JitanTextTabs<CompanyStatusFilter>(
       options: [
         (CompanyStatusFilter.all, context.t(AdminTextKeys.companyFilterAll)),
         (CompanyStatusFilter.active, context.t(CommonTextKeys.statusActive)),
@@ -168,14 +168,15 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
       builder: (context, constraints) {
         // A phone: under each other.
         if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [search, pills, add]);
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search, add]);
         }
-        // A tablet: search and Add on one line, the filter under them.
+        // A tablet: the tabs, then search and Add on one line.
         if (constraints.maxWidth < _oneLineFrom) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
             children: [
+              tabs,
               Row(
                 spacing: 12,
                 children: [
@@ -183,16 +184,15 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
                   add,
                 ],
               ),
-              pills,
             ],
           );
         }
         return Row(
           spacing: 12,
           children: [
-            SizedBox(width: 300, child: search),
-            pills,
+            tabs,
             const Spacer(),
+            SizedBox(width: 260, child: search),
             add,
           ],
         );

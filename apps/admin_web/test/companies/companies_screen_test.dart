@@ -63,7 +63,7 @@ void main() {
     expect(find.text('Status'), findsNothing, reason: 'only the exception is marked, beside the name');
     expect(find.text('Locations'), findsNothing, reason: 'a company has no places of its own');
     // The counts stand on the filter: All 4, Active 3, Inactive 1; no line under the title.
-    final pills = find.byType(JitanPillSwitch<CompanyStatusFilter>);
+    final pills = find.byType(JitanTextTabs<CompanyStatusFilter>);
     for (final count in ['4', '3', '1']) {
       expect(find.descendant(of: pills, matching: find.text(count)), findsOneWidget, reason: count);
     }
@@ -73,7 +73,8 @@ void main() {
     final add = tester.getRect(find.widgetWithText(JitanPrimaryButton, 'Add company'));
     expect([search.height, tester.getRect(pills).height, add.height], everyElement(40));
     expect(add.center.dy, search.center.dy);
-    expect(add.left, greaterThan(tester.getRect(pills).right), reason: 'at the right end of the line');
+    expect(tester.getRect(pills).right, lessThan(search.left), reason: 'what is shown at the left');
+    expect(add.left, greaterThan(search.right), reason: 'what can be done at the right');
     expect(find.text('Almeco'), findsOneWidget);
     expect(find.text('48 employees'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
@@ -161,7 +162,7 @@ void main() {
     final pca = company(2, 'PCA', employees: 8);
     final proceq = company(3, 'Proceq', active: false);
 
-    testWidgets('the pills narrow the list to active or inactive companies', (tester) async {
+    testWidgets('the tabs narrow the list to active or inactive companies', (tester) async {
       final api = await _pumpScreen(tester);
       api.succeed([almeco, pca, proceq]);
       await tester.pump();

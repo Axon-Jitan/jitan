@@ -136,7 +136,7 @@ class _JitanSearchFieldState extends State<JitanSearchField> {
       child: Row(
         children: [
           if (widget.leadingIcon) ...[
-            const Icon(Icons.search, size: 18, color: JitanColors.inkMuted),
+            const Icon(Icons.search, size: 17, color: JitanColors.disabledText),
             const SizedBox(width: 8),
           ],
           Expanded(child: field),

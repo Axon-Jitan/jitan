@@ -396,6 +396,10 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   Inactive 1", in place of the count under the title) and Add company at the right; on a tablet
   the filter goes under the search, on a phone all three under each other. Built on Companies
   first; the other lists keep the earlier header until the product owner decides.
+- 2026-12-14, quiet tabs and search (Figma `1669:2`): the filter is plain words with their counts
+  at the left, the chosen one dark with a thin line under it (`JitanTextTabs`), no box; the
+  search (260 px) and Add company stand at the right. On a tablet the tabs go above the search
+  and the button, on a phone all three under each other.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
