@@ -683,7 +683,16 @@ class _PeriodPickerState extends State<_PeriodPicker> {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: radius,
-          boxShadow: [BoxShadow(color: JitanColors.ink.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8))],
+          // A wide soft shadow and a small close one, so the picker stands off the page behind it.
+          boxShadow: [
+            BoxShadow(
+              color: JitanColors.ink.withValues(alpha: 0.16),
+              blurRadius: 56,
+              spreadRadius: -12,
+              offset: const Offset(0, 24),
+            ),
+            BoxShadow(color: JitanColors.ink.withValues(alpha: 0.07), blurRadius: 12, offset: const Offset(0, 4)),
+          ],
         ),
         child: Material(
           color: JitanColors.surface,

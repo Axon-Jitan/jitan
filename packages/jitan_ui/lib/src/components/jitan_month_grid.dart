@@ -96,7 +96,7 @@ class JitanMonthGrid extends StatelessWidget {
         ? JitanColors.surface
         : enabled
         ? JitanColors.ink
-        : JitanColors.inputBorder;
+        : JitanColors.disabledText;
     return SizedBox(
       height: _rowHeight,
       child: Stack(
@@ -186,7 +186,7 @@ class JitanMonthGrid extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
-                    context.t(key).characters.first,
+                    context.t(key).characters.take(2).toString(),
                     textAlign: TextAlign.center,
                     style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted),
                   ),

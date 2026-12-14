@@ -88,4 +88,32 @@ void main() {
     expect((preview.last.$1.borderRadius! as BorderRadius).topRight, const Radius.circular(16));
     expect(_boxes(tester, JitanColors.dateRange), isEmpty);
   });
+
+  testWidgets('weekdays have two letters, and a day that cannot be chosen stays readable', (tester) async {
+    await tester.pumpWidget(
+      TranslationScope(
+        translations: Translations(languageCode: 'en'),
+        child: MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 280,
+              child: JitanMonthGrid(
+                month: DateTime(2026, 11),
+                from: null,
+                to: null,
+                latest: DateTime(2026, 11, 20),
+                onPick: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    for (final name in ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(tester.widget<Text>(find.text('20')).style!.color, JitanColors.ink);
+    expect(tester.widget<Text>(find.text('21')).style!.color, JitanColors.disabledText);
+  });
 }

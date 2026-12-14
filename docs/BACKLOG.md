@@ -396,7 +396,8 @@ remembered in the browser, one period for both views. The picker now lives in
 `05-01-2026`), read on Enter or on leaving the field; a month's name opens a chooser of months
 and years; the period and its number of days stand beside the buttons. Its days (Figma `1659:2`,
 2026-12-14): a circle on the start and the end, one soft band between them, rounded where a
-week ends, and a dot under today. Exports are named
+week ends, and a dot under today; weekdays with two letters, days that cannot be chosen in a
+readable grey, and a deeper shadow under the picker (Figma `1661:2`). Exports are named
 by period (`jitan-hours-2026-10-01_2026-10-31.xlsx`).
 
 Reports has "Employees | Projects" (Figma `1515:2`, a project `1515:190`).
