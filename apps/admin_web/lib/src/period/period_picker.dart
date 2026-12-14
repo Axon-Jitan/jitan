@@ -320,7 +320,8 @@ class _PeriodPickerState extends State<_PeriodPicker> {
   static final _noteStyle = JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted);
 
   /// A labelled date; the end being set has the dark border.
-  Widget _dateField(_End end, String labelKey) {
+  /// [info]: how to use the fields, behind an ⓘ beside the label.
+  Widget _dateField(_End end, String labelKey, {String? info}) {
     final active = _active == end;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(JitanDimensions.inputRadius),
@@ -330,7 +331,20 @@ class _PeriodPickerState extends State<_PeriodPicker> {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 6,
       children: [
-        ExcludeSemantics(child: Text(context.t(labelKey), style: _labelStyle)),
+        // Both labels keep one height, with or without the ⓘ.
+        SizedBox(
+          height: 16,
+          child: Row(
+            children: [
+              ExcludeSemantics(child: Text(context.t(labelKey), style: _labelStyle)),
+              if (info != null)
+                SizedBox(
+                  width: 24,
+                  child: OverflowBox(maxHeight: 24, child: JitanInfoIcon(message: info)),
+                ),
+            ],
+          ),
+        ),
         Semantics(
           label: context.t(labelKey),
           child: TextField(
@@ -353,16 +367,17 @@ class _PeriodPickerState extends State<_PeriodPicker> {
   Widget _dateFields() => Row(
     crossAxisAlignment: CrossAxisAlignment.end,
     children: [
-      Flexible(child: SizedBox(width: 170, child: _dateField(_End.start, AdminTextKeys.periodStart))),
+      Flexible(
+        child: SizedBox(
+          width: 170,
+          child: _dateField(_End.start, AdminTextKeys.periodStart, info: context.t(AdminTextKeys.periodHint)),
+        ),
+      ),
       const Padding(
         padding: EdgeInsets.fromLTRB(10, 0, 10, 12),
         child: Icon(Icons.arrow_forward, size: 16, color: JitanColors.inkMuted),
       ),
       Flexible(child: SizedBox(width: 170, child: _dateField(_End.end, AdminTextKeys.periodEnd))),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(10, 0, 0, 5),
-        child: JitanInfoIcon(message: context.t(AdminTextKeys.periodHint)),
-      ),
     ],
   );
 
