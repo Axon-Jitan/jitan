@@ -9,7 +9,12 @@ enum JitanColumnAlign { start, center, end }
 
 /// A column of [JitanDataTable]. [flex] sets its share of the width.
 class JitanTableColumn {
-  const JitanTableColumn({required this.label, required this.flex, this.align = JitanColumnAlign.start});
+  const JitanTableColumn({
+    required this.label,
+    required this.flex,
+    this.align = JitanColumnAlign.start,
+    this.endInset = 0,
+  });
 
   final String label;
   final int flex;
@@ -17,6 +22,10 @@ class JitanTableColumn {
   /// Names and text: start. Numbers: as the module's design says. Actions:
   /// end (the rightmost column).
   final JitanColumnAlign align;
+
+  /// Room kept free after the heading and every cell of the last column,
+  /// e.g. for the "›" of the row under the pointer, so both stay in line.
+  final double endInset;
 }
 
 /// The one table of the HR and Admin web pages (table design specification,
@@ -242,7 +251,7 @@ class JitanTableRow extends StatelessWidget {
                   flex: columns[i].flex,
                   child: Padding(
                     // A little air between columns so text never touches.
-                    padding: EdgeInsets.only(right: i == columns.length - 1 ? 0 : 12),
+                    padding: EdgeInsets.only(right: i == columns.length - 1 ? columns[i].endInset : 12),
                     child: Align(
                       alignment: _alignment(columns[i].align),
                       child: DefaultTextStyle.merge(

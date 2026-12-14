@@ -50,6 +50,8 @@ class CompaniesTable extends StatelessWidget {
           label: t.t(AdminTextKeys.companyColumnLastUpdated),
           flex: _flexLastUpdated,
           align: JitanColumnAlign.end,
+          // Room for the "›" of the row under the pointer; the heading stays in line with the values.
+          endInset: 18,
         ),
       ],
       rowCount: companies.length,
@@ -99,18 +101,14 @@ class CompaniesTable extends StatelessWidget {
               style: JitanTextStyles.tableCell.copyWith(color: JitanColors.disabledText),
             )
           : _EmployeesLink(company: company, faded: faded, onTap: () => onEmployees(company)),
-      Padding(
-        // Room for the "›" of the row under the pointer.
-        padding: const EdgeInsets.only(right: 18),
-        child: Tooltip(
-          message: updated == null ? '' : CompanyText.updatedExactly(context, updated),
-          waitDuration: const Duration(milliseconds: 300),
-          child: Text(
-            CompanyText.updated(context, company, now),
-            style: JitanTextStyles.tableCell.copyWith(
-              fontSize: 13,
-              color: faded ? JitanColors.disabledText : JitanColors.inkMuted,
-            ),
+      Tooltip(
+        message: updated == null ? '' : CompanyText.updatedExactly(context, updated),
+        waitDuration: const Duration(milliseconds: 300),
+        child: Text(
+          CompanyText.updated(context, company, now),
+          style: JitanTextStyles.tableCell.copyWith(
+            fontSize: 13,
+            color: faded ? JitanColors.disabledText : JitanColors.inkMuted,
           ),
         ),
       ),
@@ -134,7 +132,8 @@ class _EmployeesLink extends StatelessWidget {
       borderRadius: BorderRadius.circular(6),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        // No padding at the sides: it starts where "No employees yet" starts.
+        padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 6,

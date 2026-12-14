@@ -72,6 +72,12 @@ void main() {
     expect(find.byType(JitanInitials), findsNWidgets(4));
     expect(find.text('AL'), findsOneWidget, reason: 'one word: its first two letters');
     expect(find.text('AP'), findsOneWidget, reason: 'Akwa Plus');
+    expect(
+      tester.getRect(find.text('Last updated')).right,
+      tester.getRect(find.text('Today')).right,
+      reason: 'the heading ends where its values end',
+    );
+    expect(tester.getRect(find.text('48 employees')).left, tester.getRect(find.text('Employees')).left);
     // Proceq has no event-log history: its "Last updated" is a placeholder.
     expect(find.text('—'), findsOneWidget);
   });
