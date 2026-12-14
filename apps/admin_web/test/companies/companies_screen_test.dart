@@ -1,3 +1,4 @@
+import 'package:admin_web/src/companies/companies_controller.dart';
 import 'package:admin_web/src/companies/companies_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +62,18 @@ void main() {
     }
     expect(find.text('Status'), findsNothing, reason: 'only the exception is marked, beside the name');
     expect(find.text('Locations'), findsNothing, reason: 'a company has no places of its own');
-    expect(find.text('3 active · 1 inactive'), findsOneWidget);
+    // The counts stand on the filter: All 4, Active 3, Inactive 1; no line under the title.
+    final pills = find.byType(JitanPillSwitch<CompanyStatusFilter>);
+    for (final count in ['4', '3', '1']) {
+      expect(find.descendant(of: pills, matching: find.text(count)), findsOneWidget, reason: count);
+    }
+    expect(find.text('View and manage companies in Jitan.'), findsNothing);
+    // One line of controls, all one height, Add at its right end.
+    final search = tester.getRect(find.byType(JitanSearchField));
+    final add = tester.getRect(find.widgetWithText(JitanPrimaryButton, 'Add company'));
+    expect([search.height, tester.getRect(pills).height, add.height], everyElement(40));
+    expect(add.center.dy, search.center.dy);
+    expect(add.left, greaterThan(tester.getRect(pills).right), reason: 'at the right end of the line');
     expect(find.text('Almeco'), findsOneWidget);
     expect(find.text('48 employees'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);

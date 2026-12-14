@@ -71,12 +71,6 @@ abstract final class AdminTextKeys {
   static const companySaved = 'company.saved';
   static const companyDeactivated = 'company.deactivated';
   static const companyReactivated = 'company.reactivated';
-
-  /// Plural; `{n}`.
-  static const companyCount = 'company.count';
-
-  /// Arguments: `{active}`, `{inactive}`.
-  static const companyCountByStatus = 'company.countByStatus';
   static const companyListSubtitle = 'company.list.subtitle';
   static const companySearch = 'company.search';
   static const companyListLoading = 'company.list.loading';

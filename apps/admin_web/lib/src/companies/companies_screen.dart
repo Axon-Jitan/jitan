@@ -85,11 +85,14 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
     if (change == CompanyChange.openEmployees) return _openEmployees(saved);
     _controller.put(saved);
     _say(
-      context.t(switch (change) {
-        CompanyChange.renamed => AdminTextKeys.companySaved,
-        CompanyChange.deactivated => AdminTextKeys.companyDeactivated,
-        _ => AdminTextKeys.companyReactivated,
-      }, args: {'name': saved.name}),
+      context.t(
+        switch (change) {
+          CompanyChange.renamed => AdminTextKeys.companySaved,
+          CompanyChange.deactivated => AdminTextKeys.companyDeactivated,
+          _ => AdminTextKeys.companyReactivated,
+        },
+        args: {'name': saved.name},
+      ),
     );
   }
 
@@ -106,25 +109,15 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
         top: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // With companies to show, the toolbar says it all: the counts are on the filter, Add is beside it.
             JitanPageHeader(
               title: context.t(AdminTextKeys.companyTitle),
-              subtitle: switch (state) {
-                CompaniesLoaded(:final companies, search: '') when companies.isNotEmpty => _count(context, companies),
-                _ => context.t(AdminTextKeys.companyListSubtitle),
-              },
-              action: nothingYet || state is! CompaniesLoaded
-                  ? null
-                  : JitanPrimaryButton(
-                      label: context.t(AdminTextKeys.companyAdd),
-                      icon: Icons.add,
-                      height: JitanDimensions.controlHeight,
-                      onPressed: _add,
-                    ),
+              subtitle: _showListControls ? null : context.t(AdminTextKeys.companyListSubtitle),
             ),
             if (_showListControls) ...[
-              const SizedBox(height: 36),
-              _toolbar(context),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
+              _toolbar(context, state),
+              const SizedBox(height: 16),
             ],
           ],
         ),
@@ -133,21 +126,17 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
     },
   );
 
-  /// "6 active · 1 inactive"; just "7 companies" while none is switched off.
-  static String _count(BuildContext context, List<CompanySummary> companies) {
-    final inactive = companies.where((company) => !company.isActive).length;
-    return inactive == 0
-        ? context.tPlural(AdminTextKeys.companyCount, companies.length)
-        : context.t(
-            AdminTextKeys.companyCountByStatus,
-            args: {'active': companies.length - inactive, 'inactive': inactive},
-          );
-  }
-
-  Widget _toolbar(BuildContext context) {
+  /// One line of controls, all one height (Figma `1668:2`): search, the
+  /// filter with its counts, and Add at the right; under each other on a
+  /// phone.
+  Widget _toolbar(BuildContext context, CompaniesState state) {
+    final companies = state is CompaniesLoaded ? state.companies : const <CompanySummary>[];
+    final active = companies.where((company) => company.isActive).length;
     final search = JitanSearchField(
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
+      leadingIcon: true,
+      height: JitanDimensions.controlHeight,
       hintText: context.t(AdminTextKeys.companySearch),
       onChanged: _controller.updateSearch,
     );
@@ -157,22 +146,62 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
         (CompanyStatusFilter.active, context.t(CommonTextKeys.statusActive)),
         (CompanyStatusFilter.inactive, context.t(CommonTextKeys.statusInactive)),
       ],
+      // While a search is being answered the last counts would be of another list.
+      counts: state is! CompaniesLoaded
+          ? null
+          : {
+              CompanyStatusFilter.all: companies.length,
+              CompanyStatusFilter.active: active,
+              CompanyStatusFilter.inactive: companies.length - active,
+            },
+      height: JitanDimensions.controlHeight,
       value: _controller.status,
       onChanged: _controller.updateStatus,
     );
+    final add = JitanPrimaryButton(
+      label: context.t(AdminTextKeys.companyAdd),
+      icon: Icons.add,
+      height: JitanDimensions.controlHeight,
+      onPressed: _add,
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < JitanDimensions.phoneBreakpoint
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [search, pills],
-            )
-          : Row(
-              spacing: 12,
-              children: [SizedBox(width: 320, child: search), pills],
-            ),
+      builder: (context, constraints) {
+        // A phone: under each other.
+        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [search, pills, add]);
+        }
+        // A tablet: search and Add on one line, the filter under them.
+        if (constraints.maxWidth < _oneLineFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  add,
+                ],
+              ),
+              pills,
+            ],
+          );
+        }
+        return Row(
+          spacing: 12,
+          children: [
+            SizedBox(width: 300, child: search),
+            pills,
+            const Spacer(),
+            add,
+          ],
+        );
+      },
     );
   }
+
+  /// From this width the search, the filter and Add fit on one line.
+  static const _oneLineFrom = 860.0;
 
   Widget _content(BuildContext context, CompaniesState state) => switch (state) {
     // Loading and a failure: one calm line, as on the other lists.
@@ -216,6 +245,7 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
     },
   };
 
-  static Widget _line(Widget child) => SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(top: 4), child: child));
+  static Widget _line(Widget child) => SliverToBoxAdapter(
+    child: Padding(padding: const EdgeInsets.only(top: 4), child: child),
+  );
 }
-

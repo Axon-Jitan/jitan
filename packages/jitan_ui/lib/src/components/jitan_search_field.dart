@@ -19,12 +19,21 @@ class JitanSearchField extends StatefulWidget {
     this.controller,
     this.outlined = false,
     this.clearTooltip = 'Clear',
+    this.leadingIcon = false,
+    this.height,
   });
 
   final String hintText;
   final ValueChanged<String> onChanged;
   final TextEditingController? controller;
   final bool outlined;
+
+  /// With [outlined]: a magnifier before the text.
+  final bool leadingIcon;
+
+  /// With [outlined]: another height than the select fields', e.g. a
+  /// toolbar whose controls are all [JitanDimensions.controlHeight].
+  final double? height;
 
   /// The × button's tooltip and accessible name (translated by the caller).
   final String clearTooltip;
@@ -116,15 +125,24 @@ class _JitanSearchFieldState extends State<JitanSearchField> {
     // The same box as JitanSelectField, so both are exactly the same size;
     // the border darkens while typing.
     return Container(
-      height: JitanDimensions.fieldHeight,
-      padding: EdgeInsets.only(left: 14, right: clear == null ? 14 : 6),
+      height: widget.height ?? JitanDimensions.fieldHeight,
+      padding: EdgeInsets.only(left: widget.leadingIcon ? 12 : 14, right: clear == null ? 14 : 6),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: JitanColors.surface,
         borderRadius: BorderRadius.circular(JitanDimensions.inputRadius),
         border: Border.all(color: _focus.hasFocus ? JitanColors.inkMuted : JitanColors.inputBorder),
       ),
-      child: Row(children: [Expanded(child: field), ?clear]),
+      child: Row(
+        children: [
+          if (widget.leadingIcon) ...[
+            const Icon(Icons.search, size: 18, color: JitanColors.inkMuted),
+            const SizedBox(width: 8),
+          ],
+          Expanded(child: field),
+          ?clear,
+        ],
+      ),
     );
   }
 }

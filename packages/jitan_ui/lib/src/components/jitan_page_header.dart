@@ -7,10 +7,11 @@ import '../theme/jitan_text_styles.dart';
 /// "View and manage companies in Jitan."), with an optional [action] (e.g.
 /// "Add schedule") on the right, or under the text on a phone-sized window.
 class JitanPageHeader extends StatelessWidget {
-  const JitanPageHeader({super.key, required this.title, required this.subtitle, this.action});
+  const JitanPageHeader({super.key, required this.title, this.subtitle, this.action});
 
   final String title;
-  final String subtitle;
+  /// Left out where the page's controls say it all (Figma `1668:2`).
+  final String? subtitle;
   final Widget? action;
 
   @override
@@ -19,8 +20,10 @@ class JitanPageHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(header: true, child: Text(title, style: JitanTextStyles.pageTitle)),
-        const SizedBox(height: 8),
-        Text(subtitle, style: JitanTextStyles.pageSubtitle),
+        if (subtitle case final subtitle?) ...[
+          const SizedBox(height: 8),
+          Text(subtitle, style: JitanTextStyles.pageSubtitle),
+        ],
       ],
     );
     final action = this.action;

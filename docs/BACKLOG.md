@@ -391,6 +391,11 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   "10 active · 1 inactive" under the title. An opened company shows its first five employees
   (`GET /companies/{id}/employees`), "View all 22" and "and 17 more", when it last changed, and
   what Deactivate does under the word.
+- 2026-12-14, the top of the page (Figma `1668:2`): the title alone, then one line of controls all
+  40 px high: search with a magnifier, the filter with its counts ("All 11 · Active 10 ·
+  Inactive 1", in place of the count under the title) and Add company at the right; on a tablet
+  the filter goes under the search, on a phone all three under each other. Built on Companies
+  first; the other lists keep the earlier header until the product owner decides.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
