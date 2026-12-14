@@ -37,8 +37,8 @@ abstract final class JitanTextStyles {
       _base.copyWith(fontSize: 15, fontWeight: _regular, color: JitanColors.inkMuted);
 
   // Tables
-  static final tableHeader =
-      _base.copyWith(fontSize: 13, fontWeight: _semiBold, color: JitanColors.inkMuted);
+  // Column headings stand out from the rows: bold and in ink, not grey (Figma `1683:2`).
+  static final tableHeader = _base.copyWith(fontSize: 13, fontWeight: _semiBold, color: JitanColors.ink);
   static final tableCell = _base.copyWith(fontSize: 14, fontWeight: _regular);
   static final tableCellStrong = _base.copyWith(fontSize: 14, fontWeight: _semiBold);
 

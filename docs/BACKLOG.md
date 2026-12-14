@@ -424,6 +424,8 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   Not set up, Inactive), then search, Import and Add employee at the right. Four columns
   (Employee, Code, Group, Schedule) on thin lines; no Status column: only Not set up and
   Inactive are tagged, after the name. "Type" became "Group" and "Import CSV / Excel" "Import".
+- 2026-12-14, column headings stand out (Figma `1683:2`): bold and in ink at the same size,
+  not grey, on every list (`JitanTextStyles.tableHeader`).
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
