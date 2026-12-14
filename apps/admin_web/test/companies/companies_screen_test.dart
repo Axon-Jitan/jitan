@@ -1,5 +1,8 @@
 import 'package:admin_web/src/companies/companies_controller.dart';
 import 'package:admin_web/src/companies/companies_screen.dart';
+import 'package:admin_web/src/companies/company_dialog.dart';
+import 'package:admin_web/src/employees/add_employee_dialog.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -7,13 +10,18 @@ import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
+import '../support/fake_assignments_api.dart';
 import '../support/fake_companies_api.dart';
 import '../support/fake_employees_api.dart';
+import '../support/fake_schedules_api.dart';
 
 final _now = DateTime(2026, 10, 7, 14);
 
 /// The employees an opened company asks for.
 late FakeEmployeesApi employees;
+
+/// What taking an employee out of a company asks and does.
+late FakeEmployeeAssignmentsApi assignments;
 
 Future<FakeCompaniesApi> _pumpScreen(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1440, 1024);
@@ -22,13 +30,21 @@ Future<FakeCompaniesApi> _pumpScreen(WidgetTester tester) async {
 
   final api = FakeCompaniesApi();
   employees = FakeEmployeesApi();
+  assignments = FakeEmployeeAssignmentsApi();
   await tester.pumpWidget(
     TranslationScope(
       translations: Translations.english(),
       child: MaterialApp(
         theme: JitanTheme.light(),
         home: Scaffold(
-          body: CompaniesScreen(api: api, employeesApi: employees, clock: () => _now),
+          body: CompaniesScreen(
+            api: api,
+            employeesApi: employees,
+            assignmentsApi: assignments,
+            groupsApi: FakeGroupsApi(),
+            schedulesApi: FakeSchedulesApi(),
+            clock: () => _now,
+          ),
         ),
       ),
     ),
@@ -65,7 +81,11 @@ void main() {
     // The counts stand on the filter: All 4, Active 3, Inactive 1; no line under the title.
     final pills = find.byType(JitanTextTabs<CompanyStatusFilter>);
     for (final count in ['4', '3', '1']) {
-      expect(find.descendant(of: pills, matching: find.text(count)), findsOneWidget, reason: count);
+      expect(
+        find.descendant(of: pills, matching: find.text(count)),
+        findsOneWidget,
+        reason: count,
+      );
     }
     expect(find.text('View and manage companies in Jitan.'), findsNothing);
     // One line of controls, all one height, Add at its right end.
@@ -229,7 +249,7 @@ void main() {
       await tester.tap(find.text('Almeco'));
       await tester.pumpAndSettle();
       expect(find.text('Active · 15 employees'), findsOneWidget);
-      expect(find.text('View all 15'), findsOneWidget);
+      expect(find.text('15'), findsOneWidget, reason: 'beside the Employees heading');
       expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Save')).onPressed, isNull);
 
       await tester.enterText(find.byType(TextField).last, 'Almeco Group');
@@ -267,9 +287,96 @@ void main() {
       expect(find.text('JCL'), findsOneWidget);
       expect(find.text('Elke Desmet'), findsOneWidget);
       expect(find.text('Tom Dubois'), findsNothing, reason: 'five are shown');
-      expect(find.text('and 10 more'), findsOneWidget, reason: '15 in the company');
+      expect(find.text('View all 15 employees'), findsOneWidget, reason: 'one way to all of them');
       expect(find.text('Last changed Wednesday 7 October, 09:42'), findsOneWidget);
       expect(find.text('It can no longer be chosen. Nothing is deleted.'), findsOneWidget);
+    });
+
+    testWidgets('Take out shows under the pointer, asks first, and the company shows what is left', (tester) async {
+      final api = await _pumpScreen(tester);
+      api.succeed([almeco, pca]);
+      await tester.pump();
+      await tester.tap(find.text('Almeco'));
+      await tester.pumpAndSettle();
+      employees.succeed([employee(1, 'Jonas', 'Claes', 'JCL'), employee(2, 'Sofie', 'Claeys', 'SCL')]);
+      await tester.pumpAndSettle();
+      expect(find.text('Take out'), findsNothing);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('Sofie Claeys')));
+      await tester.pump();
+      expect(find.text('SCL'), findsNothing, reason: 'the code gives way');
+      expect(find.text('JCL'), findsOneWidget);
+
+      // Sofie also works for PCA: she is taken out of Almeco through PCA.
+      assignments.byKind[AssignmentKind.companies] = [
+        const AssignmentOption(id: 1, name: 'Almeco', isActive: true, isAssigned: true),
+        const AssignmentOption(id: 2, name: 'PCA', isActive: true, isAssigned: true),
+      ];
+      await tester.tap(find.text('Take out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Take Sofie out of Almeco?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Take out'));
+      await tester.pumpAndSettle();
+
+      expect(assignments.removes, [(2, 2, AssignmentKind.companies, 1)]);
+      expect(find.text('Sofie Claeys'), findsNothing);
+      employees.succeed([employee(1, 'Jonas', 'Claes', 'JCL')]);
+      api.succeed([company(1, 'Almeco', employees: 14), pca]);
+      await tester.pumpAndSettle();
+      expect(find.text('Active · 14 employees'), findsOneWidget);
+      expect(find.text('View all 14 employees'), findsOneWidget);
+    });
+
+    testWidgets('someone who works only for this company is not taken out, and is told why', (tester) async {
+      final api = await _pumpScreen(tester);
+      api.succeed([almeco, pca]);
+      await tester.pump();
+      await tester.tap(find.text('Almeco'));
+      await tester.pumpAndSettle();
+      employees.succeed([employee(1, 'Jonas', 'Claes', 'JCL')]);
+      await tester.pumpAndSettle();
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(find.text('Jonas Claes')));
+      await tester.pump();
+      assignments.byKind[AssignmentKind.companies] = [
+        const AssignmentOption(id: 1, name: 'Almeco', isActive: true, isAssigned: true),
+        const AssignmentOption(id: 2, name: 'PCA', isActive: true, isAssigned: false),
+      ];
+      await tester.tap(find.text('Take out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Take out'));
+      await tester.pumpAndSettle();
+
+      expect(assignments.removes, isEmpty);
+      expect(
+        find.text('Jonas works only for Almeco. Add them to another company first, or deactivate them.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Take out')).onPressed, isNull);
+    });
+
+    testWidgets('Add employee opens Add employee with the company chosen; not for an inactive company', (tester) async {
+      final api = await _pumpScreen(tester);
+      api.succeed([almeco, proceq]);
+      await tester.pump();
+      await tester.tap(find.text('Proceq'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add employee'), findsNothing, reason: 'Proceq is inactive');
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Almeco'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add employee'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddEmployeeDialog), findsOneWidget);
+      expect(find.byType(CompanyDialog), findsNothing);
     });
 
     testWidgets('employees that can’t be loaded: one line, and a click tries again', (tester) async {

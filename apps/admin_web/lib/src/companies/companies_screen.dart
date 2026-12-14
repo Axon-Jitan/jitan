@@ -10,6 +10,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../app/admin_routes.dart';
 import '../company_context/current_company.dart';
 import '../common/api_failure_text.dart';
+import '../employees/add_employee_dialog.dart';
 import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
 import 'add_company_dialog.dart';
@@ -17,17 +18,32 @@ import 'companies_controller.dart';
 import 'companies_table.dart';
 import 'company_dialog.dart';
 
-/// HR/Admin "Companies" (Figma `1666:2`; a company `1666:179`, Add company
+/// HR/Admin "Companies" (Figma `1666:2`; a company `1672:2`, Add company
 /// `1524:233`, just added `1524:350`, nothing yet `1524:453`). IT's database
 /// starts empty, so HR adds the companies here; a company holds only its
 /// name. Every change is the server's, confirmed before it shows.
 class CompaniesScreen extends StatefulWidget {
-  const CompaniesScreen({super.key, required this.api, required this.employeesApi, this.clock = DateTime.now});
+  const CompaniesScreen({
+    super.key,
+    required this.api,
+    required this.employeesApi,
+    required this.assignmentsApi,
+    required this.groupsApi,
+    required this.schedulesApi,
+    this.clock = DateTime.now,
+  });
 
   final CompaniesApi api;
 
   /// For the first employees of an opened company.
   final EmployeesApi employeesApi;
+
+  /// For taking an employee out of an opened company.
+  final EmployeeAssignmentsApi assignmentsApi;
+
+  /// For Add employee, opened from a company.
+  final GroupsApi groupsApi;
+  final SchedulesApi schedulesApi;
   final DateTime Function() clock;
 
   @override
@@ -77,12 +93,15 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
       context,
       api: widget.api,
       employeesApi: widget.employeesApi,
+      assignmentsApi: widget.assignmentsApi,
       company: company,
       companies: _controller.loaded,
+      onChanged: _controller.put,
     );
     if (result == null || !mounted) return;
     final (change, saved) = result;
     if (change == CompanyChange.openEmployees) return _openEmployees(saved);
+    if (change == CompanyChange.addEmployee) return _addEmployee(saved);
     _controller.put(saved);
     _say(
       context.t(
@@ -94,6 +113,24 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
         args: {'name': saved.name},
       ),
     );
+  }
+
+  /// Add employee with [company] already chosen; then the list again, for
+  /// the company's new count.
+  Future<void> _addEmployee(CompanySummary company) async {
+    final added = await showAddEmployeeDialog(
+      context,
+      employeesApi: widget.employeesApi,
+      groupsApi: widget.groupsApi,
+      companiesApi: widget.api,
+      schedulesApi: widget.schedulesApi,
+      initialCompanyId: company.id,
+    );
+    if (added == null || !mounted) return;
+    unawaited(_controller.load());
+    final (:employee, :setUp) = added;
+    final name = [employee.firstName, employee.lastName].whereType<String>().join(' ');
+    _say(context.t(setUp ? AdminTextKeys.employeeAddSetUp : AdminTextKeys.employeeAddSuccess, args: {'name': name}));
   }
 
   @override

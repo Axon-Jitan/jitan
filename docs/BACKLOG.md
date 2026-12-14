@@ -400,6 +400,15 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   at the left, the chosen one dark with a thin line under it (`JitanTextTabs`), no box; the
   search (260 px) and Add company stand at the right. On a tablet the tabs go above the search
   and the button, on a phone all three under each other.
+- 2026-12-14, a calmer company (Figma `1672:2`, the question `1673:4`): the employees on thin
+  lines without a box, "Employees 22" with **Add employee** beside it (the Add employee panel
+  with this company already chosen; an active company only), one link "View all 22 employees",
+  Deactivate in its own block, and Last changed beside Close and Save under a thin line. Under
+  the pointer an employee's code gives way to **Take out** (on a phone it stands after the
+  code): the same question and words as on the employee, the same endpoint
+  (`DELETE /companies/{other}/employees/{id}/assignments/companies/{this}`). The server takes
+  an employee out only through another company of theirs, so someone who works only for this
+  company is not taken out and the question says what to do instead. Rule unchanged.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

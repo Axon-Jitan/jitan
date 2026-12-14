@@ -348,15 +348,46 @@ void main() {
 
     testWidgets('Companies page at $width px', (tester) async {
       final api = FakeCompaniesApi();
-      await _pump(tester, width, CompaniesScreen(api: api, employeesApi: FakeEmployeesApi()));
-      api.succeed([company(1, 'Almeco', employees: 4), company(2, 'PCA', employees: 2)]);
+      final employees = FakeEmployeesApi();
+      await _pump(
+        tester,
+        width,
+        CompaniesScreen(
+          api: api,
+          employeesApi: employees,
+          assignmentsApi: FakeEmployeeAssignmentsApi(),
+          groupsApi: FakeGroupsApi(),
+          schedulesApi: FakeSchedulesApi(),
+        ),
+      );
+      api.succeed([
+        company(1, 'Almeco', employees: 4, lastUpdatedAt: DateTime(2026, 11, 13, 15, 20)),
+        company(2, 'PCA', employees: 2),
+      ]);
       await tester.pump();
 
       _fitsTheWindow(tester, width, 'Companies');
 
       await tester.tap(find.text('Almeco'));
       await _settle(tester);
+      employees.succeed([
+        employee(1, 'Maximiliaan-Alexander', 'Van den Broeck-Vanderstraeten', 'MAVDBV'),
+        employee(2, 'Sofie', 'Claeys', 'SCL'),
+      ]);
+      await _settle(tester);
       _fitsTheWindow(tester, width, 'A company');
+
+      // Take out: always shown on a phone, under the pointer elsewhere.
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.text('Sofie Claeys')));
+      await tester.pump();
+      await tester.tap(find.text('Take out').last);
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'Take out of a company');
+      await tester.tap(find.text('Cancel'));
+      await _settle(tester);
+      await mouse.removePointer();
       await tester.tap(find.text('Close'));
       await _settle(tester);
 
@@ -367,7 +398,7 @@ void main() {
 
     testWidgets('Companies the very first time at $width px', (tester) async {
       final api = FakeCompaniesApi();
-      await _pump(tester, width, CompaniesScreen(api: api, employeesApi: FakeEmployeesApi()));
+      await _pump(tester, width, CompaniesScreen(api: api, employeesApi: FakeEmployeesApi(), assignmentsApi: FakeEmployeeAssignmentsApi(), groupsApi: FakeGroupsApi(), schedulesApi: FakeSchedulesApi()));
       api.succeed(const []);
       await tester.pump();
       _fitsTheWindow(tester, width, 'No companies yet');

@@ -27,6 +27,7 @@ Future<AddedEmployee?> showAddEmployeeDialog(
   required GroupsApi groupsApi,
   required CompaniesApi companiesApi,
   required SchedulesApi schedulesApi,
+  int? initialCompanyId,
 }) => showJitanSidePanel<AddedEmployee>(
   context,
   // A click beside the dialog must not throw away what HR entered.
@@ -36,6 +37,7 @@ Future<AddedEmployee?> showAddEmployeeDialog(
     groupsApi: groupsApi,
     companiesApi: companiesApi,
     schedulesApi: schedulesApi,
+    initialCompanyId: initialCompanyId,
   ),
 );
 
@@ -53,12 +55,16 @@ class AddEmployeeDialog extends StatefulWidget {
     required this.groupsApi,
     required this.companiesApi,
     required this.schedulesApi,
+    this.initialCompanyId,
   });
 
   final EmployeesApi employeesApi;
   final GroupsApi groupsApi;
   final CompaniesApi companiesApi;
   final SchedulesApi schedulesApi;
+
+  /// Chosen under Work when the panel opens (opened from a company).
+  final int? initialCompanyId;
 
   @override
   State<AddEmployeeDialog> createState() => _AddEmployeeDialogState();
@@ -70,6 +76,7 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     groupsApi: widget.groupsApi,
     companiesApi: widget.companiesApi,
     schedulesApi: widget.schedulesApi,
+    initialCompanyId: widget.initialCompanyId,
   );
 
   final _firstName = TextEditingController();

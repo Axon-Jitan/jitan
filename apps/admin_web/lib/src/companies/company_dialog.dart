@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
@@ -6,45 +8,62 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 import 'company_text.dart';
+import 'remove_from_company_dialog.dart';
 
-/// What a company pop-up did, once the server confirmed.
-enum CompanyChange { renamed, deactivated, reactivated, openEmployees }
+/// What a company pop-up did, once the server confirmed. [addEmployee] and
+/// [openEmployees] only say where HR goes next.
+enum CompanyChange { renamed, deactivated, reactivated, openEmployees, addEmployee }
 
-/// Opens a company (Figma `1666:179`); what changed and the company as the
-/// server answered, or `null` when closed without a change.
+/// Opens a company (Figma `1672:2`); what changed and the company as the
+/// server answered, or `null` when closed without a change. [onChanged]
+/// hears of the company while the panel stays open (an employee taken out).
 Future<(CompanyChange, CompanySummary)?> showCompanyDialog(
   BuildContext context, {
   required CompaniesApi api,
   required EmployeesApi employeesApi,
+  required EmployeeAssignmentsApi assignmentsApi,
   required CompanySummary company,
   required List<CompanySummary> companies,
+  ValueChanged<CompanySummary>? onChanged,
 }) => showJitanSidePanel<(CompanyChange, CompanySummary)>(
   context,
-  builder: (_) => CompanyDialog(api: api, employeesApi: employeesApi, company: company, companies: companies),
+  builder: (_) => CompanyDialog(
+    api: api,
+    employeesApi: employeesApi,
+    assignmentsApi: assignmentsApi,
+    company: company,
+    companies: companies,
+    onChanged: onChanged,
+  ),
 );
 
 /// A company in a side panel: its name to edit (Save stays off until it
-/// changes), its first employees with a way to all of them, when it last
-/// changed, and a quiet Deactivate (or Reactivate) on the left that says
-/// what it does, saved at once.
+/// changes); its first employees on thin lines, each with "Take out" under
+/// the pointer, "Add employee" beside the heading and one way to all of
+/// them; Deactivate (or Reactivate) in its own quiet block that says what it
+/// does, saved at once; and when it last changed beside the buttons.
 class CompanyDialog extends StatefulWidget {
   const CompanyDialog({
     super.key,
     required this.api,
     required this.employeesApi,
+    required this.assignmentsApi,
     required this.company,
     required this.companies,
+    this.onChanged,
   });
 
-  /// How many employees the panel shows before "and 17 more".
+  /// How many employees the panel shows.
   static const employeesShown = 5;
 
   final CompaniesApi api;
   final EmployeesApi employeesApi;
+  final EmployeeAssignmentsApi assignmentsApi;
   final CompanySummary company;
 
   /// Every loaded company, for the name check while typing.
   final List<CompanySummary> companies;
+  final ValueChanged<CompanySummary>? onChanged;
 
   @override
   State<CompanyDialog> createState() => _CompanyDialogState();
@@ -52,6 +71,12 @@ class CompanyDialog extends StatefulWidget {
 
 class _CompanyDialogState extends State<CompanyDialog> {
   late final _name = TextEditingController(text: widget.company.name);
+
+  /// The company as the server last answered: its employees can change here.
+  late CompanySummary _company = widget.company;
+
+  /// The employee under the pointer, who shows "Take out".
+  int? _hovered;
   bool _busy = false;
   bool _failed = false;
   String? _serverTaken;
@@ -64,7 +89,7 @@ class _CompanyDialogState extends State<CompanyDialog> {
   void initState() {
     super.initState();
     _name.addListener(() => setState(() => _serverTaken = null));
-    if (widget.company.employeeCount > 0) _loadEmployees();
+    if (_company.employeeCount > 0) _loadEmployees();
   }
 
   Future<void> _loadEmployees() async {
@@ -119,44 +144,69 @@ class _CompanyDialogState extends State<CompanyDialog> {
     _run(CompanyChange.renamed, () => widget.api.rename(widget.company.id, CompanyRequest(name: _name.text.trim())));
   }
 
-  void _viewEmployees() => Navigator.of(context).pop((CompanyChange.openEmployees, widget.company));
+  void _viewEmployees() => Navigator.of(context).pop((CompanyChange.openEmployees, _company));
+
+  void _addEmployee() => Navigator.of(context).pop((CompanyChange.addEmployee, _company));
+
+  /// Asks, takes the employee out, then shows the company as the server has
+  /// it now: its employees and how many.
+  Future<void> _takeOut(EmployeeSummary employee) async {
+    final removed = await showRemoveFromCompanyDialog(
+      context,
+      api: widget.assignmentsApi,
+      company: _company,
+      employee: employee,
+    );
+    if (!removed || !mounted) return;
+    setState(() => _employees = [...?_employees?.where((e) => e.id != employee.id)]);
+    unawaited(_loadEmployees());
+    try {
+      final fresh = (await widget.api.listCompanies()).where((c) => c.id == _company.id).firstOrNull;
+      if (fresh == null || !mounted) return;
+      setState(() => _company = fresh);
+      widget.onChanged?.call(fresh);
+    } on ApiClientException {
+      // The count stays as it was until the list is loaded again.
+    }
+  }
 
   static final _quiet = JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted);
+  static final _link = JitanTextStyles.tableCellStrong.copyWith(fontSize: 13);
 
-  /// "Employees" and, at the right, the way to all of them.
-  Widget _employeesHeading(BuildContext context) => Row(
-    children: [
-      Expanded(
-        child: Text(context.t(AdminTextKeys.companyEmployees), style: _quiet.copyWith(fontWeight: FontWeight.w500)),
-      ),
-      if (widget.company.employeeCount > 0)
-        TextButton(
-          onPressed: _busy ? null : _viewEmployees,
-          style: TextButton.styleFrom(
-            foregroundColor: JitanColors.ink,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            minimumSize: const Size(0, 28),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              Text(
-                context.t(AdminTextKeys.companyViewAll, args: {'count': widget.company.employeeCount}),
-                style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 13),
-              ),
-              const Icon(Icons.arrow_forward, size: 14),
-            ],
-          ),
-        ),
-    ],
+  static ButtonStyle _linkStyle(Color colour) => TextButton.styleFrom(
+    foregroundColor: colour,
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    minimumSize: const Size(0, 28),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
   );
 
-  /// The first employees in a card, or one quiet line: none yet, loading,
-  /// or why they are not shown (with Try again).
+  /// "Employees 22" and, at the right, Add employee (a company that can be
+  /// chosen only).
+  Widget _employeesHeading(BuildContext context) => SizedBox(
+    height: 28,
+    child: Row(
+      children: [
+        Text(context.t(AdminTextKeys.companyEmployees), style: _quiet.copyWith(fontWeight: FontWeight.w500)),
+        if (_company.employeeCount > 0) ...[const SizedBox(width: 6), Text('${_company.employeeCount}', style: _quiet)],
+        const Spacer(),
+        if (_company.isActive)
+          Transform.translate(
+            offset: const Offset(4, 0),
+            child: TextButton.icon(
+              onPressed: _busy ? null : _addEmployee,
+              style: _linkStyle(JitanColors.ink),
+              icon: const Icon(Icons.add, size: 14),
+              label: Text(context.t(AdminTextKeys.employeeAddAction), style: _link),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  /// The first employees on thin lines and the way to all of them, or one
+  /// quiet line: none yet, loading, or why they are not shown (with Try again).
   Widget _employeesList(BuildContext context) {
-    if (widget.company.employeeCount == 0) return Text(context.t(AdminTextKeys.companyNoEmployees), style: _quiet);
+    if (_company.employeeCount == 0) return Text(context.t(AdminTextKeys.companyNoEmployees), style: _quiet);
     if (_employeesFailed) {
       return Align(
         alignment: Alignment.centerLeft,
@@ -172,54 +222,129 @@ class _CompanyDialogState extends State<CompanyDialog> {
     }
     final employees = _employees;
     if (employees == null) return Text(context.t(AdminTextKeys.companyEmployeesLoading), style: _quiet);
-    final shown = employees.take(CompanyDialog.employeesShown).toList();
-    final more = widget.company.employeeCount - shown.length;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (shown.isNotEmpty)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: JitanColors.inputBorder),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Column(
+        for (final employee in employees.take(CompanyDialog.employeesShown)) _employee(context, employee),
+        const SizedBox(height: 8),
+        Transform.translate(
+          offset: const Offset(-4, 0),
+          child: TextButton(
+            onPressed: _busy ? null : _viewEmployees,
+            style: _linkStyle(JitanColors.ink),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
               children: [
-                for (final (i, employee) in shown.indexed)
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: i == 0 ? null : const Border(top: BorderSide(color: JitanColors.inputBorder)),
-                    ),
-                    child: _employee(employee),
-                  ),
+                Text(context.tPlural(AdminTextKeys.companyViewAll, _company.employeeCount), style: _link),
+                const Icon(Icons.arrow_forward, size: 14),
               ],
             ),
           ),
-        if (more > 0) ...[
-          const SizedBox(height: 10),
-          Text(context.t(AdminTextKeys.companyMoreEmployees, args: {'count': more}), style: _quiet),
-        ],
+        ),
       ],
     );
   }
 
-  Widget _employee(EmployeeSummary employee) {
+  /// One employee: under the pointer the code gives way to "Take out", so
+  /// nothing in the row moves; without a pointer (a phone) it stands after
+  /// the code.
+  Widget _employee(BuildContext context, EmployeeSummary employee) {
     final names = [employee.firstName, employee.lastName].whereType<String>().where((part) => part.isNotEmpty);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    final touch = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
+    final takeOut = TextButton(
+      onPressed: _busy ? null : () => _takeOut(employee),
+      style: _linkStyle(JitanColors.errorStrong),
+      child: Text(
+        context.t(AdminTextKeys.removeAssignmentConfirm),
+        style: _link.copyWith(color: JitanColors.errorStrong),
+      ),
+    );
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = employee.id),
+      onExit: (_) => setState(() => _hovered = _hovered == employee.id ? null : _hovered),
+      child: Container(
+        height: 48,
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: JitanColors.inputBorder)),
+        ),
+        child: Row(
+          children: [
+            JitanInitials.person(names, fallback: employee.code, size: 30),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                names.isEmpty ? employee.code : names.join(' '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+              ),
+            ),
+            const SizedBox(width: 12),
+            if (touch) ...[
+              if (names.isNotEmpty) Text(employee.code, style: _quiet),
+              const SizedBox(width: 8),
+              takeOut,
+            ] else if (_hovered == employee.id)
+              Transform.translate(offset: const Offset(4, 0), child: takeOut)
+            else if (names.isNotEmpty)
+              Text(employee.code, style: _quiet),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Deactivate (or Reactivate) in its own block: what it is, what it does,
+  /// and the one small button.
+  Widget _activeBlock(BuildContext context) {
+    final active = _company.isActive;
+    final colour = active ? JitanColors.errorStrong : JitanColors.ink;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        border: Border.all(color: JitanColors.inputBorder),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
-          JitanInitials.person(names, fallback: employee.code, size: 30),
-          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              names.isEmpty ? employee.code : names.join(' '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(
+                  context.t(active ? AdminTextKeys.companyDeactivateTitle : AdminTextKeys.companyReactivateTitle),
+                  style: JitanTextStyles.tableCellStrong,
+                ),
+                // What it does, so nobody fears losing the company.
+                Text(
+                  context.t(active ? AdminTextKeys.companyDeactivateNote : AdminTextKeys.companyReactivateNote),
+                  style: _quiet.copyWith(fontSize: 12),
+                ),
+              ],
             ),
           ),
-          if (names.isNotEmpty) ...[const SizedBox(width: 12), Text(employee.code, style: _quiet)],
+          const SizedBox(width: 12),
+          OutlinedButton(
+            onPressed: _busy
+                ? null
+                : () => active
+                      ? _run(CompanyChange.deactivated, () => widget.api.deactivate(_company.id))
+                      : _run(CompanyChange.reactivated, () => widget.api.reactivate(_company.id)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colour,
+              side: const BorderSide(color: JitanColors.inputBorder),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              context.t(active ? AdminTextKeys.companyDeactivate : AdminTextKeys.companyReactivate),
+              style: _link.copyWith(color: colour),
+            ),
+          ),
         ],
       ),
     );
@@ -227,7 +352,7 @@ class _CompanyDialogState extends State<CompanyDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final company = widget.company;
+    final company = _company;
     final taken = _taken?.name ?? _serverTaken;
     final updated = company.lastUpdatedAt;
     final status = context.t(company.isActive ? CommonTextKeys.statusActive : CommonTextKeys.statusInactive);
@@ -250,56 +375,27 @@ class _CompanyDialogState extends State<CompanyDialog> {
             onSubmitted: (_) => _save(),
             errorText: taken == null ? null : context.t(AdminTextKeys.companyNameTaken, args: {'name': taken}),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           _employeesHeading(context),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           _employeesList(context),
-          if (updated != null) ...[
-            const SizedBox(height: 28),
-            Text(
-              context.t(AdminTextKeys.companyLastChanged, args: {'when': CompanyText.updatedExactly(context, updated)}),
-              style: _quiet,
-            ),
-          ],
+          const SizedBox(height: 32),
+          _activeBlock(context),
           if (_failed) ...[
             const SizedBox(height: 12),
             Text(context.t(AdminTextKeys.companySaveFailed), style: JitanTextStyles.fieldError),
           ],
         ],
       ),
+      // A thin line above the bottom row.
+      footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
       leadingActions: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => company.isActive
-                        ? _run(CompanyChange.deactivated, () => widget.api.deactivate(company.id))
-                        : _run(CompanyChange.reactivated, () => widget.api.reactivate(company.id)),
-              style: TextButton.styleFrom(
-                foregroundColor: company.isActive ? JitanColors.errorStrong : JitanColors.ink,
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                context.t(company.isActive ? AdminTextKeys.companyDeactivate : AdminTextKeys.companyReactivate),
-                style: JitanTextStyles.tableCellStrong.copyWith(
-                  color: company.isActive ? JitanColors.errorStrong : JitanColors.ink,
-                ),
-              ),
-            ),
-            // What it does, so nobody fears losing the company.
-            Text(
-              context.t(company.isActive ? AdminTextKeys.companyDeactivateNote : AdminTextKeys.companyReactivateNote),
-              style: _quiet.copyWith(fontSize: 12),
-            ),
-          ],
-        ),
+        if (updated != null)
+          Text(
+            context.t(AdminTextKeys.companyLastChanged, args: {'when': CompanyText.updatedExactly(context, updated)}),
+            style: _quiet,
+          ),
       ],
-      // Close and Save together on the right, Deactivate alone on the left.
       actions: [
         Row(
           mainAxisSize: MainAxisSize.min,

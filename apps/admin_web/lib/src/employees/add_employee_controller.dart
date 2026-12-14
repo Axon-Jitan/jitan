@@ -46,12 +46,18 @@ class AddEmployeeController extends ChangeNotifier {
     required this._groupsApi,
     required this._companiesApi,
     required this._schedulesApi,
+    this._initialCompanyId,
   });
 
   final EmployeesApi _employeesApi;
   final GroupsApi _groupsApi;
   final CompaniesApi _companiesApi;
   final SchedulesApi _schedulesApi;
+
+  /// Add employee opened from a company (Figma `1672:2`): that company is
+  /// chosen once the choices are loaded, if it can be chosen; HR can still
+  /// change it.
+  int? _initialCompanyId;
 
   /// The company the employee was created through (the first chosen; they
   /// are added to every chosen company alike); the set-up QR is asked there.
@@ -125,6 +131,10 @@ class AddEmployeeController extends ChangeNotifier {
             if (s.status == GroupScheduleStatus.configured && s.variants.length == 1) s.group.id: s,
         },
       );
+      if (_initialCompanyId case final id? when companies.any((c) => c.id == id && c.isActive)) {
+        _companyIds = List.unmodifiable([id]);
+      }
+      _initialCompanyId = null;
     } on ApiClientException catch (failure) {
       _options = AssignmentOptionsFailed(failure);
     }

@@ -47,11 +47,13 @@ abstract final class AdminTextKeys {
   static const companyAdded = 'company.added';
   static const companyEmployees = 'company.employees';
 
-  /// Argument: `{count}`.
+  /// Plural; `{n}`.
   static const companyViewAll = 'company.viewAll';
 
-  /// Argument: `{count}`.
-  static const companyMoreEmployees = 'company.moreEmployees';
+  /// Arguments: `{name}`, `{what}` (the company).
+  static const companyOnlyCompany = 'company.employee.onlyCompany';
+  static const companyDeactivateTitle = 'company.deactivate.title';
+  static const companyReactivateTitle = 'company.reactivate.title';
 
   /// Plural; `{n}`.
   static const companyEmployeeCount = 'company.employeeCount';
