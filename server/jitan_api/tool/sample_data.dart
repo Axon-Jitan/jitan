@@ -15,6 +15,12 @@
 // half (a few already drive to a client site), so a day still running can be
 // seen counting (D47). Stops when anyone registered today already.
 //
+//   ... dart run tool/sample_data.dart --catch-up
+//
+// Afterwards, on the sample data: fills the working days from the day after
+// the last registration up to yesterday, the same way, so "This month" has
+// worked hours and project time again when the sample data has grown old.
+//
 // Everything goes through Jitan's own code, so it is stored as real use would
 // store it: employees, groups, schedules, places and projects through the API
 // (audited), and four weeks of starts, finishes, project switches and trips
@@ -68,6 +74,10 @@ Future<void> main(List<String> args) async {
     if (args.contains('--this-morning')) {
       if (existing.single.readInt('n') == 0) return _refuse('there is no sample data yet; run it without --this-morning first.');
       return await _thisMorning(db);
+    }
+    if (args.contains('--catch-up')) {
+      if (existing.single.readInt('n') == 0) return _refuse('there is no sample data yet; run it without --catch-up first.');
+      return await _catchUp(db);
     }
     if (existing.single.readInt('n') > 0) return _refuse('registrations already exist; rebuild the local database first.');
     await _fill(db);
@@ -303,6 +313,25 @@ Future<void> _thisMorning(Database db) async {
   await _registrations(db, await _workers(db), clientSites: clientSites, internal: internal, thisMorning: true);
 }
 
+/// The working days since the last registration, up to yesterday (see the header).
+Future<void> _catchUp(Database db) async {
+  final clock = WorkplaceClock('Europe/Brussels');
+  final last = (await db.query('SELECT MAX(timeRegTimestamp) AS last FROM tblTimeReg')).single.readUtcDateTime('last');
+  final from = clock.wallClockOf(last), today = clock.wallClockOf(DateTime.now().toUtc());
+  final missing = DateTime(today.year, today.month, today.day).difference(DateTime(from.year, from.month, from.day)).inDays - 1;
+  if (missing < 1) return _refuse('the sample data already runs up to yesterday.');
+  Future<List<int>> projects(String where) async => [
+    for (final row in await db.query(
+      "SELECT addressID FROM tblAddress WHERE addressLogicalName LIKE 'P-%' AND addressMFD = 0 AND addressActive = 1 "
+      'AND $where ORDER BY addressLogicalName',
+    ))
+      row.readInt('addressID'),
+  ];
+  final clientSites = await projects("addressLogicalName <> 'P-0990 Clean the workshop'");
+  final internal = (await projects("addressLogicalName = 'P-0990 Clean the workshop'")).single;
+  await _registrations(db, await _workers(db), clientSites: clientSites, internal: internal, days: missing);
+}
+
 typedef _Worker = ({int id, String code, bool blue, int home});
 
 Future<void> _registrations(
@@ -311,12 +340,13 @@ Future<void> _registrations(
   required List<int> clientSites,
   required int internal,
   bool thisMorning = false,
+  int days = _days,
 }) async {
   final clock = WorkplaceClock('Europe/Brussels');
   final schedules = ScheduleRepository(db);
   final records = TimeRecordRepository(db);
   DateTime now() => _now;
-  final days = TimeRecordService(
+  final dayRecords = TimeRecordService(
     records: records,
     employees: EmployeeRepository(db),
     companies: CompanyRepository(db),
@@ -329,7 +359,7 @@ Future<void> _registrations(
     activities: const ActivityRepository(),
     projects: const ProjectRepository(),
     writes: const TimeRegistrationWriteRepository(),
-    myDay: MyDayService(days: days, records: records, plans: WeekPlans(schedules), clock: clock, now: now),
+    myDay: MyDayService(days: dayRecords, records: records, plans: WeekPlans(schedules), clock: clock, now: now),
     locations: const LocationRepository(),
     kilometres: TripKilometres(
       activities: const ActivityRepository(),
@@ -401,7 +431,7 @@ Future<void> _registrations(
   }
 
   var count = 0;
-  for (var back = _days; back >= 1; back--) {
+  for (var back = days; back >= 1; back--) {
     final day = DateTime(today.year, today.month, today.day - back);
     if (day.weekday > 5) continue;
     for (final (i, w) in workers.indexed) {

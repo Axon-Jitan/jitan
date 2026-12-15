@@ -129,7 +129,7 @@ class _ProjectReportsViewState extends State<ProjectReportsView> {
     builder: (context, constraints) => reportToolbar(
       width: constraints.maxWidth,
       viewSwitch: widget.viewSwitch,
-      searchWidth: 320,
+      searchWidth: 340,
       search: JitanSearchField(
         clearTooltip: context.t(CommonTextKeys.searchClear),
         outlined: true,
