@@ -495,6 +495,16 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   ("No address found. Place the pin on the map."). The keyboard starts on the search; Tab
   goes on to Name and the fields, then the map and the area. Not yet in Add project, whose
   panel is laid out differently (it does get the address at a clicked spot).
+- 2026-12-15, **Terminals as Companies and Locations** (Figma `1701:2`; a terminal `1701:95`,
+  inactive `1701:264`, Add terminal `1702:45`): the title alone, All / Active / Inactive as
+  text tabs with their counts, search and Add terminal at the right of the same line, rows
+  on thin lines. Status and Last seen stay, since they say something about each tablet. The
+  panel has the kind, the serial number and the last scan on thin lines (no grey box) and a
+  quiet bottom: a thin line, Deactivate at the left. What comes next is the main button:
+  Connect until a tablet is connected, Edit after (with Reconnect beside it). An inactive
+  terminal says so in the band with Reactivate (`JitanInactiveBand`, shared with Locations)
+  and keeps only Edit. Add and Edit terminal got the thin line; the Connect pop-up and the
+  Deactivate question are unchanged. Still with the old top: Schedules, Projects.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

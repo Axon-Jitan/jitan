@@ -46,7 +46,9 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('Not connected'), findsOneWidget);
     expect(find.text('2 min ago'), findsOneWidget);
-    expect(find.text('3 terminals'), findsOneWidget);
+    expect(find.text('3 terminals'), findsNothing, reason: 'the counts are on the tabs');
+    expect(find.text('3'), findsNWidgets(2), reason: 'All 3, Active 3');
+    expect(find.text('0'), findsOneWidget, reason: 'Inactive 0');
   });
 
   testWidgets('a search can find nothing, and says so calmly (Figma 1545:830)', (tester) async {
@@ -179,7 +181,7 @@ void main() {
     expect(api.calls, ['deactivate 2']);
     expect(find.text('Van 1-DEF-456 deactivated.'), findsOneWidget);
     expect(find.text('Van 1-DEF-456'), findsOneWidget);
-    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the row and the pill');
+    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the row and the tab');
   });
 
   testWidgets('an inactive terminal says what that means, and Reactivate needs no question (Figma 1545:408)', (tester) async {
@@ -188,7 +190,9 @@ void main() {
     await tester.tap(find.text('Old tablet'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Employees can’t scan on this tablet. Reactivate it to use it again.'), findsOneWidget);
+    expect(find.text('This terminal is inactive'), findsOneWidget);
+    expect(find.text('Employees can’t scan on this tablet.'), findsOneWidget);
+    expect(find.text('Deactivate'), findsNothing);
     expect(find.text('Reconnect'), findsNothing);
     expect(find.text('Connect'), findsNothing);
 
@@ -221,6 +225,8 @@ void main() {
     await pump(tester);
     await tester.tap(find.text('Front desk'));
     await tester.pumpAndSettle();
+    expect(find.widgetWithText(JitanPrimaryButton, 'Connect'), findsOneWidget, reason: 'what comes next is the main button');
+    expect(find.widgetWithText(JitanSecondaryButton, 'Edit'), findsOneWidget);
     await tester.tap(find.text('Connect'));
     await tester.pump();
     await tester.pump();
@@ -243,6 +249,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.text('Almeco Reception'));
     await tester.pumpAndSettle();
+    expect(find.widgetWithText(JitanPrimaryButton, 'Edit'), findsOneWidget, reason: 'connected: Edit is the main button');
     await tester.tap(find.text('Reconnect'));
     await tester.pump();
     await tester.pump();

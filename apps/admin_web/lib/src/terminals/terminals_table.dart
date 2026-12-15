@@ -5,8 +5,8 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'terminal_text.dart';
 
-/// The Terminals table (Figma `1545:111`): a row opens the terminal, with a ›
-/// while hovered. Terminals are
+/// The Terminals table (Figma `1701:2`), on thin lines as Companies: a row
+/// opens the terminal, with a › while hovered. Terminals are
 /// shared by every company, so there is no company column. A phone keeps the
 /// name and the status.
 class TerminalsTable extends StatelessWidget {
@@ -16,11 +16,11 @@ class TerminalsTable extends StatelessWidget {
   final DateTime now;
   final ValueChanged<Terminal> onOpen;
 
-  // Column widths proportional to Figma.
-  static const _flexTerminal = 480;
-  static const _flexType = 150;
-  static const _flexStatus = 190;
-  static const _flexSeen = 226;
+  // As Figma (380 / 240 / 240 / 240).
+  static const _flexTerminal = 380;
+  static const _flexType = 240;
+  static const _flexStatus = 240;
+  static const _flexSeen = 240;
   static const _flexPhoneTerminal = 190;
   static const _flexPhoneStatus = 130;
 
@@ -32,6 +32,7 @@ class TerminalsTable extends StatelessWidget {
       minWidth: phone ? 0 : 760,
       onRowTap: (i) => onOpen(terminals[i]),
       hoverChevron: true,
+      divided: true,
       columns: [
         JitanTableColumn(label: t.t(AdminTextKeys.terminalColumnTerminal), flex: phone ? _flexPhoneTerminal : _flexTerminal),
         if (!phone) ...[

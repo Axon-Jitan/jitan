@@ -184,6 +184,7 @@ class _TerminalDialogState extends State<_TerminalDialog> {
           : _failure != null
           ? _failureNote(_failure!)
           : JitanLoadingState(label: context.t(AdminTextKeys.terminalsLoading)),
+      footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
       actions: [
         JitanSecondaryButton(label: context.t(CommonTextKeys.cancel), onPressed: () => Navigator.of(context).pop()),
         JitanPrimaryButton(

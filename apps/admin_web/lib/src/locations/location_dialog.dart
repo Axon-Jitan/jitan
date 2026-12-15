@@ -298,43 +298,11 @@ class _LocationDialogState extends State<LocationDialog> {
 
   /// That the location is inactive, in a calm band with Reactivate (as on an
   /// employee).
-  Widget _inactiveBand(BuildContext context, bool idle) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    decoration: BoxDecoration(color: JitanColors.tableHeader, borderRadius: BorderRadius.circular(12)),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
-            children: [
-              Text(context.t(AdminTextKeys.locationInactiveTitle), style: JitanTextStyles.tableCellStrong),
-              Text(
-                context.t(AdminTextKeys.locationInactiveNote),
-                style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        OutlinedButton(
-          onPressed: idle ? _reactivate : null,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: JitanColors.ink,
-            backgroundColor: JitanColors.surface,
-            side: const BorderSide(color: JitanColors.inputBorder),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            minimumSize: const Size(0, 36),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            context.t(AdminTextKeys.locationReactivate),
-            style: JitanTextStyles.tableCell.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
-    ),
+  Widget _inactiveBand(BuildContext context, bool idle) => JitanInactiveBand(
+    title: context.t(AdminTextKeys.locationInactiveTitle),
+    note: context.t(AdminTextKeys.locationInactiveNote),
+    actionLabel: context.t(AdminTextKeys.locationReactivate),
+    onAction: idle ? _reactivate : null,
   );
 
   List<Widget> _buttons(BuildContext context, bool idle) => [

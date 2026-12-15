@@ -19,9 +19,10 @@ Future<TerminalAction?> showManageTerminalDialog(
   builder: (_) => _ManageTerminalDialog(terminal: terminal, now: now),
 );
 
-/// Figma a terminal (`1545:261`) and an inactive one (`1545:408`): the kind,
-/// the serial number and the last scan; one quiet action, Deactivate in red
-/// or Reactivate in ink.
+/// Figma a terminal (`1701:95`) and an inactive one (`1701:264`): the kind,
+/// the serial number and the last scan on thin lines. What comes next is the
+/// main button: Connect until a tablet is connected, Edit after. An inactive
+/// terminal says so in a band, with Reactivate.
 class _ManageTerminalDialog extends StatelessWidget {
   const _ManageTerminalDialog({required this.terminal, required this.now});
 
@@ -40,60 +41,68 @@ class _ManageTerminalDialog extends StatelessWidget {
     );
   }
 
-  Widget _row(String label, Widget value) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+  static const _line = Divider(height: 1, thickness: 1, color: JitanColors.inputBorder);
+
+  Widget _row(String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
     child: Row(
       spacing: 16,
       children: [
+        Text(label, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
+        // The value at the right end of its line (Figma `1701:95`).
         Expanded(
-          child: Text(label, overflow: TextOverflow.ellipsis, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            overflow: TextOverflow.ellipsis,
+            style: JitanTextStyles.tableCell,
+          ),
         ),
-        Flexible(child: value),
       ],
     ),
   );
 
-  Widget _value(String text) => Text(
-    text,
-    overflow: TextOverflow.ellipsis,
-    style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+  Widget _details(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _line,
+      _row(context.t(AdminTextKeys.terminalColumnType), terminal.type.name),
+      _line,
+      _row(context.t(AdminTextKeys.terminalSerial), terminal.serialNumber),
+      _line,
+      _row(context.t(AdminTextKeys.terminalLastScan), TerminalText.lastSeen(context, terminal.lastScan, now)),
+      _line,
+    ],
   );
 
-  Widget _details(BuildContext context) {
-    final rows = [
-      _row(context.t(AdminTextKeys.terminalColumnType), _value(terminal.type.name)),
-      _row(context.t(AdminTextKeys.terminalSerial), _value(terminal.serialNumber)),
-      _row(context.t(AdminTextKeys.terminalLastScan), _value(TerminalText.lastSeen(context, terminal.lastScan, now))),
-    ];
-    return Container(
-      decoration: BoxDecoration(color: JitanColors.tableHeader, borderRadius: BorderRadius.circular(14)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, row) in rows.indexed) ...[
-            if (i > 0) const Divider(height: 1, color: JitanColors.inputBorder),
-            row,
-          ],
-        ],
-      ),
-    );
-  }
+  Widget _deactivate(BuildContext context) => TextButton(
+    onPressed: () => Navigator.of(context).pop(TerminalAction.deactivate),
+    style: TextButton.styleFrom(
+      foregroundColor: JitanColors.errorStrong,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      minimumSize: Size.zero,
+    ),
+    child: Text(
+      context.t(AdminTextKeys.terminalDeactivate),
+      style: JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.errorStrong),
+    ),
+  );
 
-  /// Deactivate in red, Reactivate in ink (as on a location).
-  Widget _quiet(BuildContext context) {
-    final color = _isInactive ? JitanColors.ink : JitanColors.errorStrong;
-    return TextButton(
-      onPressed: () => Navigator.of(context).pop(_isInactive ? TerminalAction.reactivate : TerminalAction.deactivate),
-      style: TextButton.styleFrom(
-        foregroundColor: color,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-        minimumSize: Size.zero,
-      ),
-      child: Text(
-        context.t(_isInactive ? AdminTextKeys.terminalReactivate : AdminTextKeys.terminalDeactivate),
-        style: JitanTextStyles.tableCellStrong.copyWith(color: color),
-      ),
-    );
+  List<Widget> _buttons(BuildContext context) {
+    void edit() => Navigator.of(context).pop(TerminalAction.edit);
+    void connect() => Navigator.of(context).pop(TerminalAction.connect);
+    final editLabel = context.t(AdminTextKeys.terminalEdit);
+    if (_isInactive) return [JitanPrimaryButton(label: editLabel, onPressed: edit)];
+    if (_isConnected) {
+      return [
+        JitanSecondaryButton(label: context.t(AdminTextKeys.terminalReconnect), onPressed: connect),
+        JitanPrimaryButton(label: editLabel, onPressed: edit),
+      ];
+    }
+    return [
+      JitanSecondaryButton(label: editLabel, onPressed: edit),
+      JitanPrimaryButton(label: context.t(AdminTextKeys.terminalConnect), onPressed: connect),
+    ];
   }
 
   @override
@@ -105,38 +114,23 @@ class _ManageTerminalDialog extends StatelessWidget {
       onClose: () => Navigator.of(context).pop(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 16,
+        spacing: 20,
         children: [
-          _details(context),
           if (_isInactive)
-            Text(
-              context.t(AdminTextKeys.terminalInactiveNote),
-              style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted),
+            JitanInactiveBand(
+              title: context.t(AdminTextKeys.terminalInactiveTitle),
+              note: context.t(AdminTextKeys.terminalInactiveNote),
+              actionLabel: context.t(AdminTextKeys.terminalReactivate),
+              onAction: () => Navigator.of(context).pop(TerminalAction.reactivate),
             ),
+          _details(context),
           // On a phone it gets a line of its own, under the details.
-          if (narrow) Align(alignment: Alignment.centerLeft, child: _quiet(context)),
+          if (narrow && !_isInactive) Align(alignment: Alignment.centerLeft, child: _deactivate(context)),
         ],
       ),
-      leadingActions: narrow ? const [] : [_quiet(context)],
-      actions: [
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            if (!_isInactive)
-              JitanSecondaryButton(
-                label: context.t(_isConnected ? AdminTextKeys.terminalReconnect : AdminTextKeys.terminalConnect),
-                onPressed: () => Navigator.of(context).pop(TerminalAction.connect),
-              ),
-            JitanPrimaryButton(
-              label: context.t(AdminTextKeys.terminalEdit),
-              color: JitanColors.ink,
-              onPressed: () => Navigator.of(context).pop(TerminalAction.edit),
-            ),
-          ],
-        ),
-      ],
+      footer: _line,
+      leadingActions: narrow || _isInactive ? const [] : [_deactivate(context)],
+      actions: [Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 10, children: _buttons(context))],
     );
   }
 }
@@ -155,7 +149,10 @@ Future<bool> confirmTerminalDeactivate(BuildContext context, Terminal terminal) 
             spacing: 12,
             runSpacing: 10,
             children: [
-              JitanSecondaryButton(label: dialog.t(CommonTextKeys.cancel), onPressed: () => Navigator.of(dialog).pop(false)),
+              JitanSecondaryButton(
+                label: dialog.t(CommonTextKeys.cancel),
+                onPressed: () => Navigator.of(dialog).pop(false),
+              ),
               JitanPrimaryButton(
                 label: dialog.t(AdminTextKeys.terminalDeactivate),
                 color: JitanColors.errorStrong,

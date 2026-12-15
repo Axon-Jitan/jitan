@@ -756,7 +756,6 @@ abstract final class AdminTextKeys {
   static const terminalsSearch = 'terminals.search';
   static const terminalsLoading = 'terminals.loading';
   static const terminalsLoadFailed = 'terminals.loadFailed';
-  static const terminalCount = 'terminals.count';
   static const terminalColumnTerminal = 'terminal.column.terminal';
   static const terminalColumnType = 'terminal.column.type';
   static const terminalColumnStatus = 'terminal.column.status';
@@ -810,6 +809,7 @@ abstract final class AdminTextKeys {
   static const terminalsNoInactiveText = 'terminals.noInactive.text';
   static const terminalsNoActiveTitle = 'terminals.noActive.title';
   static const terminalsNoActiveText = 'terminals.noActive.text';
+  static const terminalInactiveTitle = 'terminal.inactive.title';
   static const terminalInactiveNote = 'terminal.inactive.note';
   static const terminalSaved = 'terminal.saved';
   static const terminalDeactivated = 'terminal.deactivated';

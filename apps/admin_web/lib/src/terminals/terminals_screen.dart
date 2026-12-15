@@ -12,7 +12,7 @@ import 'terminal_dialog.dart';
 import 'terminals_controller.dart';
 import 'terminals_table.dart';
 
-/// HR/Admin "Terminals" (Figma `1545:111`; no results `1545:830`, nothing
+/// HR/Admin "Terminals" (Figma `1701:2`; no results `1545:830`, nothing
 /// yet `1545:955`): the shared tablets, used by employees of every company.
 class TerminalsScreen extends StatefulWidget {
   const TerminalsScreen({super.key, required this.api, this.clock});
@@ -93,60 +93,91 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // With terminals to show, the toolbar says it all: the counts are on the tabs, Add is beside them.
           JitanPageHeader(
             title: context.t(AdminTextKeys.terminalsTitle),
-            subtitle: switch (_controller.state) {
-              TerminalsLoaded(:final terminals) when terminals.isNotEmpty =>
-                context.tPlural(AdminTextKeys.terminalCount, terminals.length),
-              _ => context.t(AdminTextKeys.terminalsSubtitle),
-            },
-            action: !_hasRecords
-                ? null
-                : JitanPrimaryButton(
-                    label: context.t(AdminTextKeys.terminalAdd),
-                    icon: Icons.add,
-                    height: JitanDimensions.controlHeight,
-                    onPressed: _add,
-                  ),
+            subtitle: _hasRecords ? null : context.t(AdminTextKeys.terminalsSubtitle),
           ),
-          const SizedBox(height: JitanDimensions.headerToToolbar),
-          if (_hasRecords) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+          if (_hasRecords) ...[const SizedBox(height: 24), _toolbar(context), const SizedBox(height: 16)],
         ],
       ),
     ),
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// A search box and All · Active · Inactive, as on Locations.
+  /// One line, all one height (Figma `1701:2`), as on Companies and
+  /// Locations: at the left what is shown, plain tabs with their counts; at
+  /// the right search and Add. Narrower, the tabs go above the other two.
   Widget _toolbar(BuildContext context) {
+    final state = _controller.state;
+    final terminals = state is TerminalsLoaded ? state.terminals : const <Terminal>[];
+    final inactive = terminals.where((terminal) => terminal.status == TerminalStatus.inactive).length;
     final search = JitanSearchField(
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
+      leadingIcon: true,
+      height: JitanDimensions.controlHeight,
       hintText: context.t(AdminTextKeys.terminalsSearch),
       onChanged: _controller.updateSearch,
     );
-    final status = JitanPillSwitch<TerminalStatusFilter?>(
+    final tabs = JitanTextTabs<TerminalStatusFilter?>(
       options: [
         (null, context.t(AdminTextKeys.terminalsFilterAll)),
         (TerminalStatusFilter.active, context.t(CommonTextKeys.statusActive)),
         (TerminalStatusFilter.inactive, context.t(CommonTextKeys.statusInactive)),
       ],
+      counts: {
+        null: terminals.length,
+        TerminalStatusFilter.active: terminals.length - inactive,
+        TerminalStatusFilter.inactive: inactive,
+      },
+      height: JitanDimensions.controlHeight,
       value: _controller.status,
       onChanged: _controller.updateStatus,
     );
+    final add = JitanPrimaryButton(
+      label: context.t(AdminTextKeys.terminalAdd),
+      icon: Icons.add,
+      height: JitanDimensions.controlHeight,
+      onPressed: _add,
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < JitanDimensions.phoneBreakpoint
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [search, status],
-            )
-          : Row(
-              spacing: 12,
-              children: [SizedBox(width: 320, child: search), status],
+      builder: (context, constraints) {
+        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search, add]);
+        }
+        if (constraints.maxWidth < _oneLineFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              tabs,
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  add,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Align(alignment: Alignment.centerLeft, child: tabs),
             ),
+            SizedBox(width: 260, child: search),
+            add,
+          ],
+        );
+      },
     );
   }
+
+  /// From this width the tabs, the search and Add fit on one line.
+  static const _oneLineFrom = 860.0;
 
   Widget _content(BuildContext context) => switch (_controller.state) {
     TerminalsLoading() => _centered(JitanLoadingState(label: context.t(AdminTextKeys.terminalsLoading))),
@@ -173,7 +204,10 @@ class _TerminalsScreenState extends State<TerminalsScreen> {
   /// Nothing to show, said for what HR did: a search or a status (`1545:830`).
   Widget _nothingShown(BuildContext context) {
     final (title, message) = switch ((_controller.search, _controller.status)) {
-      ('', TerminalStatusFilter.inactive) => (AdminTextKeys.terminalsNoInactiveTitle, AdminTextKeys.terminalsNoInactiveText),
+      ('', TerminalStatusFilter.inactive) => (
+        AdminTextKeys.terminalsNoInactiveTitle,
+        AdminTextKeys.terminalsNoInactiveText,
+      ),
       ('', TerminalStatusFilter.active) => (AdminTextKeys.terminalsNoActiveTitle, AdminTextKeys.terminalsNoActiveText),
       _ => (AdminTextKeys.terminalsNoMatchTitle, AdminTextKeys.terminalsNoMatchText),
     };
