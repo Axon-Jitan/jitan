@@ -92,6 +92,31 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
     _leaving.text = _controller.leavingTolerance;
   }
 
+  /// Choosing a group fills the form with its schedule, or empties it.
+  void _selectGroup(int? id) {
+    _controller.selectGroup(id);
+    _arrival.text = _controller.arrivalTolerance;
+    _leaving.text = _controller.leavingTolerance;
+  }
+
+  /// Groups with no schedule yet first; under a thin line those that have
+  /// one, said quietly (Figma `1707:2`).
+  List<JitanSelectOption<int>> _groupChoices(BuildContext context) {
+    final groups = _controller.groups;
+    final without = [for (final g in groups) if (!ScheduleFormController.scheduleExists(g)) g];
+    final withOne = [for (final g in groups) if (ScheduleFormController.scheduleExists(g)) g];
+    return [
+      for (final g in without) JitanSelectOption(value: g.group.id, label: g.group.name),
+      for (final (i, g) in withOne.indexed)
+        JitanSelectOption(
+          value: g.group.id,
+          label: g.group.name,
+          detail: context.t(AdminTextKeys.scheduleFormHasSchedule),
+          startsGroup: i == 0 && without.isNotEmpty,
+        ),
+    ];
+  }
+
   void _syncTolerance() => _controller
     ..arrivalTolerance = _arrival.text
     ..leavingTolerance = _leaving.text;
@@ -231,8 +256,9 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
               value: JitanInlineSelect<int>(
                 hintText: context.t(AdminTextKeys.scheduleFormGroupHint),
                 value: c.groupId,
-                options: [for (final g in c.groups) JitanSelectOption(value: g.group.id, label: g.group.name)],
-                onChanged: busy ? null : c.selectGroup,
+                menuWidth: 300,
+                options: _groupChoices(context),
+                onChanged: busy ? null : _selectGroup,
               ),
             ),
           JitanSettingsRow(

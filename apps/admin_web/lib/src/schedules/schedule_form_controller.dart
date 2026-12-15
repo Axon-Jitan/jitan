@@ -60,15 +60,16 @@ class ScheduleFormController extends ChangeNotifier {
     bool fromGroupPage = false,
   }) : _groupId = group?.group.id ?? groupId,
        _options = options == null ? const ScheduleOptionsLoading() : ScheduleOptionsLoaded(options),
-       _groupFixed = fromGroupPage && (group != null || groupId != null) {
+       _groupFixed = group != null || (fromGroupPage && groupId != null) {
     if (group != null) editExisting();
   }
 
   final bool _groupFixed;
 
-  /// The group is set and shown under the title, not picked: when editing,
-  /// or when opened on the group's page.
-  bool get groupLocked => _editing || _groupFixed;
+  /// The group is set and shown under the title, not picked: when opened on
+  /// a schedule (Edit) or on the group's page. Opened with "Add schedule",
+  /// the group stays a choice, also once it turned into an edit.
+  bool get groupLocked => _groupFixed;
 
   final SchedulesApi _api;
 
@@ -81,7 +82,7 @@ class ScheduleFormController extends ChangeNotifier {
   int? _groupId;
   int? get groupId => _groupId;
 
-  /// Editing a group's schedule: the group is fixed.
+  /// Editing a schedule the group already has, filled in with it.
   bool _editing = false;
   bool get editing => _editing;
 
@@ -137,8 +138,7 @@ class ScheduleFormController extends ChangeNotifier {
   bool get employeesDiffer => group?.status == GroupScheduleStatus.employeesDiffer;
 
   /// Creating a schedule for a group that has one (Figma "conflict" 1317:1124).
-  bool get conflict =>
-      !_editing && group != null && (hasSchedule(group!, ScheduleKind.workHours) || hasSchedule(group!, ScheduleKind.breaks));
+  bool get conflict => !_editing && group != null && scheduleExists(group!);
 
   /// Whether Save may be pressed: a group that can hold a schedule, and at
   /// least one day. Everything else is checked when saving.
@@ -167,7 +167,35 @@ class ScheduleFormController extends ChangeNotifier {
     _notify();
   }
 
-  void selectGroup(int? id) => _change(() => _groupId = id);
+  /// Chooses the group (Figma `1707:2`, `1707:191`). One that already has a
+  /// schedule opens it to edit, filled in; one without starts empty again,
+  /// so a schedule is never copied from one group to another by accident.
+  void selectGroup(int? id) {
+    if (id == _groupId) return;
+    _groupId = id;
+    final chosen = group;
+    if (chosen != null && scheduleExists(chosen)) return editExisting();
+    final wasEditing = _editing;
+    _editing = false;
+    if (wasEditing) _clear();
+    _change(() {});
+  }
+
+  /// Whether [group] already has hours or a break.
+  static bool scheduleExists(GroupSchedule group) =>
+      hasSchedule(group, ScheduleKind.workHours) || hasSchedule(group, ScheduleKind.breaks);
+
+  /// Back to an empty form.
+  void _clear() {
+    _dayIds.clear();
+    _dayHours.clear();
+    _sameHours = true;
+    _start = _finish = null;
+    _breakLength = null;
+    arrivalTolerance = '0';
+    leavingTolerance = '0';
+    _startRounding = _finishRounding = null;
+  }
 
   void toggleDay(int dayId) => _change(() {
     if (!_dayIds.remove(dayId)) {

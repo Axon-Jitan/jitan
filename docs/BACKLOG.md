@@ -514,6 +514,14 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   Open group and Edit. Different hours are said in a band (`JitanInactiveBand`, its button
   now optional). Create and Edit schedule keep their content and got the thin line above
   the note and the buttons. Still with the old top: Projects.
+- 2026-12-15, **Create schedule never ends in "already has a schedule"** (Figma `1707:2`,
+  `1707:191`): the Group list shows the groups without a schedule first and, under a thin
+  line, those that have one with a quiet "Has a schedule". Choosing one of those turns the
+  panel into Edit schedule, filled in (`ScheduleFormController.selectGroup`); the Group row
+  stays, and choosing a group without a schedule after that starts empty again, so a
+  schedule is never copied to another group by accident. Opened from a schedule's Edit the
+  group stays fixed under the title, as before. `JitanSelectOption` gained `detail` and
+  `startsGroup` for this.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

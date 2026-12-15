@@ -905,6 +905,7 @@ const builtInEnglish = <String, String>{
   'schedule.form.blocked': 'Add an employee who is only in {group} first.',
   'schedule.form.differ': 'Some employees in {group} have different schedules. Saving gives all of them these hours.',
   'schedule.form.conflict.action': 'Edit it instead',
+  'schedule.form.hasSchedule': 'Has a schedule',
   'schedule.error.noDays': 'Choose at least one day.',
   'schedule.error.finishBeforeStart': 'Finish must be after start.',
   'schedule.error.tolerance': 'Enter 0 to {max} minutes.',

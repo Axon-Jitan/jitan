@@ -149,17 +149,20 @@ void main() {
     expect(api.writes, isEmpty);
   });
 
-  test('a group with no employee only in it is blocked; one with a schedule is a conflict until editing', () async {
+  test('a group with no employee only in it is blocked; choosing one with a schedule edits it', () async {
     final c = await ready();
 
     c.selectGroup(3);
     expect((c.blocked, c.canSave), (true, false));
 
     c.selectGroup(1);
-    expect((c.conflict, c.canSave), (true, false));
-
-    c.editExisting();
     expect((c.editing, c.conflict, c.canSave), (true, false, true));
+    expect((c.start, c.finish, c.breakLength), ('08:00', '16:30', 30));
+    expect(c.groupLocked, isFalse, reason: 'chosen in the list, so it can be chosen again');
+
+    c.selectGroup(2);
+    expect((c.editing, c.start, c.finish, c.breakLength), (false, null, null, null), reason: 'never copied to another group');
+    expect(c.dayIds, isEmpty);
   });
 
   test('editing fills in the hours, the break and the attendance rules', () async {

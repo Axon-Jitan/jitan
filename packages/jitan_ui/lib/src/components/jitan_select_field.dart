@@ -7,10 +7,18 @@ import 'jitan_field_decoration.dart';
 
 /// One choice of a [JitanSelectField].
 class JitanSelectOption<T> {
-  const JitanSelectOption({required this.value, required this.label});
+  const JitanSelectOption({required this.value, required this.label, this.detail, this.startsGroup = false});
 
   final T value;
   final String label;
+
+  /// A quiet word at the right of the choice in the open menu ("Has a
+  /// schedule"); shown by [JitanInlineSelect].
+  final String? detail;
+
+  /// A thin line above this choice in the open menu: it starts a second
+  /// group of choices; shown by [JitanInlineSelect].
+  final bool startsGroup;
 }
 
 /// A dropdown with the same look as [JitanTextField] (e.g. "Employee
@@ -127,9 +135,13 @@ class JitanMenuItem extends StatelessWidget {
     this.selected = false,
     this.height = 40,
     this.radius = 10,
+    this.detail,
   });
 
   final String label;
+
+  /// A quiet word at the right ("Has a schedule").
+  final String? detail;
   final bool selected;
   final double width;
   final double height;
@@ -155,10 +167,21 @@ class JitanMenuItem extends StatelessWidget {
             : null,
       ),
     ),
-    child: Text(
-      label,
-      overflow: TextOverflow.ellipsis,
-      style: selected ? JitanTextStyles.inputText.copyWith(fontWeight: FontWeight.w600) : JitanTextStyles.inputText,
+    child: Row(
+      spacing: 10,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: selected
+                ? JitanTextStyles.inputText.copyWith(fontWeight: FontWeight.w600)
+                : JitanTextStyles.inputText,
+          ),
+        ),
+        if (detail case final detail?)
+          Text(detail, style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted)),
+      ],
     ),
   );
 }
@@ -241,10 +264,7 @@ class _Field extends StatelessWidget {
             ),
           ),
         ),
-        if (error != null) ...[
-          const SizedBox(height: 6),
-          Text(error, style: JitanTextStyles.fieldError),
-        ],
+        if (error != null) ...[const SizedBox(height: 6), Text(error, style: JitanTextStyles.fieldError)],
       ],
     );
   }
@@ -308,15 +328,22 @@ class _JitanInlineSelectState<T> extends State<JitanInlineSelect<T>> {
       alignmentOffset: _offset,
       style: jitanMenuStyle(widget.menuWidth),
       menuChildren: [
-        for (final option in widget.options)
+        for (final option in widget.options) ...[
+          if (option.startsGroup)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+            ),
           JitanMenuItem(
             label: option.label,
+            detail: option.detail,
             selected: option.value == widget.value,
             width: widget.menuWidth - inset * 2,
             height: _JitanSelectFieldState._itemHeight,
             radius: _JitanSelectFieldState._itemRadius,
             onPressed: () => widget.onChanged?.call(option.value),
           ),
+        ],
       ],
       builder: (context, menu, _) => Semantics(
         key: _anchor,
@@ -436,7 +463,10 @@ class _JitanFilterSelectState<T> extends State<JitanFilterSelect<T>> {
         expanded: menu.isOpen,
         child: Material(
           color: JitanColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: radius, side: const BorderSide(color: JitanColors.inputBorder)),
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: const BorderSide(color: JitanColors.inputBorder),
+          ),
           child: InkWell(
             borderRadius: radius,
             onTap: _toggle,

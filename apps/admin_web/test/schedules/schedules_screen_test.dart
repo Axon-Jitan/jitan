@@ -273,20 +273,32 @@ void main() {
     expect(size(), first);
   });
 
-  testWidgets('a group that has a schedule: "Edit that schedule instead" fills it in', (tester) async {
+  testWidgets('choosing a group that has a schedule opens it to edit, filled in (Figma 1707:191)', (tester) async {
     final api = await _pump(tester);
     await _loaded(tester, api);
     await _openAdd(tester, api);
 
     await _chooseGroup(tester, 'Blue collar');
-    expect(find.text('Blue collar already has a schedule.'), findsOneWidget);
-    expect(_button(tester, 'Save schedule'), isNull);
-
-    await tester.tap(find.text('Edit it instead →'));
-    await tester.pumpAndSettle();
+    expect(find.text('Blue collar already has a schedule.'), findsNothing, reason: 'no dead end');
     expect(find.text('Edit schedule'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
     expect(find.text('16:30'), findsOneWidget);
+    expect(_button(tester, 'Save schedule'), isNotNull);
+    expect(find.byType(JitanInlineSelect<int>), findsWidgets, reason: 'the group can still be changed');
+
+    await _chooseGroup(tester, 'White collar');
+    expect(find.text('Create schedule'), findsOneWidget, reason: 'a group without one starts empty');
+    expect(find.text('08:00'), findsNothing);
+  });
+
+  testWidgets('the Group list says which groups have a schedule (Figma 1707:2)', (tester) async {
+    final api = await _pump(tester);
+    await _loaded(tester, api);
+    await _openAdd(tester, api);
+
+    await tester.tap(find.text('Choose a group'));
+    await tester.pumpAndSettle();
+    expect(find.text('Has a schedule'), findsOneWidget, reason: 'Blue collar only');
   });
 
   testWidgets('round day buttons: chosen days are dark', (tester) async {

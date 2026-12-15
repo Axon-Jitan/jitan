@@ -564,6 +564,7 @@ abstract final class AdminTextKeys {
   static const scheduleFormBlocked = 'schedule.form.blocked';
   static const scheduleFormDiffer = 'schedule.form.differ';
   static const scheduleFormConflictAction = 'schedule.form.conflict.action';
+  static const scheduleFormHasSchedule = 'schedule.form.hasSchedule';
   static const scheduleErrorNoDays = 'schedule.error.noDays';
   static const scheduleErrorFinishBeforeStart = 'schedule.error.finishBeforeStart';
   static const scheduleErrorTolerance = 'schedule.error.tolerance';
