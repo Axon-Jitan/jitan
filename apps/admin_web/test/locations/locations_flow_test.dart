@@ -37,7 +37,7 @@ ApiClientException _apiError(int status, String code, {String? field}) =>
     ApiClientException.server(status, ApiError(code: code, message: 'refused', field: field));
 
 void main() {
-  testWidgets('the list: name, address, area, status and the count', (tester) async {
+  testWidgets('the list: name, address and area; the counts on the tabs, only an inactive one tagged', (tester) async {
     final fakes = TestServices();
     fakes.locations.locations.addAll([location(1, 'Almeco office'), location(2, 'Old depot', active: false, radius: 75)]);
     await _pump(tester, fakes);
@@ -45,8 +45,11 @@ void main() {
     expect(find.text('Locations'), findsWidgets);
     expect(find.text('Rue du Progrès 12, 7700 Mouscron'), findsNWidgets(2));
     expect(find.text('75 m'), findsOneWidget);
-    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the row and the pill');
-    expect(find.text('2 locations'), findsOneWidget, reason: 'the count is in the header');
+    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the tab and the tag after Old depot');
+    expect(find.text('Active'), findsOneWidget, reason: 'the tab only: no Status column');
+    expect(find.text('Status'), findsNothing);
+    expect(find.text('2'), findsOneWidget, reason: 'All 2');
+    expect(find.text('1'), findsNWidgets(2), reason: 'Active 1, Inactive 1');
   });
 
   testWidgets('search and status filter the list', (tester) async {
@@ -88,7 +91,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Almeco office'), findsNWidgets(3), reason: 'the row, the title and the field');
-    expect(find.text('Active · Changes apply to employees right away.'), findsOneWidget);
+    expect(find.text('Active'), findsNWidgets(2), reason: 'the tab and under the title');
+    expect(find.text('Changes apply to employees right away.'), findsOneWidget);
+    expect(find.text('Deactivate location'), findsOneWidget);
+    expect(find.text('Jitan stops recognising employees here.'), findsOneWidget);
     expect(_primary(tester, 'Save').onPressed, isNull, reason: 'nothing changed');
 
     await tester.enterText(_field('Name'), 'Almeco office 2');
@@ -106,8 +112,10 @@ void main() {
     await tester.tap(find.text('Old depot'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Jitan doesn’t recognise employees here. Reactivate it to use it again.'), findsOneWidget);
+    expect(find.text('This location is inactive'), findsOneWidget);
+    expect(find.text('Jitan doesn’t recognise employees here.'), findsOneWidget);
     expect(find.text('Reactivate'), findsOneWidget);
+    expect(find.text('Deactivate location'), findsNothing);
   });
 
   testWidgets('empty: one sentence and one action, no filters', (tester) async {
@@ -190,7 +198,7 @@ void main() {
     final sent = fakes.locations.lastRequest!;
     expect((sent.name, sent.number, sent.radiusMeters, sent.point.latitude), ('Almeco office', '12', 50, 50.75));
     expect(find.text('Almeco office added.'), findsOneWidget);
-    expect(find.text('2 locations'), findsOneWidget);
+    expect(find.text('2'), findsNWidgets(2), reason: 'All 2, Active 2');
   });
 
   testWidgets('the keyboard starts on Name, and Tab follows the form', (tester) async {
@@ -223,7 +231,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('This name is already in use.'), findsOneWidget);
-    expect(find.text('Active · Changes apply to employees right away.'), findsOneWidget, reason: 'the pop-up stays');
+    expect(find.text('Changes apply to employees right away.'), findsOneWidget, reason: 'the pop-up stays');
   });
 
   testWidgets('edit: a row opens it, and saving reloads the list', (tester) async {
@@ -250,6 +258,7 @@ void main() {
     await tester.tap(find.text('Almeco office'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Deactivate'));
     await tester.tap(find.text('Deactivate'));
     await tester.pumpAndSettle();
     expect(find.text('Deactivate Almeco office?'), findsOneWidget);
@@ -258,15 +267,15 @@ void main() {
     await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Deactivate'));
     await tester.pumpAndSettle();
     expect(fakes.locations.calls, contains('deactivate 1'));
-    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the row and the pill');
+    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the tab and the tag');
 
     await tester.tap(find.text('Almeco office'));
     await tester.pumpAndSettle();
-    expect(find.text('Inactive'), findsNWidgets(3), reason: 'the row, the pill and the pop-up');
+    expect(find.text('Inactive'), findsNWidgets(3), reason: 'the tab, the tag and the pop-up');
     await tester.tap(find.text('Reactivate'));
     await tester.pumpAndSettle();
     expect(fakes.locations.calls, contains('reactivate 1'));
-    expect(find.text('Active'), findsNWidgets(2), reason: 'the row and the pill');
+    expect(find.text('Inactive'), findsOneWidget, reason: 'only the tab');
   });
 
   testWidgets('with no map token a new location cannot be placed, and the page says why', (tester) async {

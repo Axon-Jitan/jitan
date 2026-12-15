@@ -6,19 +6,19 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'location_mark.dart';
 
-/// The Locations table (Figma `1542:2`): a pin before each name; a row opens
-/// the location, with a › while hovered.
+/// The Locations table (Figma `1694:2`), as Companies: the pin before each
+/// name, the address and the area on thin lines. Only the exception is
+/// marked: an inactive location is greyed and tagged. A row opens the
+/// location, with a › while hovered. A phone keeps the name and the area.
 class LocationsTable extends StatelessWidget {
   const LocationsTable({super.key, required this.locations, required this.onOpen});
 
   final List<Location> locations;
   final ValueChanged<Location> onOpen;
 
-  /// Column widths proportional to Figma.
-  static const _flexLocation = 380;
-  static const _flexAddress = 372;
-  static const _flexArea = 110;
-  static const _flexStatus = 160;
+  /// As Figma (460 / 400 / 240).
+  static const _flex = [460, 400, 240];
+  static const _flexPhone = [220, 90];
 
   /// "Rue du Progrès 12 box 3, 7700 Mouscron".
   static String address(Location l) => [
@@ -29,43 +29,66 @@ class LocationsTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = TranslationScope.of(context);
+    final phone = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
+    final keys = [
+      AdminTextKeys.locationsColumnLocation,
+      if (!phone) AdminTextKeys.locationsColumnAddress,
+      AdminTextKeys.locationsColumnArea,
+    ];
     return JitanSliverTable(
+      minWidth: phone ? 0 : 760,
       onRowTap: (i) => onOpen(locations[i]),
       hoverChevron: true,
+      divided: true,
       columns: [
-        JitanTableColumn(label: t.t(AdminTextKeys.locationsColumnLocation), flex: _flexLocation),
-        JitanTableColumn(label: t.t(AdminTextKeys.locationsColumnAddress), flex: _flexAddress),
-        JitanTableColumn(label: t.t(AdminTextKeys.locationsColumnArea), flex: _flexArea),
-        JitanTableColumn(label: t.t(AdminTextKeys.locationsColumnStatus), flex: _flexStatus),
+        for (final (i, key) in keys.indexed) JitanTableColumn(label: t.t(key), flex: (phone ? _flexPhone : _flex)[i]),
       ],
       rowCount: locations.length,
       cells: (i) {
         final location = locations[i];
-        final style = location.isActive ? JitanTextStyles.tableCell : JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
+        final faded = !location.isActive;
         return [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                LocationMark(active: location.isActive),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    location.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: location.isActive
-                        ? JitanTextStyles.tableCellStrong
-                        : JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.inkMuted),
+          Row(
+            children: [
+              LocationMark(active: location.isActive, size: 32),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  location.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: JitanTextStyles.tableCellStrong.copyWith(
+                    color: faded ? JitanColors.disabledText : JitanColors.ink,
+                  ),
+                ),
+              ),
+              if (faded) ...[
+                const SizedBox(width: 10),
+                DecoratedBox(
+                  decoration: BoxDecoration(color: JitanColors.inputFill, borderRadius: BorderRadius.circular(6)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    child: Text(
+                      t.t(CommonTextKeys.statusInactive),
+                      style: JitanTextStyles.tableCell.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: JitanColors.inkMuted,
+                      ),
+                    ),
                   ),
                 ),
               ],
-            ),
+            ],
           ),
-          Text(address(location), style: style),
-          Text(t.t(AdminTextKeys.locationAreaValue, args: {'meters': location.radiusMeters}), style: style),
-          JitanStatusLabel(
-            label: t.t(location.isActive ? CommonTextKeys.statusActive : CommonTextKeys.statusInactive),
-            isPositive: location.isActive,
+          if (!phone)
+            Text(
+              address(location),
+              overflow: TextOverflow.ellipsis,
+              style: JitanTextStyles.tableCell.copyWith(color: faded ? JitanColors.disabledText : JitanColors.ink),
+            ),
+          Text(
+            t.t(AdminTextKeys.locationAreaValue, args: {'meters': location.radiusMeters}),
+            style: JitanTextStyles.tableCell.copyWith(color: faded ? JitanColors.disabledText : JitanColors.inkMuted),
           ),
         ];
       },

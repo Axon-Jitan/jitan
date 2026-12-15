@@ -5,10 +5,10 @@ import 'package:jitan_ui/jitan_ui.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'address_geocoder.dart';
+import 'location_map_fit.dart';
 
 /// Builds the map of the location dialog.
-typedef LocationMapBuilder =
-    Widget Function(GeoPoint? point, int radiusMeters, ValueChanged<GeoPoint> onPointChanged);
+typedef LocationMapBuilder = Widget Function(GeoPoint? point, int radiusMeters, ValueChanged<GeoPoint> onPointChanged);
 
 /// The map and address search; `null` in [AdminServices] when the build has
 /// no Mapbox token.
@@ -27,6 +27,9 @@ class LocationMaps {
 
 /// A Mapbox map with the area and its pin. Dragging the pin or clicking the
 /// map moves it; a new [point] from outside (the address) moves the map.
+///
+/// The whole area always shows: the map zooms to fit it when it opens, when
+/// the area or the map's size changes, and after the pin is moved out of view.
 class LocationMap extends StatefulWidget {
   const LocationMap({
     super.key,
@@ -49,10 +52,10 @@ class _LocationMapState extends State<LocationMap> {
   /// Before any pin: the whole of Belgium, where the first companies are.
   static const _startCentre = LatLng(50.6, 4.6);
   static const _startZoom = 7.0;
-  static const _pinZoom = 17.0;
 
   final _map = MapController();
   bool _ready = false;
+  Size _size = Size.zero;
 
   /// The pin's last position set here, so only an outside change moves the map.
   LatLng? _own;
@@ -64,24 +67,68 @@ class _LocationMapState extends State<LocationMap> {
     widget.onPointChanged(GeoPoint(latitude: at.latitude, longitude: at.longitude));
   }
 
+  double _fit(LatLng at) =>
+      LocationMapFit.zoomFor(latitude: at.latitude, radiusMeters: widget.radiusMeters, size: _size);
+
+  /// The pin in the middle, as close as the whole area allows.
+  void _show(LatLng at) => _map.move(at, _fit(at));
+
+  bool _areaInView(LatLng at) {
+    final camera = _map.camera;
+    final centre = camera.latLngToScreenOffset(at);
+    final radius = widget.radiusMeters / LocationMapFit.metersPerPixel(at.latitude, camera.zoom);
+    final size = camera.nonRotatedSize;
+    return centre.dx - radius >= 0 &&
+        centre.dy - radius >= 0 &&
+        centre.dx + radius <= size.width &&
+        centre.dy + radius <= size.height;
+  }
+
+  /// After HR moved the pin: the map follows only when the area left the view.
+  void _settle() {
+    final at = _own;
+    if (at != null && _ready && !_areaInView(at)) _show(at);
+  }
+
   @override
   void didUpdateWidget(LocationMap old) {
     super.didUpdateWidget(old);
     final point = _toLatLng(widget.point);
-    if (point != null && point != _own && _ready) {
+    if (point == null || !_ready) return;
+    if (point != _own) {
       _own = point;
-      _map.move(point, _pinZoom);
+      _show(point);
+    } else if (old.radiusMeters != widget.radiusMeters) {
+      _show(point);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final point = _toLatLng(widget.point);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        if (size != _size) {
+          final resized = _size != Size.zero;
+          _size = size;
+          if (resized && point != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _ready) _show(point);
+            });
+          }
+        }
+        return _mapOf(context, point);
+      },
+    );
+  }
+
+  Widget _mapOf(BuildContext context, LatLng? point) {
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
         initialCenter: point ?? _startCentre,
-        initialZoom: point == null ? _startZoom : _pinZoom,
+        initialZoom: point == null ? _startZoom : _fit(point),
         backgroundColor: JitanColors.warmWhite,
         // The keyboard stays with the form: the map would take the focus on opening.
         interactionOptions: const InteractionOptions(
@@ -89,11 +136,15 @@ class _LocationMapState extends State<LocationMap> {
           keyboardOptions: KeyboardOptions.disabled(),
         ),
         onMapReady: () => _ready = true,
-        onTap: (_, at) => _place(at),
+        onTap: (_, at) {
+          _place(at);
+          _settle();
+        },
       ),
       children: [
         TileLayer(
-          urlTemplate: 'https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/512/{z}/{x}/{y}{r}?access_token={token}',
+          urlTemplate:
+              'https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/512/{z}/{x}/{y}{r}?access_token={token}',
           additionalOptions: {'token': widget.token},
           tileDimension: 512,
           zoomOffset: -1,
@@ -119,7 +170,7 @@ class _LocationMapState extends State<LocationMap> {
                 point: point,
                 width: 44,
                 height: 44,
-                child: _Pin(onDragged: _place),
+                child: _Pin(onDragged: _place, onDropped: _settle),
               ),
             ],
           ),
@@ -131,9 +182,10 @@ class _LocationMapState extends State<LocationMap> {
 
 /// The draggable pin: a vermilion dot with a white ring.
 class _Pin extends StatelessWidget {
-  const _Pin({required this.onDragged});
+  const _Pin({required this.onDragged, required this.onDropped});
 
   final ValueChanged<LatLng> onDragged;
+  final VoidCallback onDropped;
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +194,7 @@ class _Pin extends StatelessWidget {
       cursor: SystemMouseCursors.grab,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
+        onPanEnd: (_) => onDropped(),
         onPanUpdate: (details) {
           final box = context.findRenderObject()! as RenderBox;
           final map = context.findAncestorRenderObjectOfType<RenderBox>();

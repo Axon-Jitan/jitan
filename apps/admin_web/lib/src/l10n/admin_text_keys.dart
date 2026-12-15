@@ -1016,8 +1016,6 @@ abstract final class AdminTextKeys {
   static const locationsColumnLocation = 'locations.column.location';
   static const locationsColumnAddress = 'locations.column.address';
   static const locationsColumnArea = 'locations.column.area';
-  static const locationsColumnStatus = 'locations.column.status';
-  static const locationsCount = 'locations.count';
   static const locationsLoading = 'locations.loading';
   static const locationsLoadFailed = 'locations.loadFailed';
   static const locationsEmptyTitle = 'locations.empty.title';
@@ -1025,7 +1023,10 @@ abstract final class AdminTextKeys {
   static const locationAdd = 'location.add';
   static const locationSave = 'location.save';
   // Locations V2 (Figma 1542:153, 1542:322, 1543:114, 1543:216).
-  static const locationActiveSubtitle = 'location.active.subtitle';
+  static const locationChangesNote = 'location.changesNote';
+  static const locationInactiveTitle = 'location.inactive.title';
+  static const locationDeactivateHeading = 'location.deactivate.heading';
+  static const locationDeactivateNote = 'location.deactivate.note';
   static const locationInactiveNote = 'location.inactive.note';
   static const locationsNoMatchTitle = 'locations.noMatch.title';
   static const locationsNoMatchText = 'locations.noMatch.text';

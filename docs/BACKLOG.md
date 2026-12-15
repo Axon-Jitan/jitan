@@ -456,6 +456,18 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   (onboarding, recovery and the last step of Add employee) has its instruction under the
   title, the code without a card, the timer and "Can’t scan? Copy setup link"; "Make a new
   QR" shows only once the code has expired (closing and opening again replaces a good one).
+- 2026-12-15, Locations as Companies, with its panel (Figma list `1694:2`, a location
+  `1694:139`, inactive `1694:318`): the title alone, text tabs with counts, search and Add
+  location at the right; three columns on thin lines (Location with its pin, Address, Area),
+  no Status column: only an inactive location is tagged. The panel has the pin before the
+  name, "Active" under it, Deactivate in its own block with what it does, an inactive
+  location said first in a calm band with Reactivate, and a thin line above the buttons with
+  "Changes apply to employees right away." beside them. **The map shows the whole area**
+  (`LocationMapFit`): it zooms to fit the circle when it opens, when the area or the window
+  changes, and after the pin is moved out of view; one fixed zoom cut the circle from about
+  110 m. The map takes the height the window has left (200 to 480), so nothing is empty
+  under the fields. Also in Add project, which uses the same map. Still with the old top:
+  Terminals, Schedules, Projects.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

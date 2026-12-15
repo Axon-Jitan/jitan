@@ -5,21 +5,21 @@ import 'package:jitan_ui/jitan_ui.dart';
 /// the pin in the brand's vermilion for an active location, muted when
 /// deactivated.
 class LocationMark extends StatelessWidget {
-  const LocationMark({super.key, required this.active});
+  const LocationMark({super.key, required this.active, this.size = 44});
 
   final bool active;
 
-  static const _size = 44.0;
-  static const _pinSize = 24.0;
+  /// 44 before a title; 32 in a list's row, as the initials of a company.
+  final double size;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: _size,
-    height: _size,
+    width: size,
+    height: size,
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: JitanColors.warmWhite, borderRadius: BorderRadius.circular(12)),
+    decoration: BoxDecoration(color: JitanColors.warmWhite, borderRadius: BorderRadius.circular(size * 12 / 44)),
     child: CustomPaint(
-      size: const Size.square(_pinSize),
+      size: Size.square(size * 24 / 44),
       painter: _PinPainter(active ? JitanColors.vermilion : JitanColors.inkMuted),
     ),
   );

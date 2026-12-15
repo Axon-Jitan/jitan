@@ -10,6 +10,7 @@ import 'location_area_control.dart';
 import 'location_form_controller.dart';
 import 'location_map.dart';
 import 'location_map_panel.dart';
+import 'location_mark.dart';
 
 /// How the location dialog ended.
 sealed class LocationDialogResult {
@@ -44,10 +45,12 @@ Future<LocationDialogResult?> showLocationDialog(
   builder: (_) => LocationDialog(api: api, maps: maps, location: location),
 );
 
-/// Add or edit a location in the side panel (Figma "HR / Locations — Edit
-/// location — side panel", 2026-12-11): the map with its area slider under
-/// it, then the fields, the buttons at the bottom. A location shows its name
-/// and whether it is active; Save waits for a change.
+/// Add or edit a location in the side panel (Figma `1694:139`, inactive
+/// `1694:318`): the pin before the name, the map with its area slider under
+/// it, then the fields. The map takes the height the window has left, so
+/// nothing is empty under the fields. Deactivate has its own block with what
+/// it does; an inactive location says so first, in a calm band with
+/// Reactivate. A thin line above the buttons; Save waits for a change.
 class LocationDialog extends StatefulWidget {
   const LocationDialog({super.key, required this.api, required this.maps, this.location});
 
@@ -60,7 +63,20 @@ class LocationDialog extends StatefulWidget {
 }
 
 class _LocationDialogState extends State<LocationDialog> {
-  static const _mapHeight = 300.0;
+  /// The map is never lower or higher than this.
+  static const _mapMinHeight = 200.0;
+  static const _mapMaxHeight = 480.0;
+
+  /// What the panel holds besides the map: the title, the area, the three
+  /// rows of fields and the buttons; and the block about being active.
+  static const _restHeight = 524.0;
+  static const _stateBlockHeight = 88.0;
+
+  double _mapHeight(BuildContext context) {
+    final rest = _restHeight + (widget.location == null ? 0 : _stateBlockHeight);
+    return (MediaQuery.sizeOf(context).height - rest).clamp(_mapMinHeight, _mapMaxHeight);
+  }
+
   static const _mapRadius = 16.0;
 
   late final _form = LocationFormController(
@@ -100,27 +116,44 @@ class _LocationDialogState extends State<LocationDialog> {
       final location = widget.location;
       final idle = !_form.busy && !_reactivating;
       return JitanSidePanel(
+        leading: location == null ? null : LocationMark(active: location.isActive),
         title: location != null ? location.name : context.t(AdminTextKeys.locationAddTitle),
         subtitle: context.t(switch (location) {
           null => AdminTextKeys.locationAddSubtitle,
-          Location(isActive: true) => AdminTextKeys.locationActiveSubtitle,
+          Location(isActive: true) => CommonTextKeys.statusActive,
           _ => CommonTextKeys.statusInactive,
         }),
         onClose: idle ? () => Navigator.of(context).pop() : null,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (location case Location(isActive: false)) ...[
+              _stateBlock(context, location, idle),
+              const SizedBox(height: 20),
+            ],
             ClipRRect(
               borderRadius: BorderRadius.circular(_mapRadius),
-              child: SizedBox(height: _mapHeight, child: _map(context)),
+              child: SizedBox(height: _mapHeight(context), child: _map(context)),
             ),
             const SizedBox(height: 16),
             LocationAreaControl(meters: _form.radiusMeters, onChanged: _form.busy ? null : _form.setRadius, flat: true),
             const SizedBox(height: 24),
             _fields(context),
+            if (location case Location(isActive: true)) ...[
+              const SizedBox(height: 20),
+              _stateBlock(context, location, idle),
+            ],
           ],
         ),
-        leadingActions: [?_quiet(context, idle)],
+        // A thin line above the bottom row.
+        footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+        leadingActions: [
+          if (location != null)
+            Text(
+              context.t(AdminTextKeys.locationChangesNote),
+              style: JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted),
+            ),
+        ],
         actions: _buttons(context, idle),
       );
     },
@@ -206,13 +239,6 @@ class _LocationDialogState extends State<LocationDialog> {
               ),
             ],
           ),
-          if (widget.location case Location(isActive: false)) ...[
-            const SizedBox(height: 14),
-            Text(
-              context.t(AdminTextKeys.locationInactiveNote),
-              style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted),
-            ),
-          ],
           if (_form.failure case final failure?) ...[
             const SizedBox(height: 16),
             Builder(
@@ -227,25 +253,58 @@ class _LocationDialogState extends State<LocationDialog> {
     );
   }
 
-  /// Deactivate (or Reactivate) on the left of the footer.
-  Widget? _quiet(BuildContext context, bool idle) {
-    final location = widget.location;
-    if (location == null) return null;
-    return TextButton(
-      style: TextButton.styleFrom(
-        foregroundColor: location.isActive ? JitanColors.errorStrong : JitanColors.ink,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+  /// Active: Deactivate in its own block, with what it does. Inactive: that
+  /// it is, in a calm band with Reactivate (as on an employee).
+  Widget _stateBlock(BuildContext context, Location location, bool idle) {
+    final active = location.isActive;
+    final colour = active ? JitanColors.errorStrong : JitanColors.ink;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: active ? null : JitanColors.tableHeader,
+        border: active ? Border.all(color: JitanColors.inputBorder) : null,
+        borderRadius: BorderRadius.circular(12),
       ),
-      onPressed: !idle
-          ? null
-          : location.isActive
-          ? () => Navigator.of(context).pop(const LocationDeactivateChosen())
-          : _reactivate,
-      child: Text(
-        context.t(location.isActive ? AdminTextKeys.locationDeactivate : AdminTextKeys.locationReactivate),
-        style: JitanTextStyles.tableCellStrong.copyWith(
-          color: location.isActive ? JitanColors.errorStrong : JitanColors.ink,
-        ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(
+                  context.t(active ? AdminTextKeys.locationDeactivateHeading : AdminTextKeys.locationInactiveTitle),
+                  style: JitanTextStyles.tableCellStrong,
+                ),
+                Text(
+                  context.t(active ? AdminTextKeys.locationDeactivateNote : AdminTextKeys.locationInactiveNote),
+                  style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            onPressed: !idle
+                ? null
+                : active
+                ? () => Navigator.of(context).pop(const LocationDeactivateChosen())
+                : _reactivate,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colour,
+              backgroundColor: JitanColors.surface,
+              side: const BorderSide(color: JitanColors.inputBorder),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              context.t(active ? AdminTextKeys.locationDeactivate : AdminTextKeys.locationReactivate),
+              style: JitanTextStyles.tableCell.copyWith(fontSize: 13, fontWeight: FontWeight.w600, color: colour),
+            ),
+          ),
+        ],
       ),
     );
   }

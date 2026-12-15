@@ -16,7 +16,7 @@ import 'location_map.dart';
 import 'locations_controller.dart';
 import 'locations_table.dart';
 
-/// HR/Admin "Locations" page (Figma `1542:2`; no results `1543:114`, none
+/// HR/Admin "Locations" page (Figma `1694:2`; no results `1543:114`, none
 /// inactive `1543:216`, nothing yet `1543:318`). The ERD has no company on an
 /// address (GAP-03), so this page is not company-scoped.
 class LocationsScreen extends StatefulWidget {
@@ -63,7 +63,12 @@ class _LocationsScreenState extends State<LocationsScreen> {
     if (result == null || !mounted) return;
     switch (result) {
       case LocationSaved(location: final saved):
-        _say(context.t(location == null ? AdminTextKeys.locationAdded : AdminTextKeys.locationUpdated, args: {'location': saved.name}));
+        _say(
+          context.t(
+            location == null ? AdminTextKeys.locationAdded : AdminTextKeys.locationUpdated,
+            args: {'location': saved.name},
+          ),
+        );
       case LocationReactivated(location: final done):
         _say(context.t(AdminTextKeys.locationReactivated, args: {'location': done.name}));
       case LocationDeactivateChosen():
@@ -86,64 +91,97 @@ class _LocationsScreenState extends State<LocationsScreen> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // With locations to show, the toolbar says it all: the counts are on the tabs, Add is beside them.
           JitanPageHeader(
             title: context.t(AdminTextKeys.locationsTitle),
-            subtitle: switch (_controller.state) {
-              LocationsLoaded(:final locations) when locations.isNotEmpty =>
-                context.tPlural(AdminTextKeys.locationsCount, locations.length),
-              _ => context.t(AdminTextKeys.locationsSubtitle),
-            },
-            action: !_hasRecords
-                ? null
-                : JitanPrimaryButton(
-                    label: context.t(AdminTextKeys.locationAdd),
-                    icon: Icons.add,
-                    height: JitanDimensions.controlHeight,
-                    onPressed: _open,
-                  ),
+            subtitle: _hasRecords ? null : context.t(AdminTextKeys.locationsSubtitle),
           ),
-          const SizedBox(height: JitanDimensions.headerToToolbar),
-          if (_hasRecords) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+          if (_hasRecords) ...[const SizedBox(height: 24), _toolbar(context), const SizedBox(height: 16)],
         ],
       ),
     ),
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// A search box and All · Active · Inactive, as on Companies.
+  /// One line, all one height (Figma `1694:2`), as on Companies: at the left
+  /// what is shown, plain tabs with their counts; at the right search and Add.
+  /// Narrower, the tabs go above the other two.
   Widget _toolbar(BuildContext context) {
+    final state = _controller.state;
+    final locations = state is LocationsLoaded ? state.locations : const <Location>[];
+    final active = locations.where((location) => location.isActive).length;
     final search = JitanSearchField(
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
+      leadingIcon: true,
+      height: JitanDimensions.controlHeight,
       hintText: context.t(AdminTextKeys.locationsSearch),
       onChanged: _controller.updateSearch,
     );
-    final status = JitanPillSwitch<LocationStatusFilter?>(
+    final tabs = JitanTextTabs<LocationStatusFilter?>(
       options: [
         (null, context.t(AdminTextKeys.locationsFilterAll)),
         (LocationStatusFilter.active, context.t(CommonTextKeys.statusActive)),
         (LocationStatusFilter.inactive, context.t(CommonTextKeys.statusInactive)),
       ],
+      counts: {
+        null: locations.length,
+        LocationStatusFilter.active: active,
+        LocationStatusFilter.inactive: locations.length - active,
+      },
+      height: JitanDimensions.controlHeight,
       value: _controller.status,
       onChanged: _controller.updateStatus,
     );
+    final add = JitanPrimaryButton(
+      label: context.t(AdminTextKeys.locationAdd),
+      icon: Icons.add,
+      height: JitanDimensions.controlHeight,
+      onPressed: _open,
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < JitanDimensions.phoneBreakpoint
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [search, status],
-            )
-          : Row(
-              spacing: 12,
-              children: [SizedBox(width: 320, child: search), status],
+      builder: (context, constraints) {
+        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search, add]);
+        }
+        if (constraints.maxWidth < _oneLineFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              tabs,
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  add,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Align(alignment: Alignment.centerLeft, child: tabs),
             ),
+            SizedBox(width: 260, child: search),
+            add,
+          ],
+        );
+      },
     );
   }
 
+  /// From this width the tabs, the search and Add fit on one line.
+  static const _oneLineFrom = 860.0;
+
   Widget _content(BuildContext context) => switch (_controller.state) {
     LocationsLoading() => _centered(JitanLoadingState(label: context.t(AdminTextKeys.locationsLoading))),
-    LocationsFailed() => _state(GroupStateText(context.t(AdminTextKeys.locationsLoadFailed), onRetry: _controller.load)),
+    LocationsFailed() => _state(
+      GroupStateText(context.t(AdminTextKeys.locationsLoadFailed), onRetry: _controller.load),
+    ),
     LocationsLoaded(locations: []) => SliverToBoxAdapter(
       child: JitanEmptyPage(
         title: context.t(AdminTextKeys.locationsEmptyTitle),
@@ -162,7 +200,10 @@ class _LocationsScreenState extends State<LocationsScreen> {
   /// (Figma `1543:114`, `1543:216`), calmly on the page itself.
   Widget _nothingShown(BuildContext context) {
     final (title, line) = switch ((_controller.search, _controller.status)) {
-      ('', LocationStatusFilter.inactive) => (AdminTextKeys.locationsNoInactiveTitle, AdminTextKeys.locationsNoInactiveText),
+      ('', LocationStatusFilter.inactive) => (
+        AdminTextKeys.locationsNoInactiveTitle,
+        AdminTextKeys.locationsNoInactiveText,
+      ),
       ('', LocationStatusFilter.active) => (AdminTextKeys.locationsNoActiveTitle, AdminTextKeys.locationsNoActiveText),
       _ => (AdminTextKeys.locationsNoMatchTitle, AdminTextKeys.locationsNoMatchText),
     };
