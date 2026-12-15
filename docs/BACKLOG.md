@@ -485,6 +485,16 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   The lowest area is 10 m (product owner, 2026-12-15; was 25). A phone's position is often
   10 to 30 m off, so an area under about 25 m can miss people who are there: the hint
   "50–100 m works best" stays.
+- 2026-12-15, **Search an address** above the map, in Add location and on a location (Figma
+  `1700:2`, the list `1700:173`, picked `1700:344`): after three letters the addresses the
+  map knows open under the box (`AddressGeocoder.suggest`, Mapbox Geocoding, nearest first);
+  picking one fills Street, Number, Postcode and City, moves the pin there and puts the
+  cursor in Name. The fields stay and can be typed by hand as before. A click on the map
+  with no address yet fills in the one at that spot (`AddressGeocoder.at`); an address HR
+  typed or picked is never replaced by moving the pin. Nothing found is said on the map
+  ("No address found. Place the pin on the map."). The keyboard starts on the search; Tab
+  goes on to Name and the fields, then the map and the area. Not yet in Add project, whose
+  panel is laid out differently (it does get the address at a clicked spot).
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

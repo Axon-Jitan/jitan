@@ -29,6 +29,7 @@ class LocationFormController extends ChangeNotifier {
 
   /// A new location's area: the low end of the recommended 50–100 m.
   static const defaultRadiusMeters = 50;
+
   /// HR chooses the area freely, to the metre (product owner, 2026-12-15).
   static const radiusStepMeters = 1;
   static const _searchDelay = Duration(milliseconds: 700);
@@ -52,6 +53,21 @@ class LocationFormController extends ChangeNotifier {
   late int _radius;
   int get radiusMeters => _radius;
 
+  /// The search found no address for what HR typed.
+  bool _addressNotFound = false;
+  bool get addressNotFound => _addressNotFound;
+
+  /// An address can be searched for (the build has a map).
+  bool get canSearch => _geocoder != null;
+
+  /// Shorter than this, a search would match half the country.
+  static const minSearchLength = 3;
+  static const _lookupDelay = Duration(milliseconds: 500);
+  Timer? _lookup;
+
+  /// While a picked address is written into the fields.
+  bool _filling = false;
+
   /// HR set the pin (or it was stored), so the address no longer moves it.
   late bool _pinPlaced;
   Timer? _search;
@@ -65,8 +81,7 @@ class LocationFormController extends ChangeNotifier {
   String? streetError;
   ApiClientException? failure;
 
-  bool get canSave =>
-      !_busy && name.text.trim().isNotEmpty && street.text.trim().isNotEmpty && _point != null;
+  bool get canSave => !_busy && name.text.trim().isNotEmpty && street.text.trim().isNotEmpty && _point != null;
 
   /// Something differs from the stored location (always true when adding).
   bool get changed {
@@ -104,11 +119,71 @@ class LocationFormController extends ChangeNotifier {
     );
   }
 
+  /// The addresses the map knows for [text], for the list under the search.
+  Future<List<AddressSuggestion>> suggest(String text) async {
+    final geocoder = _geocoder;
+    final typed = text.trim();
+    if (geocoder == null || typed.length < minSearchLength) {
+      _setNotFound(false);
+      return const [];
+    }
+    final found = await geocoder.suggest(typed, near: _point);
+    _setNotFound(found.isEmpty);
+    return found;
+  }
+
+  void _setNotFound(bool value) {
+    if (_addressNotFound == value || _disposed) return;
+    _addressNotFound = value;
+    notifyListeners();
+  }
+
+  /// HR picked [address]: the fields are filled in and the pin goes there.
+  void pick(AddressSuggestion address) {
+    _fill(address);
+    _pinPlaced = true;
+    _search?.cancel();
+    _lookup?.cancel();
+    _point = address.point;
+    _addressNotFound = false;
+    notifyListeners();
+  }
+
+  void _fill(AddressSuggestion address) {
+    String cut(String? value, int max) {
+      final text = value ?? '';
+      return text.length <= max ? text : text.substring(0, max);
+    }
+
+    _filling = true;
+    street.text = cut(address.street, LocationRequest.maxStreetLength);
+    number.text = cut(address.number, LocationRequest.maxNumberLength);
+    zipcode.text = cut(address.zipcode, LocationRequest.maxZipcodeLength);
+    city.text = cut(address.city, LocationRequest.maxCityLength);
+    _filling = false;
+  }
+
   void placePin(GeoPoint point) {
     _pinPlaced = true;
     _search?.cancel();
     _point = point;
+    _addressNotFound = false;
     notifyListeners();
+    _lookUpAddressAt(point);
+  }
+
+  /// With no address typed yet, the one at the pin is filled in. An address
+  /// HR typed or picked is never replaced by moving the pin.
+  void _lookUpAddressAt(GeoPoint point) {
+    final geocoder = _geocoder;
+    _lookup?.cancel();
+    if (geocoder == null || street.text.trim().isNotEmpty) return;
+    _lookup = Timer(_lookupDelay, () async {
+      final found = await geocoder.at(point);
+      if (found == null || _disposed || street.text.trim().isNotEmpty || _point != point) return;
+      _fill(found);
+      notifyListeners();
+    });
   }
 
   void setRadius(int meters) {
@@ -117,6 +192,7 @@ class LocationFormController extends ChangeNotifier {
   }
 
   void _addressChanged() {
+    if (_filling) return;
     notifyListeners();
     final geocoder = _geocoder;
     if (geocoder == null || _pinPlaced) return;
@@ -172,6 +248,7 @@ class LocationFormController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _search?.cancel();
+    _lookup?.cancel();
     for (final field in [name, street, number, box, zipcode, city]) {
       field.dispose();
     }

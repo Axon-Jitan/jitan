@@ -6,6 +6,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../common/api_failure_text.dart';
 import '../l10n/admin_text_keys.dart';
+import 'address_search_field.dart';
 import 'location_area_control.dart';
 import 'location_form_controller.dart';
 import 'location_map.dart';
@@ -51,6 +52,9 @@ Future<LocationDialogResult?> showLocationDialog(
 /// nothing is empty under the fields. The bottom is quiet: a thin line, then
 /// Deactivate at the left of Cancel and Save. An inactive location says so
 /// first, in a calm band with Reactivate. Save waits for a change.
+///
+/// Above the map, "Search an address" (Figma `1700:2`): picking one fills the
+/// address and moves the pin, and the cursor goes to Name.
 class LocationDialog extends StatefulWidget {
   const LocationDialog({super.key, required this.api, required this.maps, this.location});
 
@@ -72,10 +76,13 @@ class _LocationDialogState extends State<LocationDialog> {
   /// rows of fields and the buttons; and the band of an inactive location.
   static const _restHeight = 571.0;
   static const _inactiveBandHeight = 88.0;
+  static const _searchHeight = 60.0;
+
+  final _nameFocus = FocusNode();
 
   double _mapHeight(BuildContext context) {
     final inactive = widget.location?.isActive == false;
-    final rest = _restHeight + (inactive ? _inactiveBandHeight : 0);
+    final rest = _restHeight + (inactive ? _inactiveBandHeight : 0) + (_form.canSearch ? _searchHeight : 0);
     return (MediaQuery.sizeOf(context).height - rest).clamp(_mapMinHeight, _mapMaxHeight);
   }
 
@@ -88,6 +95,7 @@ class _LocationDialogState extends State<LocationDialog> {
 
   @override
   void dispose() {
+    _nameFocus.dispose();
     _form.dispose();
     super.dispose();
   }
@@ -124,19 +132,52 @@ class _LocationDialogState extends State<LocationDialog> {
           _ => CommonTextKeys.statusInactive,
         }),
         onClose: idle ? () => Navigator.of(context).pop() : null,
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (location case Location(isActive: false)) ...[_inactiveBand(context, idle), const SizedBox(height: 20)],
-            ClipRRect(
-              borderRadius: BorderRadius.circular(_mapRadius),
-              child: SizedBox(height: _mapHeight(context), child: _map(context)),
-            ),
-            const SizedBox(height: 16),
-            LocationAreaControl(meters: _form.radiusMeters, onChanged: _form.busy ? null : _form.setRadius, flat: true),
-            const SizedBox(height: 24),
-            _fields(context),
-          ],
+        // Tab goes from the search to the fields, and only then to the map
+        // and the area: what HR types comes first.
+        body: FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (location case Location(isActive: false)) ...[
+                FocusTraversalOrder(order: const NumericFocusOrder(0), child: _inactiveBand(context, idle)),
+                const SizedBox(height: 20),
+              ],
+              if (_form.canSearch) ...[
+                FocusTraversalOrder(
+                  order: const NumericFocusOrder(1),
+                  child: AddressSearchField(
+                    form: _form,
+                    enabled: !_form.busy,
+                    autofocus: location == null,
+                    // The name is what is left to type.
+                    onPicked: () {
+                      if (_form.name.text.trim().isEmpty) _nameFocus.requestFocus();
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              FocusTraversalOrder(
+                order: const NumericFocusOrder(3),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(_mapRadius),
+                  child: SizedBox(height: _mapHeight(context), child: _map(context)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FocusTraversalOrder(
+                order: const NumericFocusOrder(4),
+                child: LocationAreaControl(
+                  meters: _form.radiusMeters,
+                  onChanged: _form.busy ? null : _form.setRadius,
+                  flat: true,
+                ),
+              ),
+              const SizedBox(height: 24),
+              FocusTraversalOrder(order: const NumericFocusOrder(2), child: _fields(context)),
+            ],
+          ),
         ),
         // A thin line above the bottom row.
         footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
@@ -159,7 +200,8 @@ class _LocationDialogState extends State<LocationDialog> {
             label: context.t(AdminTextKeys.locationFieldName),
             controller: _form.name,
             enabled: enabled,
-            autofocus: !editing,
+            focusNode: _nameFocus,
+            autofocus: !editing && !_form.canSearch,
             hintText: context.t(AdminTextKeys.locationFieldNameHint),
             maxLength: LocationRequest.maxNameLength,
             errorText: _form.nameError == null ? null : context.t(_form.nameError!),
@@ -307,6 +349,12 @@ class _LocationDialogState extends State<LocationDialog> {
     ),
   ];
 
-  Widget _map(BuildContext context) =>
-      LocationMapPanel(form: _form, maps: widget.maps, busy: _form.busy, showClose: false, showArea: false);
+  Widget _map(BuildContext context) => LocationMapPanel(
+    form: _form,
+    maps: widget.maps,
+    busy: _form.busy,
+    showClose: false,
+    showArea: false,
+    searchOffered: _form.canSearch,
+  );
 }

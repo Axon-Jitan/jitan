@@ -1045,6 +1045,9 @@ abstract final class AdminTextKeys {
   static const locationAreaHint = 'location.area.hint';
   static const locationMapDrag = 'location.map.drag';
   static const locationMapPlace = 'location.map.place';
+  static const locationMapPlaceOr = 'location.map.placeOr';
+  static const locationMapNotFound = 'location.map.notFound';
+  static const locationSearchAddress = 'location.searchAddress';
   static const locationMapNotSetUp = 'location.map.notSetUp';
   static const locationErrorName = 'location.error.name';
   static const locationErrorNameDuplicate = 'location.error.nameDuplicate';

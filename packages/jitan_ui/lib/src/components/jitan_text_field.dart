@@ -23,10 +23,14 @@ class JitanTextField extends StatelessWidget {
     this.maxLines = 1,
     this.obscureText = false,
     this.note,
+    this.focusNode,
   });
 
   final String label;
   final TextEditingController controller;
+
+  /// For a form that moves the cursor here itself.
+  final FocusNode? focusNode;
   final String? hintText;
 
   /// Shown under the field, with a red outline, when not null.
@@ -59,6 +63,7 @@ class JitanTextField extends StatelessWidget {
         note: note,
         child: TextField(
           controller: controller,
+          focusNode: focusNode,
           obscureText: obscureText,
           enabled: enabled,
           autofocus: autofocus,

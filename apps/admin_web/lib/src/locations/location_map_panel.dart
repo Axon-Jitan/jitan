@@ -16,6 +16,7 @@ class LocationMapPanel extends StatelessWidget {
     required this.busy,
     this.showClose = true,
     this.showArea = true,
+    this.searchOffered = false,
   });
 
   final LocationFormController form;
@@ -28,6 +29,10 @@ class LocationMapPanel extends StatelessWidget {
   /// The area slider on the map; off in the side panel, which shows it
   /// under the map.
   final bool showArea;
+
+  /// An address search sits above the map, so clicking the map is the other
+  /// way to place the pin.
+  final bool searchOffered;
 
   /// Required by Mapbox, in every language.
   static const _attribution = '© Mapbox © OpenStreetMap';
@@ -50,7 +55,17 @@ class LocationMapPanel extends StatelessWidget {
         Positioned(
           top: 20,
           left: 20,
-          child: LocationMapHint(context.t(form.point == null ? AdminTextKeys.locationMapPlace : AdminTextKeys.locationMapDrag)),
+          child: LocationMapHint(
+            context.t(
+              form.addressNotFound
+                  ? AdminTextKeys.locationMapNotFound
+                  : form.point != null
+                  ? AdminTextKeys.locationMapDrag
+                  : searchOffered
+                  ? AdminTextKeys.locationMapPlaceOr
+                  : AdminTextKeys.locationMapPlace,
+            ),
+          ),
         ),
         if (showClose)
           Positioned(
@@ -76,7 +91,11 @@ class LocationMapPanel extends StatelessWidget {
             bottom: 28,
             child: LocationAreaControl(meters: form.radiusMeters, onChanged: busy ? null : form.setRadius),
           ),
-        const Positioned(left: 22, bottom: 8, child: Text(_attribution, style: TextStyle(fontSize: 9, color: JitanColors.inkMuted))),
+        const Positioned(
+          left: 22,
+          bottom: 8,
+          child: Text(_attribution, style: TextStyle(fontSize: 9, color: JitanColors.inkMuted)),
+        ),
       ],
     );
   }
@@ -91,7 +110,10 @@ class LocationMapHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-    decoration: BoxDecoration(color: JitanColors.surface.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(
+      color: JitanColors.surface.withValues(alpha: 0.94),
+      borderRadius: BorderRadius.circular(999),
+    ),
     child: Text(text, style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 12)),
   );
 }

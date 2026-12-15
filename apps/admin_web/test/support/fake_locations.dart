@@ -94,6 +94,26 @@ class FakeGeocoder implements AddressGeocoder {
     searches.add(address);
     return result;
   }
+
+  /// What the search under "Search an address" finds.
+  var suggestions = <AddressSuggestion>[];
+  final suggested = <String>[];
+
+  @override
+  Future<List<AddressSuggestion>> suggest(String text, {GeoPoint? near}) async {
+    suggested.add(text);
+    return suggestions;
+  }
+
+  /// The address at a spot HR clicked.
+  AddressSuggestion? here;
+  final lookedUp = <GeoPoint>[];
+
+  @override
+  Future<AddressSuggestion?> at(GeoPoint point) async {
+    lookedUp.add(point);
+    return here;
+  }
 }
 
 /// A plain box for the map: tapping it places the pin.

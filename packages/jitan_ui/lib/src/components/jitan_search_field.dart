@@ -21,6 +21,10 @@ class JitanSearchField extends StatefulWidget {
     this.clearTooltip = 'Clear',
     this.leadingIcon = false,
     this.height,
+    this.focusNode,
+    this.onSubmitted,
+    this.autofocus = false,
+    this.enabled = true,
   });
 
   final String hintText;
@@ -35,6 +39,14 @@ class JitanSearchField extends StatefulWidget {
   /// toolbar whose controls are all [JitanDimensions.controlHeight].
   final double? height;
 
+  /// For a caller that follows the focus itself (a list of suggestions).
+  final FocusNode? focusNode;
+
+  /// Enter in the field.
+  final ValueChanged<String>? onSubmitted;
+  final bool autofocus;
+  final bool enabled;
+
   /// The × button's tooltip and accessible name (translated by the caller).
   final String clearTooltip;
 
@@ -44,7 +56,9 @@ class JitanSearchField extends StatefulWidget {
 
 class _JitanSearchFieldState extends State<JitanSearchField> {
   TextEditingController? _own;
-  final _focus = FocusNode();
+  FocusNode? _ownFocus;
+
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   TextEditingController get _controller => widget.controller ?? (_own ??= TextEditingController());
 
@@ -68,7 +82,8 @@ class _JitanSearchFieldState extends State<JitanSearchField> {
   void dispose() {
     _controller.removeListener(_rebuild);
     _own?.dispose();
-    _focus.dispose();
+    _focus.removeListener(_rebuild);
+    _ownFocus?.dispose();
     super.dispose();
   }
 
@@ -86,7 +101,7 @@ class _JitanSearchFieldState extends State<JitanSearchField> {
     final clear = hasText
         ? IconButton(
             tooltip: widget.clearTooltip,
-            onPressed: _clear,
+            onPressed: widget.enabled ? _clear : null,
             icon: const Icon(Icons.close_rounded, size: 16, color: JitanColors.inkMuted),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 28, height: 28),
@@ -102,6 +117,9 @@ class _JitanSearchFieldState extends State<JitanSearchField> {
         controller: _controller,
         focusNode: _focus,
         onChanged: widget.onChanged,
+        onSubmitted: widget.onSubmitted,
+        autofocus: widget.autofocus,
+        enabled: widget.enabled,
         style: JitanTextStyles.inputText,
         cursorColor: JitanColors.ink,
         textInputAction: TextInputAction.search,
