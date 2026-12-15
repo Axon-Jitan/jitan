@@ -96,7 +96,11 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Last 7 days · 16 – 22 Oct 2026 · 1 day to review'), findsOneWidget);
+    expect(find.textContaining('day to review'), findsNothing, reason: 'the count is on the To review tab');
+    expect(_tabs(tester).counts, {TimeRecordStatusFilter.toReview: 1});
+    for (final tab in ['All', 'To review', 'Finished', 'More']) {
+      expect(find.text(tab), findsOneWidget, reason: tab);
+    }
     for (final header in ['Employee', 'Rounded', 'Actual', 'How', 'Status']) {
       expect(find.text(header), findsOneWidget, reason: header);
     }
@@ -116,22 +120,37 @@ void main() {
     expect(find.text('Automatic'), findsOneWidget);
     expect(find.text('Fix'), findsOneWidget, reason: 'only the missing finish asks HR to act');
     expect(find.text('View'), findsNothing);
-    expect(find.text('Clear'), findsNothing, reason: 'nothing is filtered');
   });
 
-  testWidgets('Show narrows the loaded days; company and period reload; Clear', (tester) async {
+  testWidgets('the tabs and More narrow the loaded days; company and period reload', (tester) async {
     final (api, _) = await _pump(tester);
     api.succeed([_working, _complete, _missing]);
     await tester.pump();
     await tester.pump();
 
-    tester.widget<JitanFilterSelect<TimeRecordStatusFilter?>>(find.byType(JitanFilterSelect<TimeRecordStatusFilter?>)).onChanged(
-      const TimeRecordStatusFilter.only(TimeRecordStatus.missingFinish),
-    );
-    await tester.pump();
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    for (final choice in ['On time', 'Late', 'Left early', 'Corrected', 'Pending review', 'Not started']) {
+      expect(find.text(choice), findsOneWidget, reason: choice);
+    }
+    await tester.ensureVisible(find.widgetWithText(JitanMenuItem, 'Missing finish'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(JitanMenuItem, 'Missing finish'));
+    await tester.pumpAndSettle();
+    expect(find.text('More'), findsNothing, reason: 'the tab says what was chosen');
     expect(find.text('Kevin De Vos'), findsOneWidget);
     expect(find.text('Disan Ssebowa'), findsNothing);
     expect(api.calls, hasLength(1), reason: 'the status needs no reload');
+
+    await tester.tap(find.text('Finished'));
+    await tester.pump();
+    expect(find.text('More'), findsOneWidget);
+    expect(find.text('Disan Ssebowa'), findsOneWidget);
+    expect(find.text('Kevin De Vos'), findsNothing);
+
+    await tester.tap(find.text('To review'));
+    await tester.pump();
+    expect(find.text('Kevin De Vos'), findsOneWidget);
 
     tester.widget<JitanFilterSelect<int?>>(find.byType(JitanFilterSelect<int?>)).onChanged(7);
     await tester.pump();
@@ -147,10 +166,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('No matching records'), findsOneWidget, reason: 'filters are set');
-
-    await tester.tap(find.text('Clear'));
-    await tester.pump();
-    expect(api.calls.last, (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22), null, ''));
+    expect(find.text('Clear'), findsNothing, reason: 'All, the × in the search and All companies undo each filter');
   });
 
   testWidgets('opened for one employee (from the Dashboard): the search is filled in and sent, and nothing pops up', (tester) async {
@@ -222,8 +238,7 @@ void main() {
 
     expect((api.calls.single.$1, api.calls.single.$2), (DateTime.utc(2026, 10, 1), DateTime.utc(2026, 10, 23)));
     expect(find.text('1 – 23 Oct 2026'), findsOneWidget, reason: 'the period button');
-    expect(find.text('1 – 23 Oct 2026 · 1 day to review'), findsOneWidget);
-    expect(find.text('To review'), findsOneWidget);
+    expect(_tabs(tester).value, TimeRecordStatusFilter.toReview);
     expect(find.text('Kevin De Vos'), findsOneWidget, reason: 'the missing finish');
     expect(find.text('Disan Ssebowa'), findsNothing);
 
@@ -278,6 +293,9 @@ void main() {
 }
 
 /// Picks [preset] in the period button, as the picker would.
+JitanTextTabs<TimeRecordStatusFilter?> _tabs(WidgetTester tester) =>
+    tester.widget(find.byType(JitanTextTabs<TimeRecordStatusFilter?>));
+
 void _choose(WidgetTester tester, PeriodPreset preset) =>
     tester.widget<PeriodButton>(find.byType(PeriodButton)).onChanged(ChosenPeriod.of(preset, _today()));
 

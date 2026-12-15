@@ -82,7 +82,7 @@ class TimeRecordsController extends ChangeNotifier {
   };
 
   /// The days loaded with something for HR to fix or review, whatever the
-  /// status filter shows (the header's "24 days to review").
+  /// status filter shows (the count on the To review tab).
   int get toReviewCount => switch (_state) {
     TimeRecordsLoaded(:final days) => days.where(TimeRecordStatusFilter.toReview.lets).length,
     _ => 0,
@@ -134,16 +134,6 @@ class TimeRecordsController extends ChangeNotifier {
     _search = search;
     _searchTimer?.cancel();
     _searchTimer = Timer(searchDelay, load);
-  }
-
-  /// "Clear": every company, the last 7 days, all days, no search.
-  void resetAll() {
-    _searchTimer?.cancel();
-    _companyId = null;
-    _search = '';
-    _period = ChosenPeriod.of(_defaultPreset, _today());
-    _status = null;
-    load();
   }
 
   void _emit(TimeRecordsState state) {

@@ -165,16 +165,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
           children: [
             JitanPageHeader(
               title: context.t(AdminTextKeys.reportTitle),
-              subtitle: context.t(AdminTextKeys.reportSubtitle),
               action: reportHeaderActions(
                 PeriodButton(period: _controller.period, today: _now, expanded: _phone(context), onChanged: _changePeriod),
                 ReportExportButton(onExcel: _exportExcel, onCsv: _exportCsv, enabled: loaded),
                 phone: _phone(context),
               ),
             ),
-            const SizedBox(height: JitanDimensions.headerToToolbar),
+            const SizedBox(height: 24),
             _toolbar(context),
-            const SizedBox(height: JitanDimensions.toolbarToTable),
+            const SizedBox(height: 16),
             if (loaded) ...[
               ReportTotalsCard(employees: _controller.visible, onReview: _openReview),
               const SizedBox(height: 16),
@@ -193,6 +192,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
       final search = JitanSearchField(
         clearTooltip: context.t(CommonTextKeys.searchClear),
         outlined: true,
+        leadingIcon: true,
+        height: JitanDimensions.controlHeight,
         hintText: context.t(AdminTextKeys.reportSearch),
         onChanged: _controller.updateSearch,
       );
@@ -200,13 +201,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
         label: context.t(AdminTextKeys.reportCompany),
         value: _controller.companyId,
         expanded: phone,
+        alignEnd: !phone,
         options: [
           JitanSelectOption(value: null, label: context.t(AdminTextKeys.reportCompanyAll)),
           for (final c in _companies ?? const <CompanySummary>[]) JitanSelectOption(value: c.id, label: c.name),
         ],
         onChanged: _controller.updateCompany,
       );
-      return reportToolbar(phone: phone, viewSwitch: _switch(), search: search, filters: [company]);
+      return reportToolbar(width: constraints.maxWidth, viewSwitch: _switch(), search: search, filters: [company]);
     },
   );
 

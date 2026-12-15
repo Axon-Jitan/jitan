@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:admin_web/src/period/period_button.dart';
+import 'package:admin_web/src/reports/report_view_switch.dart';
 import 'package:admin_web/src/reports/reports_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,7 +82,7 @@ void main() {
 
     expect(api.projectCalls, [(DateTime(2026, 10), DateTime(2026, 10, 23))]);
     expect(find.byType(PeriodButton), findsOneWidget);
-    expect(find.text('Worked hours and travel per project, for invoicing.'), findsOneWidget);
+    expect(tester.widget<JitanTextTabs<ReportView>>(find.byType(JitanTextTabs<ReportView>)).value, ReportView.projects);
     expect(find.text('Company'), findsNothing, reason: 'a project has no company');
     expect(find.textContaining('P-1042 Office refurbishment'), findsOneWidget);
     expect(find.text('412 km'), findsWidgets);

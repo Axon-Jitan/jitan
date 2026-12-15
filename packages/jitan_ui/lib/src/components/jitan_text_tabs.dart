@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../theme/jitan_colors.dart';
 import '../theme/jitan_text_styles.dart';
+import 'jitan_select_field.dart';
 
 /// A few views of one list as plain words, the chosen one dark with a thin
 /// line under it (Figma `1669:2` "All 11 · Active 10 · Inactive 1"): no
 /// track and no boxes, so the list below stays the subject. Each can carry
-/// how many it holds.
+/// how many it holds. The rarer views sit behind a last tab, [more], that
+/// opens a menu (Figma `HR / Time records V3 — More menu`).
 class JitanTextTabs<T> extends StatelessWidget {
   const JitanTextTabs({
     super.key,
@@ -14,8 +16,13 @@ class JitanTextTabs<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.counts,
+    this.more,
     this.height = 40,
   });
+
+  /// A last tab that opens a menu of further choices: "More" until one of
+  /// them is chosen, then that choice's label, dark with the line under it.
+  final ({String label, List<(T, String)> options})? more;
 
   /// Each choice and its label, in order.
   final List<(T, String)> options;
@@ -42,15 +49,80 @@ class JitanTextTabs<T> extends StatelessWidget {
             selected: option == value,
             onTap: () => onChanged(option),
           ),
+        if (more case final more?)
+          _MoreTab<T>(label: more.label, options: more.options, value: value, height: height, onChanged: onChanged),
       ],
     ),
   );
 }
 
-class _Tab extends StatelessWidget {
-  const _Tab({required this.label, required this.selected, required this.onTap, required this.height, this.count});
+/// The tab that opens the menu of the other choices.
+class _MoreTab<T> extends StatefulWidget {
+  const _MoreTab({
+    required this.label,
+    required this.options,
+    required this.value,
+    required this.height,
+    required this.onChanged,
+  });
 
   final String label;
+  final List<(T, String)> options;
+  final T value;
+  final double height;
+  final ValueChanged<T> onChanged;
+
+  @override
+  State<_MoreTab<T>> createState() => _MoreTabState<T>();
+}
+
+class _MoreTabState<T> extends State<_MoreTab<T>> {
+  final _menu = MenuController();
+
+  static const _menuWidth = 220.0;
+  static const _menuInset = 6.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final chosen = widget.options.where((o) => o.$1 == widget.value).firstOrNull;
+    return MenuAnchor(
+      controller: _menu,
+      alignmentOffset: const Offset(0, 2),
+      style: jitanMenuStyle(_menuWidth),
+      menuChildren: [
+        for (final (option, label) in widget.options)
+          JitanMenuItem(
+            label: label,
+            selected: option == widget.value,
+            width: _menuWidth - _menuInset * 2,
+            onPressed: () => widget.onChanged(option),
+          ),
+      ],
+      builder: (context, menu, _) => _Tab(
+        label: chosen?.$2 ?? widget.label,
+        height: widget.height,
+        selected: chosen != null,
+        opens: true,
+        onTap: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.height,
+    this.count,
+    this.opens = false,
+  });
+
+  final String label;
+
+  /// Opens a menu: a small chevron follows, and it can be pressed while chosen.
+  final bool opens;
   final int? count;
   final double height;
   final bool selected;
@@ -65,7 +137,7 @@ class _Tab extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(6),
         hoverColor: Colors.transparent,
-        onTap: selected ? null : onTap,
+        onTap: selected && !opens ? null : onTap,
         child: Container(
           height: height,
           padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -73,9 +145,7 @@ class _Tab extends StatelessWidget {
           child: DecoratedBox(
             // The line belongs to the words: as wide as they are.
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: selected ? JitanColors.ink : Colors.transparent, width: 2),
-              ),
+              border: Border(bottom: BorderSide(color: selected ? JitanColors.ink : Colors.transparent, width: 2)),
             ),
             child: SizedBox(
               height: height,
@@ -97,6 +167,12 @@ class _Tab extends StatelessWidget {
                         fontSize: 13,
                         color: selected ? JitanColors.inkMuted : JitanColors.disabledText,
                       ),
+                    ),
+                  if (opens)
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 16,
+                      color: selected ? JitanColors.ink : JitanColors.inkMuted,
                     ),
                 ],
               ),

@@ -16,9 +16,10 @@ class TimeRecordCardRow {
   final List<Widget> values;
 }
 
-/// The soft grey card of the Time records pop-ups (Figma `1566:2`,
-/// `1566:272`, `1566:788`, `1566:1040`): small column headings, then a row
-/// per time with its values in fixed columns, thin lines between them.
+/// The times of a Time records or Reports panel (Figma `HR / Time records
+/// V3 — a day` `1710:2`, `1711:2`, `1711:566`, `1711:842`; a grey card
+/// before): small column headings, then a row per time with its values in
+/// fixed columns, on thin lines across the panel.
 class TimeRecordCard extends StatelessWidget {
   const TimeRecordCard({
     super.key,
@@ -51,12 +52,12 @@ class TimeRecordCard extends StatelessWidget {
     ),
   );
 
-  static const _line = Divider(height: 1, thickness: 1, color: JitanColors.cardBorder);
+  static const _line = Divider(height: 1, thickness: 1, color: JitanColors.inputBorder);
 
   @override
   Widget build(BuildContext context) {
     final headings = this.headings;
-    return LayoutBuilder(builder: (context, constraints) => _card(headings, _fitted(constraints.maxWidth - 40)));
+    return LayoutBuilder(builder: (context, constraints) => _card(headings, _fitted(constraints.maxWidth)));
   }
 
   /// The value columns, narrower on a phone so the label keeps room.
@@ -69,31 +70,29 @@ class TimeRecordCard extends StatelessWidget {
   static const _labelMin = 72.0;
 
   Widget _card(List<String>? headings, List<double> widths) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      decoration: BoxDecoration(color: JitanColors.tableHeader, borderRadius: BorderRadius.circular(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (headings != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10, bottom: 4),
-              child: _columns(widths, labelHeading == null ? const SizedBox.shrink() : _headingText(labelHeading!), [
-                for (final heading in headings) _headingText(heading),
-              ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _line,
+        if (headings != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 6),
+            child: _columns(widths, labelHeading == null ? const SizedBox.shrink() : _headingText(labelHeading!), [
+              for (final heading in headings) _headingText(heading),
+            ]),
+          ),
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0 || headings != null) _line,
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: compact ? 44 : 52),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
+              child: _columns(widths, row.leading ?? _label(row), row.values),
             ),
-          for (final (i, row) in rows.indexed) ...[
-            if (i > 0 || headings != null) _line,
-            ConstrainedBox(
-              constraints: BoxConstraints(minHeight: compact ? 44 : 52),
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
-                child: _columns(widths, row.leading ?? _label(row), row.values),
-              ),
-            ),
-          ],
+          ),
         ],
-      ),
+        _line,
+      ],
     );
   }
 
@@ -104,19 +103,33 @@ class TimeRecordCard extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text(row.label, style: JitanTextStyles.tableCell.copyWith(fontSize: 15, color: JitanColors.ink, fontWeight: FontWeight.w500)),
+      Text(
+        row.label,
+        style: JitanTextStyles.tableCell.copyWith(fontSize: 15, color: JitanColors.ink, fontWeight: FontWeight.w500),
+      ),
       if (row.detail case final detail?) ...[
         const SizedBox(height: 2),
-        Text(detail, style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: row.detailColor ?? JitanColors.inkMuted)),
+        Text(
+          detail,
+          style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: row.detailColor ?? JitanColors.inkMuted),
+        ),
       ],
     ],
   );
 
   Widget _columns(List<double> widths, Widget label, List<Widget> values) => Row(
     children: [
-      Expanded(child: Align(alignment: Alignment.centerLeft, child: label)),
+      Expanded(
+        child: Align(alignment: Alignment.centerLeft, child: label),
+      ),
       for (final (i, value) in values.indexed)
-        SizedBox(width: widths[i], child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: value))),
+        SizedBox(
+          width: widths[i],
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(fit: BoxFit.scaleDown, child: value),
+          ),
+        ),
     ],
   );
 }
@@ -133,7 +146,10 @@ class TimeRecordNote extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 8,
     children: [
-      const Padding(padding: EdgeInsets.only(top: 1), child: Icon(Icons.info_outline, size: 14, color: JitanColors.inkMuted)),
+      const Padding(
+        padding: EdgeInsets.only(top: 1),
+        child: Icon(Icons.info_outline, size: 14, color: JitanColors.inkMuted),
+      ),
       Expanded(child: Text(text, style: JitanTextStyles.stateMessage.copyWith(fontSize: 13))),
     ],
   );
@@ -156,7 +172,10 @@ class TimeRecordNotice extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: JitanTextStyles.stateMessage.copyWith(fontSize: 13, color: warning ? JitanColors.warning : JitanColors.ink),
+      style: JitanTextStyles.stateMessage.copyWith(
+        fontSize: 13,
+        color: warning ? JitanColors.warning : JitanColors.ink,
+      ),
     ),
   );
 }

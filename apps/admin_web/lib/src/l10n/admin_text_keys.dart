@@ -239,8 +239,6 @@ abstract final class AdminTextKeys {
 
   // Time records (Figma 160:2, 160:94)
   static const timeRecordsTitle = 'timeRecords.title';
-  static const timeRecordsToReviewDays = 'timeRecords.toReviewDays';
-  static const timeRecordsFilterShow = 'timeRecords.filter.show';
   static const timeRecordsLoadFailed = 'timeRecords.loadFailed';
   static const timeRecordsDayToday = 'timeRecords.day.today';
   static const timeRecordsDayYesterday = 'timeRecords.day.yesterday';
@@ -265,6 +263,7 @@ abstract final class AdminTextKeys {
   static const timeRecordsAttendanceLate = 'timeRecords.attendance.late';
   static const timeRecordsAttendanceLeftEarly = 'timeRecords.attendance.leftEarly';
   static const timeRecordsStatusAll = 'timeRecords.status.all';
+  static const timeRecordsTabMore = 'timeRecords.tab.more';
   static const timeRecordsStatusComplete = 'timeRecords.status.complete';
   static const timeRecordsStatusWorking = 'timeRecords.status.working';
   static const timeRecordsStatusMissingFinish = 'timeRecords.status.missingFinish';
@@ -273,7 +272,6 @@ abstract final class AdminTextKeys {
   static const timeRecordsStatusPendingReview = 'timeRecords.status.pendingReview';
   static const timeRecordsStatusNonWork = 'timeRecords.status.nonWork';
   static const timeRecordsStatusNoRegistration = 'timeRecords.status.noRegistration';
-  static const timeRecordsResetAll = 'timeRecords.resetAll';
   static const timeRecordsColumnEmployee = 'timeRecords.column.employee';
   static const timeRecordsColumnRounded = 'timeRecords.column.rounded';
   static const timeRecordsColumnActual = 'timeRecords.column.actual';
@@ -945,7 +943,6 @@ abstract final class AdminTextKeys {
   static const reportNoMatchText = 'report.noMatch.text';
   static const reportProjectsNoMatchText = 'report.projects.noMatch.text';
   static const reportColumnHours = 'report.column.hours';
-  static const reportSubtitle = 'report.subtitle';
   static const reportExport = 'report.export';
   static const reportExportExcel = 'report.export.excel';
   static const reportExportCsv = 'report.export.csv';
@@ -989,7 +986,6 @@ abstract final class AdminTextKeys {
   static const reportFileToReview = 'report.file.toReview';
   static const reportViewEmployees = 'report.view.employees';
   static const reportViewProjects = 'report.view.projects';
-  static const reportProjectsSubtitle = 'report.projects.subtitle';
   static const reportProjectsSearch = 'report.projects.search';
   static const reportTotalProjects = 'report.total.projects';
   static const reportColumnProject = 'report.column.project';

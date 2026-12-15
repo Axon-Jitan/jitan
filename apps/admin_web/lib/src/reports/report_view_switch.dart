@@ -6,7 +6,8 @@ import '../l10n/admin_text_keys.dart';
 /// Which report the Reports page shows.
 enum ReportView { employees, projects }
 
-/// "Employees | Projects", the first thing in the toolbar (Figma `1571:2`).
+/// "Employees · Projects" as plain tabs, the first thing in the toolbar
+/// (Figma `HR / Reports V3` `1710:298`, `1711:1123`).
 class ReportViewSwitch extends StatelessWidget {
   const ReportViewSwitch({super.key, required this.value, required this.onChanged});
 
@@ -14,11 +15,12 @@ class ReportViewSwitch extends StatelessWidget {
   final ValueChanged<ReportView> onChanged;
 
   @override
-  Widget build(BuildContext context) => JitanPillSwitch<ReportView>(
+  Widget build(BuildContext context) => JitanTextTabs<ReportView>(
     options: [
       (ReportView.employees, context.t(AdminTextKeys.reportViewEmployees)),
       (ReportView.projects, context.t(AdminTextKeys.reportViewProjects)),
     ],
+    height: JitanDimensions.controlHeight,
     value: value,
     onChanged: onChanged,
   );

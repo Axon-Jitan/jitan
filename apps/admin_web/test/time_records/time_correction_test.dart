@@ -270,6 +270,8 @@ void main() {
     await tester.pump();
     api.succeed([both]);
     await tester.pump();
+    await tester.pump();
+    expect(api.calls, hasLength(2), reason: 'one load, one reload for the company');
 
     await _open(tester, 'Fix');
     await tester.tap(find.text('Not a work day'));

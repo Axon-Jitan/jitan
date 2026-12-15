@@ -9,17 +9,16 @@ import '../l10n/admin_text_keys.dart';
 import 'time_correction_flow.dart';
 import 'time_record_dialog.dart';
 import 'time_record_text.dart';
-import '../period/chosen_period.dart';
 import '../period/period_button.dart';
-import '../period/period_text.dart';
 import 'time_record_status_filter.dart';
 import 'time_records_controller.dart';
 import 'time_records_days.dart';
 
-/// HR/Admin "Time records" (Figma `HR / Time records V2 — page` `1565:2`):
+/// HR/Admin "Time records" (Figma `HR / Time records V3 — page` `1709:2`):
 /// every employee's days in a period, grouped by day, with the period at the
-/// top right, a search and the Company and Show filters, and a day's pop-up
-/// (`1566:2`) and its corrections (`1566:272`, `1566:788`, `1566:1040`).
+/// top right, what is shown as plain tabs, the search and the company, and a
+/// day's panel (`1710:2`) and its corrections (`1711:2`, `1711:283`,
+/// `1711:566`, `1711:842`).
 class TimeRecordsScreen extends StatefulWidget {
   const TimeRecordsScreen({super.key, required this.api, required this.companiesApi, this.today, this.status, this.range, this.search});
 
@@ -73,11 +72,6 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
     super.dispose();
   }
 
-  void _resetAll() {
-    _search.clear();
-    _controller.resetAll();
-  }
-
   @override
   Widget build(BuildContext context) => JitanListPage(
     top: ListenableBuilder(
@@ -87,30 +81,16 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
         children: [
           JitanPageHeader(
             title: context.t(AdminTextKeys.timeRecordsTitle),
-            subtitle: _subtitle(context),
             action: _period(context),
           ),
-          const SizedBox(height: JitanDimensions.headerToToolbar),
+          const SizedBox(height: 24),
           _toolbar(context),
-          const SizedBox(height: JitanDimensions.toolbarToTable),
+          const SizedBox(height: 16),
         ],
       ),
     ),
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
-
-  /// "Last 7 days · 5 – 11 Dec 2026 · 24 days to review"; a custom period
-  /// shows its days only.
-  String _subtitle(BuildContext context) {
-    final (from, to) = _controller.dates;
-    final preset = _controller.period.preset;
-    final toReview = _controller.toReviewCount;
-    return [
-      if (preset != PeriodPreset.custom) context.t(preset.labelKey),
-      PeriodText.range(context, from, to),
-      if (toReview > 0) context.tPlural(AdminTextKeys.timeRecordsToReviewDays, toReview),
-    ].join(' · ');
-  }
 
   /// The Dashboard's period picker (Figma "Time records V2 — period").
   Widget _period(BuildContext context) => PeriodButton(
@@ -120,12 +100,18 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
     expanded: MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint,
   );
 
+  /// One line (Figma `1709:2`), as on Companies: at the left what is shown,
+  /// plain tabs with the days to review counted and the rarer statuses
+  /// behind More (`1711:1588`); at the right the search and the company.
+  /// Narrower, the tabs go above the other two; on a phone all three stack.
   Widget _toolbar(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final phone = constraints.maxWidth < JitanDimensions.phoneBreakpoint;
       final search = JitanSearchField(
         clearTooltip: context.t(CommonTextKeys.searchClear),
         outlined: true,
+        leadingIcon: true,
+        height: JitanDimensions.controlHeight,
         controller: _search,
         hintText: context.t(AdminTextKeys.timeRecordsFilterEmployeeHint),
         onChanged: _controller.updateSearch,
@@ -134,57 +120,62 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
         label: context.t(AdminTextKeys.timeRecordsFilterCompany),
         value: _controller.companyId,
         expanded: phone,
+        alignEnd: !phone,
         options: [
           JitanSelectOption(value: null, label: context.t(AdminTextKeys.employeeFilterCompanyAll)),
           for (final c in _companies ?? const <CompanySummary>[]) JitanSelectOption(value: c.id, label: c.name),
         ],
         onChanged: _controller.selectCompany,
       );
-      final show = JitanFilterSelect<TimeRecordStatusFilter?>(
-        label: context.t(AdminTextKeys.timeRecordsFilterShow),
-        value: _controller.status,
-        expanded: phone,
+      final tabs = JitanTextTabs<TimeRecordStatusFilter?>(
         options: [
-          JitanSelectOption(value: null, label: context.t(AdminTextKeys.timeRecordsStatusAll)),
-          JitanSelectOption(value: TimeRecordStatusFilter.toReview, label: context.t(AdminTextKeys.timeRecordsStatusToReview)),
-          JitanSelectOption(value: TimeRecordStatusFilter.finished, label: context.t(AdminTextKeys.timeRecordsStatusFinished)),
-          for (final (attendance, key) in [
-            (DayAttendance.onTime, AdminTextKeys.timeRecordsAttendanceOnTime),
-            (DayAttendance.late, AdminTextKeys.timeRecordsAttendanceLate),
-            (DayAttendance.leftEarly, AdminTextKeys.timeRecordsAttendanceLeftEarly),
-          ])
-            JitanSelectOption(value: TimeRecordStatusFilter.attended(attendance), label: context.t(key)),
-          for (final s in TimeRecordStatus.values)
-            JitanSelectOption(value: TimeRecordStatusFilter.only(s), label: TimeRecordText.status(context, s)),
+          (null, context.t(AdminTextKeys.timeRecordsStatusAll)),
+          (TimeRecordStatusFilter.toReview, context.t(AdminTextKeys.timeRecordsStatusToReview)),
+          (TimeRecordStatusFilter.finished, context.t(AdminTextKeys.timeRecordsStatusFinished)),
         ],
+        counts: {TimeRecordStatusFilter.toReview: _controller.toReviewCount},
+        more: (
+          label: context.t(AdminTextKeys.timeRecordsTabMore),
+          options: [
+            for (final (attendance, key) in [
+              (DayAttendance.onTime, AdminTextKeys.timeRecordsAttendanceOnTime),
+              (DayAttendance.late, AdminTextKeys.timeRecordsAttendanceLate),
+              (DayAttendance.leftEarly, AdminTextKeys.timeRecordsAttendanceLeftEarly),
+            ])
+              (TimeRecordStatusFilter.attended(attendance), context.t(key)),
+            for (final s in TimeRecordStatus.values) (TimeRecordStatusFilter.only(s), TimeRecordText.status(context, s)),
+          ],
+        ),
+        height: JitanDimensions.controlHeight,
+        value: _controller.status,
         onChanged: _controller.selectStatus,
       );
-      // Only while something is filtered.
-      final clear = _controller.isFiltered
-          ? TextButton(
-              onPressed: _resetAll,
-              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6), minimumSize: const Size(0, 40)),
-              child: Text(
-                context.t(AdminTextKeys.timeRecordsResetAll),
-                style: JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.vermilion),
-              ),
-            )
-          : null;
       if (phone) {
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [tabs, search, company]);
+      }
+      if (constraints.maxWidth < _oneLineFrom) {
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: [search, company, show, if (clear != null) Align(alignment: Alignment.centerLeft, child: clear)],
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 12,
+          children: [
+            tabs,
+            Row(spacing: 12, children: [Expanded(child: search), company]),
+          ],
         );
       }
-      return Wrap(
+      return Row(
         spacing: 12,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [SizedBox(width: 320, child: search), company, show, ?clear],
+        children: [
+          Expanded(child: Align(alignment: Alignment.centerLeft, child: tabs)),
+          SizedBox(width: 260, child: search),
+          company,
+        ],
       );
     },
   );
+
+  /// From this width the tabs, the search and the company fit on one line.
+  static const _oneLineFrom = 900.0;
 
   Widget _content(BuildContext context) => switch (_controller.state) {
     TimeRecordsLoading() => _line(GroupStateText(context.t(AdminTextKeys.timeRecordsLoading))),

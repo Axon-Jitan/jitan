@@ -88,16 +88,15 @@ class _ProjectReportsViewState extends State<ProjectReportsView> {
           children: [
             JitanPageHeader(
               title: context.t(AdminTextKeys.reportTitle),
-              subtitle: context.t(AdminTextKeys.reportProjectsSubtitle),
               action: reportHeaderActions(
                 PeriodButton(period: _controller.period, today: widget.today, expanded: _phone(context), onChanged: widget.onPeriodChanged),
                 ReportExportButton(onExcel: () => _export('xlsx'), onCsv: () => _export('csv'), enabled: loaded),
                 phone: _phone(context),
               ),
             ),
-            const SizedBox(height: JitanDimensions.headerToToolbar),
+            const SizedBox(height: 24),
             _toolbar(context),
-            const SizedBox(height: JitanDimensions.toolbarToTable),
+            const SizedBox(height: 16),
             if (loaded) ...[_totals(context), const SizedBox(height: 16)],
           ],
         );
@@ -128,11 +127,14 @@ class _ProjectReportsViewState extends State<ProjectReportsView> {
   /// Employees | Projects and the search (Figma `1571:390`).
   Widget _toolbar(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => reportToolbar(
-      phone: constraints.maxWidth < JitanDimensions.phoneBreakpoint,
+      width: constraints.maxWidth,
       viewSwitch: widget.viewSwitch,
+      searchWidth: 320,
       search: JitanSearchField(
         clearTooltip: context.t(CommonTextKeys.searchClear),
         outlined: true,
+        leadingIcon: true,
+        height: JitanDimensions.controlHeight,
         hintText: context.t(AdminTextKeys.reportProjectsSearch),
         onChanged: _controller.updateSearch,
       ),

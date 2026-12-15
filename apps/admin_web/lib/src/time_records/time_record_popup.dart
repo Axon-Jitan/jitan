@@ -38,7 +38,14 @@ class TimeRecordPopup extends StatelessWidget {
     panelWidth: width,
     onClose: () => Navigator.of(context).pop(),
     body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
-    footer: bottom,
+    // A thin line closes the body; the note, when there is one, sits under it.
+    footer: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+        if (bottom case final bottom?) Padding(padding: const EdgeInsets.only(top: 16), child: bottom),
+      ],
+    ),
     leadingActions: leadingActions,
     actions: actions,
   );

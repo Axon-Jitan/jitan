@@ -30,6 +30,7 @@ class ProjectReportsTable extends StatelessWidget {
     final t = TranslationScope.of(context);
     if (MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint) return _phone(context, t);
     return JitanSliverTable(
+      divided: true,
       onRowTap: (i) => onOpen(projects[i]),
       hoverChevron: true,
       columns: [
@@ -72,6 +73,7 @@ class ProjectReportsTable extends StatelessWidget {
   );
 
   Widget _phone(BuildContext context, Translations t) => JitanSliverTable(
+      divided: true,
     minWidth: 0,
     onRowTap: (i) => onOpen(projects[i]),
     columns: [

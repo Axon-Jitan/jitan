@@ -532,6 +532,16 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   above), and its map takes the height the window has left. A thin line above Deactivate,
   Cancel and Save; an inactive project says so in the band with Reactivate. Every list page
   now has the new top.
+- 2026-12-15, **Time records and Reports as Companies** (Figma `1709:2`, a day `1710:2`, More
+  `1711:1588`, corrections `1711:2`, `1711:283`, `1711:566`, `1711:842`, phone `1711:1834`;
+  Reports `1710:298`, an employee `1710:542`, projects `1711:1123`, a project `1711:1291`,
+  phone `1711:1929`): the title alone, with the period (and Export) at its right. Time
+  records: the Show menu became plain tabs, All / To review with its count / Finished, and
+  More for the other statuses; chosen there, or opened from a Dashboard link, the tab says
+  the status ("Late"). Search and Company at the right of the same line. "Clear" is gone:
+  All, the × in the search and All companies undo each filter. Reports: Employees / Projects
+  are plain tabs, the table rows sit on thin lines. Every panel of both pages has its times
+  on thin lines instead of a grey card, and a thin line above the note and buttons.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
