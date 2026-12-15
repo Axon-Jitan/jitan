@@ -283,7 +283,11 @@ void main() {
     expect(find.text('Edit schedule'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
     expect(find.text('16:30'), findsOneWidget);
+    expect(_button(tester, 'Save schedule'), isNull, reason: 'nothing changed yet');
+    await _tapDay(tester, 'Sat');
     expect(_button(tester, 'Save schedule'), isNotNull);
+    await _tapDay(tester, 'Sat');
+    expect(_button(tester, 'Save schedule'), isNull, reason: 'back as it was');
     expect(find.byType(JitanInlineSelect<int>), findsWidgets, reason: 'the group can still be changed');
 
     await _chooseGroup(tester, 'White collar');

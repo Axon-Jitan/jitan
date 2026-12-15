@@ -76,6 +76,8 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
   void initState() {
     super.initState();
     if (widget.options == null) _controller.loadOptions();
+    _arrival.addListener(_syncTolerance);
+    _leaving.addListener(_syncTolerance);
   }
 
   @override
@@ -88,15 +90,22 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
 
   void _editExisting() {
     _controller.editExisting();
-    _arrival.text = _controller.arrivalTolerance;
-    _leaving.text = _controller.leavingTolerance;
+    _showTolerance();
+  }
+
+  /// The controller's tolerance in the text boxes. Both are read first: a
+  /// box that changes tells the controller what both boxes say.
+  void _showTolerance() {
+    final (arrival, leaving) = (_controller.arrivalTolerance, _controller.leavingTolerance);
+    _arrival.text = arrival;
+    _leaving.text = leaving;
+    _controller.setTolerance(arrival: arrival, leaving: leaving);
   }
 
   /// Choosing a group fills the form with its schedule, or empties it.
   void _selectGroup(int? id) {
     _controller.selectGroup(id);
-    _arrival.text = _controller.arrivalTolerance;
-    _leaving.text = _controller.leavingTolerance;
+    _showTolerance();
   }
 
   /// Groups with no schedule yet first; under a thin line those that have
@@ -117,9 +126,7 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
     ];
   }
 
-  void _syncTolerance() => _controller
-    ..arrivalTolerance = _arrival.text
-    ..leavingTolerance = _leaving.text;
+  void _syncTolerance() => _controller.setTolerance(arrival: _arrival.text, leaving: _leaving.text);
 
   Future<void> _save() async {
     _syncTolerance();

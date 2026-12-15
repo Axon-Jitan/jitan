@@ -156,8 +156,14 @@ void main() {
     expect((c.blocked, c.canSave), (true, false));
 
     c.selectGroup(1);
-    expect((c.editing, c.conflict, c.canSave), (true, false, true));
+    expect((c.editing, c.conflict, c.canSave), (true, false, false), reason: 'nothing to save until a value changes');
     expect((c.start, c.finish, c.breakLength), ('08:00', '16:30', 30));
+    c.setFinish('17:00');
+    expect(c.canSave, isTrue);
+    c.setFinish('16:30');
+    expect(c.canSave, isFalse, reason: 'back as it was');
+    c.setTolerance(arrival: '9', leaving: c.leavingTolerance);
+    expect(c.canSave, isTrue);
     expect(c.groupLocked, isFalse, reason: 'chosen in the list, so it can be chosen again');
 
     c.selectGroup(2);

@@ -140,10 +140,36 @@ class ScheduleFormController extends ChangeNotifier {
   /// Creating a schedule for a group that has one (Figma "conflict" 1317:1124).
   bool get conflict => !_editing && group != null && scheduleExists(group!);
 
-  /// Whether Save may be pressed: a group that can hold a schedule, and at
-  /// least one day. Everything else is checked when saving.
+  /// The schedule as it was opened to edit, to tell whether HR changed it.
+  String? _opened;
+
+  /// Whether there is something to save: always for a new schedule, and for
+  /// employees with different hours (saving gives them all the same); when
+  /// editing, only once a value differs from the schedule as opened.
+  bool get changed => !_editing || employeesDiffer || _values() != _opened;
+
+  /// Every value of the form as one text, to compare.
+  String _values() => [
+    for (final id in _dayIds.toList()..sort()) '$id ${effectiveHoursOf(id).start}-${effectiveHoursOf(id).finish}',
+    'break $_breakLength',
+    'tolerance ${arrivalTolerance.trim()} ${leavingTolerance.trim()}',
+    for (final r in [_startRounding, _finishRounding]) 'rounding ${r?.intervalMinutes} ${r?.roundUp}',
+  ].join('|');
+
+  /// What HR typed for the tolerance; the text boxes are the dialog's.
+  void setTolerance({required String arrival, required String leaving}) {
+    if (arrival == arrivalTolerance && leaving == leavingTolerance) return;
+    _change(() {
+      arrivalTolerance = arrival;
+      leavingTolerance = leaving;
+    });
+  }
+
+  /// Whether Save may be pressed: a group that can hold a schedule, at least
+  /// one day, and something changed. Everything else is checked when saving.
   bool get canSave =>
       !_submitting &&
+      changed &&
       group != null &&
       !blocked &&
       !conflict &&
@@ -259,6 +285,7 @@ class ScheduleFormController extends ChangeNotifier {
     _finishRounding = first?.finish!.rounding;
     final breaks = variant?.breaks ?? const <BreakSchedule>[];
     _breakLength = breaks.firstOrNull?.lengthMinutes;
+    _opened = _values();
     _change(() {});
   }
 
