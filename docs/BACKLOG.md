@@ -443,6 +443,13 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   panel itself, so a short list no longer leaves an empty container, and a thin line above
   Cancel and Save. The list is as high as the window allows in whole rows (5 to 12), the same
   on every tab.
+- 2026-12-15, Companies and Groups say what the employee has, then add (Figma `1690:2`,
+  adding `1690:232`): "Works for 2" / "Member of 2" with only their own, each with its
+  initials and Take out under the pointer (always on a phone) where the server allows it;
+  then "+ Add a company" / "+ Add a group", which brings out the rest with a search and a
+  checkbox before each. Save then says what it does ("Add 1 company"). The two lines "can
+  work for several companies" and "hours come from the group" are gone. Language and Access
+  stay a plain list.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

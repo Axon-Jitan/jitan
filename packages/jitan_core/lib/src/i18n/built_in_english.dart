@@ -794,8 +794,14 @@ const builtInEnglish = <String, String>{
   'profile.changePassword.confirm.hint': 'Enter it again',
 
   // Manage employee assignments (HR/Admin)
-  'employee.assignments.companies.note': '{name} can work for several companies.',
-  'employee.assignments.groups.note': '{name}’s hours come from the group.',
+  'employee.assignments.companies.heading': 'Works for',
+  'employee.assignments.companies.add.one': 'Add {n} company',
+  'employee.assignments.companies.add.other': 'Add {n} companies',
+  'employee.assignments.groups.heading': 'Member of',
+  'employee.assignments.groups.none': 'Not in a group yet',
+  'employee.assignments.groups.add': 'Add a group',
+  'employee.assignments.groups.addCount.one': 'Add {n} group',
+  'employee.assignments.groups.addCount.other': 'Add {n} groups',
   'employee.assignments.language.note': 'The language of {name}’s Jitan app.',
   'employee.assignments.access.note': 'What {name} can open in Jitan.',
   'employee.assignments.title': 'Companies, groups and access',

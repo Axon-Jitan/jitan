@@ -452,8 +452,12 @@ abstract final class AdminTextKeys {
 
   // Manage employee assignments (Figma Employees 04–07)
   /// One line above each tab's list (Figma 1537:*). Argument: `{name}`.
-  static const assignmentsCompaniesNote = 'employee.assignments.companies.note';
-  static const assignmentsGroupsNote = 'employee.assignments.groups.note';
+  static const assignmentsCompaniesHeading = 'employee.assignments.companies.heading';
+  static const assignmentsAddCompanies = 'employee.assignments.companies.add';
+  static const assignmentsGroupsHeading = 'employee.assignments.groups.heading';
+  static const assignmentsGroupsNone = 'employee.assignments.groups.none';
+  static const assignmentsGroupsAdd = 'employee.assignments.groups.add';
+  static const assignmentsAddGroups = 'employee.assignments.groups.addCount';
   static const assignmentsLanguageNote = 'employee.assignments.language.note';
   static const assignmentsAccessNote = 'employee.assignments.access.note';
   static const assignmentsTitle = 'employee.assignments.title';

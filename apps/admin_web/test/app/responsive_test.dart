@@ -85,7 +85,13 @@ Widget _detailsOpener(FakeEmployeesApi employees) => EmployeesScreen(
   groupsApi: FakeGroupsApi(),
   companiesApi: FakeCompaniesApi(),
   schedulesApi: FakeSchedulesApi(),
-  assignmentsApi: FakeEmployeeAssignmentsApi(),
+  assignmentsApi: FakeEmployeeAssignmentsApi()
+    ..byKind[AssignmentKind.companies] = const [
+      AssignmentOption(id: 1, name: 'Almeco', isActive: true, isAssigned: true),
+      AssignmentOption(id: 2, name: 'Vanhove Techniek en Montage Antwerpen', isActive: true, isAssigned: true, isRemovable: true),
+      AssignmentOption(id: 3, name: 'PCA', isActive: true, isAssigned: false),
+      AssignmentOption(id: 4, name: 'Nordwind Transport en Logistiek Internationaal', isActive: true, isAssigned: false),
+    ],
 );
 
 /// Lists Disan and opens the row.
@@ -558,6 +564,9 @@ void main() {
       await tester.tap(find.text('Companies, groups and access'));
       await _settle(tester);
       _fitsTheWindow(tester, width, 'Companies, groups and access');
+      await tester.tap(find.text('Add a company'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'Companies, groups and access · adding a company');
       for (final tab in ['Groups', 'Language', 'Access']) {
         await tester.ensureVisible(find.text(tab));
         await tester.pump();

@@ -1,5 +1,6 @@
 import 'package:admin_web/src/employees/assignments/manage_assignments_controller.dart';
 import 'package:admin_web/src/employees/assignments/manage_assignments_dialog.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -167,21 +168,47 @@ void main() {
     return fake;
   }
 
+  /// Puts the pointer on [name]'s row, which then offers Take out.
+  /// The same pointer moves on when [mouse] is given.
+  Future<TestGesture> hover(WidgetTester tester, String name, {TestGesture? mouse}) async {
+    var pointer = mouse;
+    if (pointer == null) {
+      pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await pointer.addPointer(location: Offset.zero);
+      addTearDown(pointer.removePointer);
+    }
+    await pointer.moveTo(tester.getCenter(find.text(name)));
+    await tester.pump();
+    return pointer;
+  }
+
+  /// Opens "Add a …" and ticks [name].
+  Future<void> add(WidgetTester tester, String what, String name) async {
+    await tester.tap(find.text('Add a $what'));
+    await tester.pump();
+    await tester.tap(find.text(name));
+    await tester.pump();
+  }
+
   bool ticked(WidgetTester tester, String name) => find
       .descendant(of: find.ancestor(of: find.text(name), matching: find.byType(InkWell)).first, matching: find.byIcon(Icons.check))
       .evaluate()
       .isNotEmpty;
 
   group('Companies, groups and access (Figma 1689:2)', () {
-    testWidgets('the name, tabs like the rest of the app, one line and a plain list with a check', (tester) async {
+    testWidgets('the name, tabs like the rest of the app, and what they have before what can be added', (tester) async {
       await open(tester);
 
       expect(find.text('Disan Ssebowa'), findsOneWidget);
       expect(find.text('Companies, groups and access'), findsOneWidget);
       expect(find.byType(JitanTextTabs<int>), findsOneWidget);
-      expect(find.text('Disan can work for several companies.'), findsOneWidget);
-      expect(ticked(tester, 'Almeco'), isTrue);
-      expect(ticked(tester, 'PCA'), isFalse);
+      expect(find.text('Works for'), findsOneWidget);
+      expect(find.text('Almeco'), findsOneWidget);
+      expect(find.text('PCA'), findsNothing, reason: 'the rest shows only when adding');
+      await tester.tap(find.text('Add a company'));
+      await tester.pump();
+      expect(find.text('PCA'), findsOneWidget);
+      expect(find.text('Search companies'), findsOneWidget);
       expect(find.text('Inactive'), findsOneWidget, reason: 'an existing membership stays listed, marked');
       for (final gone in ['Manage employee assignments', 'Current company', 'Additional company', 'Changes take effect after saving.']) {
         expect(find.text(gone), findsNothing, reason: gone);
@@ -193,14 +220,9 @@ void main() {
       FilledButton save() => tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'));
       expect(save().onPressed, isNull);
 
-      await tester.tap(find.text('Almeco'));
-      await tester.pump();
-      expect(save().onPressed, isNull, reason: 'the current company is locked');
-
-      await tester.tap(find.text('PCA'));
-      await tester.pump();
-      expect(ticked(tester, 'PCA'), isTrue);
-      await tester.tap(find.text('Save'));
+      await add(tester, 'company', 'PCA');
+      expect(find.text('Save'), findsNothing, reason: 'the button says what it will do');
+      await tester.tap(find.text('Add 1 company'));
       await tester.pump();
 
       final (companyId, userId, kind, ids) = api.adds.single;
@@ -210,13 +232,14 @@ void main() {
 
     testWidgets('every tab keeps the same height', (tester) async {
       await open(tester);
-      final companies = tester.getSize(find.byType(ListView)).height;
+      final list = find.byKey(const ValueKey('assignments.list'));
+      final companies = tester.getSize(list).height;
       for (final tab in ['Groups', 'Language', 'Access']) {
         await tester.ensureVisible(find.text(tab));
         await tester.pump();
         await tester.tap(find.text(tab));
         await tester.pump();
-        expect(tester.getSize(find.byType(ListView)).height, companies, reason: tab);
+        expect(tester.getSize(list).height, companies, reason: tab);
       }
     });
 
@@ -234,9 +257,8 @@ void main() {
     testWidgets('a failed save shows an inline error and keeps the pop-up open', (tester) async {
       final api = await open(tester, tab: 'Groups', api: _api()..addFailure = const ApiClientException.network('offline'));
 
-      await tester.tap(find.text('Blue collar'));
-      await tester.pump();
-      await tester.tap(find.text('Save'));
+      await add(tester, 'group', 'Blue collar');
+      await tester.tap(find.text('Add 1 group'));
       await tester.pump();
 
       expect(api.adds, hasLength(1));
@@ -246,21 +268,20 @@ void main() {
   });
 
   group('Groups (1537:194)', () {
-    testWidgets('the hours come from the group: one line, and no company list', (tester) async {
+    testWidgets('the groups they are in, with their hours, and no company list', (tester) async {
       await open(tester, tab: 'Groups');
 
-      expect(find.text('Disan’s hours come from the group.'), findsOneWidget);
-      expect(ticked(tester, 'White collar'), isTrue);
+      expect(find.text('Member of'), findsOneWidget);
+      expect(find.text('White collar'), findsOneWidget);
+      expect(find.text('Blue collar'), findsNothing, reason: 'the rest shows only when adding');
       expect(find.text('Almeco'), findsNothing, reason: 'no company list on the Groups tab');
     });
 
     testWidgets('ticking Blue collar and saving adds that group only', (tester) async {
       final api = await open(tester, tab: 'Groups');
 
-      await tester.tap(find.text('White collar'));
-      await tester.tap(find.text('Blue collar'));
-      await tester.pump();
-      await tester.tap(find.text('Save'));
+      await add(tester, 'group', 'Blue collar');
+      await tester.tap(find.text('Add 1 group'));
       await tester.pump();
 
       final (companyId, userId, kind, ids) = api.adds.single;
@@ -323,14 +344,16 @@ void main() {
     testWidgets('a group: one plain question, then taken out', (tester) async {
       final api = await open(tester, tab: 'Groups', api: removable());
 
-      await tester.tap(find.text('White collar'));
+      expect(find.text('Take out'), findsNothing, reason: 'only under the pointer');
+      await hover(tester, 'White collar');
+      await tester.tap(find.text('Take out'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Take Disan out of White collar?'), findsOneWidget);
       expect(find.text('You can add White collar again any time.'), findsOneWidget);
       expect(find.textContaining('tblUserGroup'), findsNothing);
       expect(api.removes, isEmpty, reason: 'nothing happens before the confirmation');
 
-      await tester.tap(find.text('Take out'));
+      await tester.tap(find.text('Take out').last);
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(api.removes.single, (1, 2, AssignmentKind.groups, 1));
@@ -340,7 +363,8 @@ void main() {
     testWidgets('Cancel takes nothing out', (tester) async {
       final api = await open(tester, tab: 'Groups', api: removable());
 
-      await tester.tap(find.text('White collar'));
+      await hover(tester, 'White collar');
+      await tester.tap(find.text('Take out'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('Cancel').last);
       await tester.pump(const Duration(milliseconds: 300));
@@ -351,14 +375,14 @@ void main() {
     testWidgets('a second company is taken out after the question; the current one is locked', (tester) async {
       final api = await open(tester, api: removable());
 
-      await tester.tap(find.text('Almeco'));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Take Disan out of Almeco?'), findsNothing, reason: 'the current company is locked');
+      final mouse = await hover(tester, 'Almeco');
+      expect(find.text('Take out'), findsNothing, reason: 'the current company is locked');
 
-      await tester.tap(find.text('PCA'));
+      await hover(tester, 'PCA', mouse: mouse);
+      await tester.tap(find.text('Take out'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Disan no longer works for PCA in Jitan. Time records stay, and you can add PCA again any time.'), findsOneWidget);
-      await tester.tap(find.text('Take out'));
+      await tester.tap(find.text('Take out').last);
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(api.removes.single, (1, 2, AssignmentKind.companies, 2));
@@ -368,9 +392,10 @@ void main() {
       final api = await open(tester, tab: 'Groups', api: removable());
       api.removeFailure = const ApiClientException.network('offline');
 
-      await tester.tap(find.text('White collar'));
-      await tester.pump(const Duration(milliseconds: 300));
+      await hover(tester, 'White collar');
       await tester.tap(find.text('Take out'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Take out').last);
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('Take Disan out of White collar?'), findsOneWidget);
