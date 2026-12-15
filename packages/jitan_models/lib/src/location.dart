@@ -139,10 +139,10 @@ class LocationRequest {
   static const maxZipcodeLength = 20;
   static const maxCityLength = 100;
 
-  /// The area HR can choose (roadmap §6; at most 100 m, product owner,
+  /// The area HR can choose (roadmap §6; 10 to 100 m, product owner,
   /// 2026-12-15: a wider area recognises people who are not at the place).
   /// A location that already had a wider one keeps it until HR changes it.
-  static const minRadiusMeters = 25;
+  static const minRadiusMeters = 10;
   static const maxRadiusMeters = 100;
 
   Map<String, Object?> toJson() => {

@@ -111,8 +111,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final slider = tester.widget<Slider>(find.byType(Slider));
-    expect((slider.min, slider.max, slider.divisions, slider.value), (25, 100, 75, 50));
-    expect(find.text('25 m'), findsOneWidget);
+    expect((slider.min, slider.max, slider.divisions, slider.value), (10, 100, 90, 50));
+    expect(find.text('10 m'), findsOneWidget);
     expect(find.text('100 m'), findsOneWidget);
     expect(find.text('50–100 m works best'), findsOneWidget);
 

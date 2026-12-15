@@ -65,7 +65,7 @@ void main() {
       ('no street', _body(street: ' '), 'street'),
       ('a long number', _body(number: '1' * 21), 'number'),
       ('a pin outside the map', _body(point: {'latitude': 91, 'longitude': 3}), 'point'),
-      ('an area too small', _body(radius: 24), 'radiusMeters'),
+      ('an area too small', _body(radius: 9), 'radiusMeters'),
       ('an area too big', _body(radius: 101), 'radiusMeters'),
     ]) {
       test('$what → 400 naming "$field"', () async {

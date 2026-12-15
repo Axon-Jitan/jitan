@@ -482,6 +482,9 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   its band with Reactivate.
 - 2026-12-15, the area is chosen freely (product owner): the slider moves to the metre between
   25 and 100 m, with no fixed stops and no dots; the four stops of 25 m are gone.
+  The lowest area is 10 m (product owner, 2026-12-15; was 25). A phone's position is often
+  10 to 30 m off, so an area under about 25 m can miss people who are there: the hint
+  "50–100 m works best" stays.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
