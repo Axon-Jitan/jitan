@@ -438,6 +438,11 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   inactive employee said first in a calm band with Reactivate, and a thin line above Close.
   "Type" became "Group". **A screen is always redone with its panels** (product owner,
   2026-12-15).
+- 2026-12-15, Companies, groups and access without the box (Figma `1689:2`): initials before
+  the name, the four tabs as plain words (`JitanTextTabs`), the options on thin lines in the
+  panel itself, so a short list no longer leaves an empty container, and a thin line above
+  Cancel and Save. The list is as high as the window allows in whole rows (5 to 12), the same
+  on every tab.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

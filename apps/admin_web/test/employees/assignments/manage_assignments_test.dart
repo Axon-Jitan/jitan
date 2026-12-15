@@ -172,13 +172,13 @@ void main() {
       .evaluate()
       .isNotEmpty;
 
-  group('Companies, groups and access (Figma 1537:2)', () {
+  group('Companies, groups and access (Figma 1689:2)', () {
     testWidgets('the name, tabs like the rest of the app, one line and a plain list with a check', (tester) async {
       await open(tester);
 
       expect(find.text('Disan Ssebowa'), findsOneWidget);
       expect(find.text('Companies, groups and access'), findsOneWidget);
-      expect(find.byType(JitanPillSwitch<int>), findsOneWidget);
+      expect(find.byType(JitanTextTabs<int>), findsOneWidget);
       expect(find.text('Disan can work for several companies.'), findsOneWidget);
       expect(ticked(tester, 'Almeco'), isTrue);
       expect(ticked(tester, 'PCA'), isFalse);

@@ -62,8 +62,13 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
   /// Each group's hours, by group id, once known.
   Map<int, String> _hours = const {};
 
-  /// The list's height, the same on every tab (Figma: 276).
-  static const _listHeight = 276.0;
+  static const _rowHeight = 50.0;
+
+  /// The list's height: the same on every tab, so the panel keeps one size,
+  /// and whole rows, so a long list ends on a line. It uses what the window
+  /// leaves under the name, the tabs and the bottom row (5 to 12 rows).
+  static double _listHeight(BuildContext context) =>
+      ((MediaQuery.sizeOf(context).height - 340) ~/ _rowHeight).clamp(5, 12) * _rowHeight;
 
   @override
   void initState() {
@@ -81,7 +86,8 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
       setState(
         () => _hours = {
           for (final s in schedules)
-            if (s.status == GroupScheduleStatus.configured && s.variants.length == 1) s.group.id: workHoursDaysSummary(t, s.variants.single),
+            if (s.status == GroupScheduleStatus.configured && s.variants.length == 1)
+              s.group.id: workHoursDaysSummary(t, s.variants.single),
         },
       );
     } on ApiClientException {
@@ -107,12 +113,15 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
     AssignmentKind.credentialGroups => context.t(AdminTextKeys.assignmentsTabAccess),
   };
 
-  String _note(BuildContext context, AssignmentKind kind, String name) => context.t(switch (kind) {
-    AssignmentKind.companies => AdminTextKeys.assignmentsCompaniesNote,
-    AssignmentKind.groups => AdminTextKeys.assignmentsGroupsNote,
-    AssignmentKind.language => AdminTextKeys.assignmentsLanguageNote,
-    AssignmentKind.credentialGroups => AdminTextKeys.assignmentsAccessNote,
-  }, args: {'name': name});
+  String _note(BuildContext context, AssignmentKind kind, String name) => context.t(
+    switch (kind) {
+      AssignmentKind.companies => AdminTextKeys.assignmentsCompaniesNote,
+      AssignmentKind.groups => AdminTextKeys.assignmentsGroupsNote,
+      AssignmentKind.language => AdminTextKeys.assignmentsLanguageNote,
+      AssignmentKind.credentialGroups => AdminTextKeys.assignmentsAccessNote,
+    },
+    args: {'name': name},
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -126,23 +135,28 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
         final failure = _controller.saveFailure;
         return JitanSidePanel(
           onClose: () => Navigator.of(context).pop(),
+          leading: JitanInitials.person([employee.firstName, employee.lastName], fallback: employee.code, size: 44),
           title: fullName.isEmpty ? employee.code : fullName,
           subtitle: context.t(AdminTextKeys.assignmentsTitle),
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Plain words, as on the lists (Figma `1689:2`).
               Align(
                 alignment: Alignment.centerLeft,
-                child: JitanPillSwitch<int>(
+                child: JitanTextTabs<int>(
                   options: [for (final (i, t) in _controller.tabs.indexed) (i, _tabLabel(context, t.kind))],
                   value: _tab,
                   onChanged: (i) => setState(() => _tab = i),
                 ),
               ),
               const SizedBox(height: 16),
-              Text(_note(context, tab.kind, name), style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
-              const SizedBox(height: 10),
-              SizedBox(height: _listHeight, child: _list(context, tab)),
+              Text(
+                _note(context, tab.kind, name),
+                style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(height: _listHeight(context), child: _list(context, tab)),
               if (failure != null) ...[
                 const SizedBox(height: 16),
                 Builder(
@@ -154,6 +168,8 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
               ],
             ],
           ),
+          // A thin line above the bottom row.
+          footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
           actions: [
             Wrap(
               alignment: WrapAlignment.end,
@@ -193,24 +209,18 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
     if (options == null) return JitanLoadingState(label: context.t(AdminTextKeys.assignmentsLoading));
     final shown = switch (tab.kind) {
       // Only companies they are in or can join.
-      AssignmentKind.companies => [for (final o in options) if (o.isAssigned || o.isAssignable) o],
+      AssignmentKind.companies => [
+        for (final o in options)
+          if (o.isAssigned || o.isAssignable) o,
+      ],
       _ => options,
     };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: JitanColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: JitanColors.cardBorder),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: ListView.separated(
-          padding: EdgeInsets.zero,
-          itemCount: shown.length,
-          separatorBuilder: (_, _) => const Divider(height: 1, thickness: 1, color: JitanColors.cardBorder),
-          itemBuilder: (context, i) => _row(context, tab, shown[i]),
-        ),
-      ),
+    // No box: the rows stand on thin lines in the panel, so a short list
+    // leaves the panel's own white under it, not an empty container.
+    return ListView.builder(
+      padding: EdgeInsets.zero,
+      itemCount: shown.length,
+      itemBuilder: (context, i) => _row(context, tab, shown[i]),
     );
   }
 
@@ -219,7 +229,9 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
     final onTap = switch (tab.kind) {
       AssignmentKind.language || AssignmentKind.credentialGroups =>
         tab.canToggle(option) && !_controller.saving
-            ? () => tab.kind == AssignmentKind.language ? _controller.toggle(tab, option) : _controller.choose(tab, option.id)
+            ? () => tab.kind == AssignmentKind.language
+                  ? _controller.toggle(tab, option)
+                  : _controller.choose(tab, option.id)
             : null,
       _ => _onTap(context, _controller, tab, option, _firstName),
     };
@@ -234,8 +246,11 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
       selected: selected,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Container(
+          height: _rowHeight,
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: JitanColors.inputBorder)),
+          ),
           child: Row(
             spacing: 10,
             children: [
@@ -256,7 +271,10 @@ class _ManageAssignmentsDialogState extends State<ManageAssignmentsDialog> {
                       ),
                     ),
                     if (note != null)
-                      Text(note, style: JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.disabledText)),
+                      Text(
+                        note,
+                        style: JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.disabledText),
+                      ),
                   ],
                 ),
               ),
