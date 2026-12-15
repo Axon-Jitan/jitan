@@ -480,6 +480,8 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   of the panel is quiet again: a thin line, Deactivate at the left of Cancel and Save; the
   block and "Changes apply to employees right away." are gone. An inactive location keeps
   its band with Reactivate.
+- 2026-12-15, the area is chosen freely (product owner): the slider moves to the metre between
+  25 and 100 m, with no fixed stops and no dots; the four stops of 25 m are gone.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

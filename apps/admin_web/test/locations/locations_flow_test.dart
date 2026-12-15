@@ -103,7 +103,7 @@ void main() {
     expect(_primary(tester, 'Save').onPressed, isNull, reason: 'back as it was');
   });
 
-  testWidgets('the area: four stops up to 100 m, and its ends said under the slider', (tester) async {
+  testWidgets('the area: chosen freely up to 100 m, and its ends said under the slider', (tester) async {
     final fakes = TestServices();
     fakes.locations.locations.add(location(1, 'Almeco office'));
     await _pump(tester, fakes);
@@ -111,14 +111,14 @@ void main() {
     await tester.pumpAndSettle();
 
     final slider = tester.widget<Slider>(find.byType(Slider));
-    expect((slider.min, slider.max, slider.divisions, slider.value), (25, 100, 3, 50));
+    expect((slider.min, slider.max, slider.divisions, slider.value), (25, 100, 75, 50));
     expect(find.text('25 m'), findsOneWidget);
     expect(find.text('100 m'), findsOneWidget);
     expect(find.text('50–100 m works best'), findsOneWidget);
 
-    slider.onChanged!(75);
+    slider.onChanged!(63);
     await tester.pump();
-    expect(find.text('75 m'), findsOneWidget);
+    expect(find.text('63 m'), findsOneWidget);
     expect(_primary(tester, 'Save').onPressed, isNotNull);
   });
 

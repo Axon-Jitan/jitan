@@ -6,13 +6,12 @@ import '../l10n/admin_text_keys.dart';
 import 'location_form_controller.dart';
 
 /// The area and its slider (Figma `1697:2`): "Area" and the value on one
-/// line, the slider over the whole width with a dot at each stop, and under
+/// line, the slider over the whole width, moving freely to the metre, and under
 /// it the two ends with what works best between them. A floating card on the
 /// map, or [flat] under it in the side panel. [onChanged] `null` disables it.
 ///
-/// A location from before the limit can have a wider area, or one between
-/// two stops: its value is said as it is, and the slider shows the nearest
-/// stop until HR moves it.
+/// A location from before the limit can have a wider area: its value is said
+/// as it is, and the slider stays at its end until HR moves it.
 class LocationAreaControl extends StatelessWidget {
   const LocationAreaControl({super.key, required this.meters, required this.onChanged, this.flat = false});
 
@@ -61,9 +60,7 @@ class LocationAreaControl extends StatelessWidget {
               thumbColor: JitanColors.surface,
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 11, elevation: 2, pressedElevation: 4),
               overlayShape: SliderComponentShape.noOverlay,
-              tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 2),
-              activeTickMarkColor: JitanColors.surface,
-              inactiveTickMarkColor: JitanColors.disabledText,
+              tickMarkShape: SliderTickMarkShape.noTickMark,
               showValueIndicator: ShowValueIndicator.never,
             ),
             child: Slider(

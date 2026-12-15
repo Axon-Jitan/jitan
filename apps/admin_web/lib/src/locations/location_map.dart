@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -29,8 +31,9 @@ class LocationMaps {
 /// A Mapbox map with the area and its pin. Dragging the pin or clicking the
 /// map moves it; a new [point] from outside (the address) moves the map.
 ///
-/// The whole area always shows: the map zooms to fit it when it opens, when
-/// the area or the map's size changes, and after the pin is moved out of view.
+/// The whole area always shows: the map opens with room for the widest area,
+/// holds still while the area changes, and follows when the map's size
+/// changes or the pin or the area leaves the view.
 class LocationMap extends StatefulWidget {
   const LocationMap({
     super.key,
@@ -68,8 +71,14 @@ class _LocationMapState extends State<LocationMap> {
     widget.onPointChanged(GeoPoint(latitude: at.latitude, longitude: at.longitude));
   }
 
-  double _fit(LatLng at) =>
-      LocationMapFit.zoomFor(latitude: at.latitude, radiusMeters: widget.radiusMeters, size: _size);
+  /// Room for the widest area HR can choose, so the map holds still while
+  /// the slider moves and the circle is seen to grow and shrink. A wider
+  /// area from before the limit gets the room it needs.
+  double _fit(LatLng at) => LocationMapFit.zoomFor(
+    latitude: at.latitude,
+    radiusMeters: math.max(widget.radiusMeters, LocationRequest.maxRadiusMeters),
+    size: _size,
+  );
 
   /// The pin in the middle, as close as the whole area allows.
   void _show(LatLng at) => _map.move(at, _fit(at));
@@ -130,7 +139,8 @@ class _LocationMapState extends State<LocationMap> {
     if (point != _own) {
       _own = point;
       _show(point);
-    } else if (old.radiusMeters != widget.radiusMeters) {
+    } else if (old.radiusMeters != widget.radiusMeters && !_areaInView(point)) {
+      // Only when HR had zoomed in and the area no longer fits.
       _show(point);
     }
   }
