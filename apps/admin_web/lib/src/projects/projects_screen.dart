@@ -11,7 +11,7 @@ import 'project_dialog.dart';
 import 'projects_controller.dart';
 import 'projects_table.dart';
 
-/// HR/Admin "Projects" (Figma `HR / Projects V2 — page` `1562:2`, D43, D44):
+/// HR/Admin "Projects" (Figma `HR / Projects V3` `1705:2`, D43, D44):
 /// what employees can choose to work on, added by HR until SAP is
 /// connected. A row opens the project; nothing yet, no match, loading and
 /// error as on the other lists.
@@ -64,52 +64,91 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // With projects to show, the toolbar says it all: the counts are on the tabs, Add is beside them.
           JitanPageHeader(
             title: context.t(AdminTextKeys.projectsTitle),
-            subtitle: switch (_controller.state) {
-              ProjectsLoaded(:final projects) when projects.isNotEmpty => context.tPlural(AdminTextKeys.projectsCount, projects.length),
-              _ => context.t(AdminTextKeys.projectsSubtitle),
-            },
-            action: !_hasRecords
-                ? null
-                : JitanPrimaryButton(
-                    label: context.t(AdminTextKeys.projectAdd),
-                    icon: Icons.add,
-                    height: JitanDimensions.controlHeight,
-                    onPressed: _open,
-                  ),
+            subtitle: _hasRecords ? null : context.t(AdminTextKeys.projectsSubtitle),
           ),
-          const SizedBox(height: JitanDimensions.headerToToolbar),
-          if (_hasRecords) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+          if (_hasRecords) ...[const SizedBox(height: 24), _toolbar(context), const SizedBox(height: 16)],
         ],
       ),
     ),
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// A search box and All · Active · Inactive, as on Locations.
+  /// One line, all one height (Figma `1705:2`), as on Companies: at the left
+  /// what is shown, plain tabs with their counts; at the right search and
+  /// Add. Narrower, the tabs go above the other two.
   Widget _toolbar(BuildContext context) {
+    final state = _controller.state;
+    final projects = state is ProjectsLoaded ? state.projects : const <ProjectSummary>[];
+    final active = projects.where((project) => project.isActive).length;
     final search = JitanSearchField(
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
+      leadingIcon: true,
+      height: JitanDimensions.controlHeight,
       hintText: context.t(AdminTextKeys.projectsSearch),
       onChanged: _controller.updateSearch,
     );
-    final status = JitanPillSwitch<ProjectStatusFilter?>(
+    final tabs = JitanTextTabs<ProjectStatusFilter?>(
       options: [
         (null, context.t(AdminTextKeys.projectsFilterAll)),
         (ProjectStatusFilter.active, context.t(CommonTextKeys.statusActive)),
         (ProjectStatusFilter.inactive, context.t(CommonTextKeys.statusInactive)),
       ],
+      counts: {
+        null: projects.length,
+        ProjectStatusFilter.active: active,
+        ProjectStatusFilter.inactive: projects.length - active,
+      },
+      height: JitanDimensions.controlHeight,
       value: _controller.status,
       onChanged: _controller.updateStatus,
     );
+    final add = JitanPrimaryButton(
+      label: context.t(AdminTextKeys.projectAdd),
+      icon: Icons.add,
+      height: JitanDimensions.controlHeight,
+      onPressed: _open,
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < JitanDimensions.phoneBreakpoint
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [search, status])
-          : Row(spacing: 12, children: [SizedBox(width: 320, child: search), status]),
+      builder: (context, constraints) {
+        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search, add]);
+        }
+        if (constraints.maxWidth < _oneLineFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              tabs,
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  add,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Align(alignment: Alignment.centerLeft, child: tabs),
+            ),
+            SizedBox(width: 260, child: search),
+            add,
+          ],
+        );
+      },
     );
   }
+
+  /// From this width the tabs, the search and Add fit on one line.
+  static const _oneLineFrom = 860.0;
 
   Widget _content(BuildContext context) => switch (_controller.state) {
     ProjectsLoading() => _line(GroupStateText(context.t(AdminTextKeys.projectsLoading))),
@@ -131,12 +170,17 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   /// Nothing to show, said for what HR did: a search or a status.
   Widget _nothingShown(BuildContext context) {
     final (title, message) = switch ((_controller.search, _controller.status)) {
-      ('', ProjectStatusFilter.inactive) => (AdminTextKeys.projectsNoInactiveTitle, AdminTextKeys.projectsNoInactiveText),
+      ('', ProjectStatusFilter.inactive) => (
+        AdminTextKeys.projectsNoInactiveTitle,
+        AdminTextKeys.projectsNoInactiveText,
+      ),
       ('', ProjectStatusFilter.active) => (AdminTextKeys.projectsNoActiveTitle, AdminTextKeys.projectsNoActiveText),
       _ => (AdminTextKeys.projectsNoMatchTitle, AdminTextKeys.projectsNoMatch),
     };
     return JitanNoResults(title: context.t(title), message: context.t(message));
   }
 
-  static Widget _line(Widget child) => SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.only(top: 4), child: child));
+  static Widget _line(Widget child) => SliverToBoxAdapter(
+    child: Padding(padding: const EdgeInsets.only(top: 4), child: child),
+  );
 }

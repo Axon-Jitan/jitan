@@ -826,6 +826,8 @@ abstract final class AdminTextKeys {
   static const projectsNoActiveText = 'project.list.noActiveText';
   static const projectStatusActiveLine = 'project.form.statusActive';
   static const projectStatusInactiveLine = 'project.form.statusInactive';
+  static const projectInactiveTitle = 'project.inactive.title';
+  static const projectInactiveNote = 'project.inactive.note';
   static const projectAdded = 'project.added';
   static const projectSaved = 'project.saved';
   static const projectDeactivated = 'project.deactivated';
@@ -840,18 +842,14 @@ abstract final class AdminTextKeys {
   static const projectsLoadFailed = 'project.list.loadFailed';
   static const projectsEmpty = 'project.list.empty';
   static const projectsNoMatch = 'project.list.noMatch';
-  static const projectsCount = 'project.list.count';
   static const projectAdd = 'project.add';
   static const projectColumnProject = 'project.column.project';
   static const projectColumnPlace = 'project.column.place';
-  static const projectColumnStatus = 'project.column.status';
   static const projectColumnLastUsed = 'project.column.lastUsed';
   static const projectPlaceClient = 'project.place.client';
   static const projectPlaceClientOnly = 'project.place.clientOnly';
   static const projectPlaceWorkshop = 'project.place.workshop';
   static const projectPlaceWorkshopOnly = 'project.place.workshopOnly';
-  static const projectActive = 'project.status.active';
-  static const projectInactive = 'project.status.inactive';
   static const projectNeverUsed = 'project.neverUsed';
   static const projectAddTitle = 'project.form.addTitle';
   static const projectEditTitle = 'project.form.editTitle';

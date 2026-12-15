@@ -522,6 +522,16 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   schedule is never copied to another group by accident. Opened from a schedule's Edit the
   group stays fixed under the title, as before. `JitanSelectOption` gained `detail` and
   `startsGroup` for this.
+- 2026-12-15, **Projects as Companies** (Figma `1705:2`; a client site `1706:2`, Add project
+  `1706:180`, inactive `1706:365`): the title alone, All / Active / Inactive as text tabs
+  with their counts, search and Add project at the right of the same line, rows on thin
+  lines. No Status column: only an inactive project is greyed and tagged. In the panel the
+  line under the name says "Active · Client site" ("Changes apply right away." is gone) and
+  the kind switch shows only in Add project, since a project keeps its kind. A client site
+  has **Search an address** above the map, as Add location (the open point of the note
+  above), and its map takes the height the window has left. A thin line above Deactivate,
+  Cancel and Save; an inactive project says so in the band with Reactivate. Every list page
+  now has the new top.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

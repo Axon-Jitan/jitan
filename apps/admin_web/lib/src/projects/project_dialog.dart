@@ -7,6 +7,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../common/api_failure_text.dart';
 import '../l10n/admin_text_keys.dart';
+import '../locations/address_search_field.dart';
 import '../locations/location_area_control.dart';
 import '../locations/location_form_controller.dart';
 import '../locations/location_map.dart';
@@ -29,12 +30,13 @@ Future<bool> showProjectDialog(
     ) ??
     false;
 
-/// Figma `HR / Projects V2`: a project (`1562:101`), our workshop
-/// (`1562:350`), inactive (`1562:789`). The project by name, the kind, the
-/// SAP number and name, then the address beside the map with its pin and
-/// area, or the workshop with its own area shown read-only: one size for
-/// both kinds, so switching never makes the pop-up jump. Save waits for a
-/// change; Deactivate asks first (`1562:605`), Reactivate does not.
+/// Figma `HR / Projects V3`: a project at a client site (`1706:2`), Add
+/// project (`1706:180`), inactive (`1706:365`). The kind is chosen when
+/// adding and said under the name after that. A client site has the address
+/// search, the map with its pin and area, and the address; our workshop has
+/// the workshop on the map and its choice. Save waits for a change;
+/// Deactivate asks first (`1562:605`); an inactive project says so in a band
+/// with Reactivate, which does not ask.
 class ProjectDialog extends StatefulWidget {
   const ProjectDialog({super.key, required this.api, required this.locationsApi, required this.maps, this.projectId});
 
@@ -48,8 +50,31 @@ class ProjectDialog extends StatefulWidget {
 }
 
 class _ProjectDialogState extends State<ProjectDialog> {
-  static const _mapHeight = 240.0;
+  static const _workshopMapHeight = 240.0;
+  static const _mapMinHeight = 180.0;
+  static const _mapMaxHeight = 480.0;
   static const _mapRadius = 16.0;
+
+  /// What a client site's panel holds besides its map: the title, the area,
+  /// the fields and the buttons; then what only some panels have.
+  static const _restHeight = 579.0;
+  static const _kindHeight = 58.0;
+  static const _searchHeight = 60.0;
+  static const _inactiveBandHeight = 84.0;
+
+  final _sapFocus = FocusNode();
+
+  bool get _inactive => _details?.summary.isActive == false;
+
+  /// A client site's map takes the height the window has left.
+  double _siteMapHeight(BuildContext context) {
+    final rest =
+        _restHeight +
+        (_editing ? 0 : _kindHeight) +
+        ((_site?.canSearch ?? false) ? _searchHeight : 0) +
+        (_inactive ? _inactiveBandHeight : 0);
+    return (MediaQuery.sizeOf(context).height - rest).clamp(_mapMinHeight, _mapMaxHeight);
+  }
 
   final _sap = TextEditingController();
   final _name = TextEditingController();
@@ -78,6 +103,7 @@ class _ProjectDialogState extends State<ProjectDialog> {
 
   @override
   void dispose() {
+    _sapFocus.dispose();
     _sap.dispose();
     _name.dispose();
     _site?.dispose();
@@ -227,8 +253,17 @@ class _ProjectDialogState extends State<ProjectDialog> {
     final idle = !_busy && !_loading;
     final enabled = idle;
     final (title, subtitle) = _heading(context);
-    final Widget map = _clientSite && site != null
-        ? LocationMapPanel(form: site, maps: widget.maps, busy: _busy, showClose: false, showArea: false)
+    final clientSite = _clientSite && site != null;
+    final searching = clientSite && site.canSearch;
+    final Widget map = clientSite
+        ? LocationMapPanel(
+            form: site,
+            maps: widget.maps,
+            busy: _busy,
+            showClose: false,
+            showArea: false,
+            searchOffered: searching,
+          )
         : ProjectWorkshopMap(workshop: _workshop, maps: widget.maps);
     return JitanSidePanel(
       title: title,
@@ -239,21 +274,43 @@ class _ProjectDialogState extends State<ProjectDialog> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                JitanSegmentedSwitch<bool>(
-                  options: [
-                    (true, context.t(AdminTextKeys.projectKindClient)),
-                    (false, context.t(AdminTextKeys.projectKindWorkshop)),
-                  ],
-                  value: _clientSite,
-                  // A project keeps its kind once added.
-                  onChanged: _editing || !enabled ? null : (client) => setState(() => _clientSite = client),
-                ),
-                const SizedBox(height: 16),
+                if (_inactive) ...[
+                  JitanInactiveBand(
+                    title: context.t(AdminTextKeys.projectInactiveTitle),
+                    note: context.t(AdminTextKeys.projectInactiveNote),
+                    actionLabel: context.t(AdminTextKeys.projectReactivate),
+                    onAction: idle ? _toggleActive : null,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                // The kind is chosen once: after that the line under the name says it.
+                if (!_editing) ...[
+                  JitanSegmentedSwitch<bool>(
+                    options: [
+                      (true, context.t(AdminTextKeys.projectKindClient)),
+                      (false, context.t(AdminTextKeys.projectKindWorkshop)),
+                    ],
+                    value: _clientSite,
+                    onChanged: enabled ? (client) => setState(() => _clientSite = client) : null,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (searching) ...[
+                  AddressSearchField(
+                    form: site,
+                    enabled: enabled,
+                    // The number and the name are what is left to type.
+                    onPicked: () {
+                      if (_sap.text.trim().isEmpty) _sapFocus.requestFocus();
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 ClipRRect(
                   borderRadius: BorderRadius.circular(_mapRadius),
-                  child: SizedBox(height: _mapHeight, child: map),
+                  child: SizedBox(height: clientSite ? _siteMapHeight(context) : _workshopMapHeight, child: map),
                 ),
-                if (_clientSite && site != null) ...[
+                if (clientSite) ...[
                   const SizedBox(height: 16),
                   LocationAreaControl(meters: site.radiusMeters, onChanged: _busy ? null : site.setRadius, flat: true),
                 ],
@@ -261,6 +318,7 @@ class _ProjectDialogState extends State<ProjectDialog> {
                 _fields(context),
               ],
             ),
+      footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
       leadingActions: [?_quiet(context, idle)],
       actions: _buttons(context, idle),
     );
@@ -304,6 +362,7 @@ class _ProjectDialogState extends State<ProjectDialog> {
                     label: context.t(AdminTextKeys.projectSapNumber),
                     controller: _sap,
                     enabled: enabled,
+                    focusNode: _sapFocus,
                     autofocus: !_editing,
                     maxLength: ProjectRequest.maxSapNumberLength,
                     errorText: _error(ProjectRequest.fieldSapNumber),
@@ -416,21 +475,20 @@ class _ProjectDialogState extends State<ProjectDialog> {
     ),
   ];
 
-  /// Deactivate in red, Reactivate in ink (as on a location), on the left.
+  /// Deactivate, quiet and red at the left of the buttons; an inactive
+  /// project has Reactivate in its band.
   Widget? _quiet(BuildContext context, bool idle) {
-    final details = _details;
-    if (details == null) return null;
-    final color = details.summary.isActive ? JitanColors.errorStrong : JitanColors.ink;
+    if (_details?.summary.isActive != true) return null;
     return TextButton(
       style: TextButton.styleFrom(
-        foregroundColor: color,
+        foregroundColor: JitanColors.errorStrong,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
         minimumSize: Size.zero,
       ),
       onPressed: idle ? _toggleActive : null,
       child: Text(
-        context.t(details.summary.isActive ? AdminTextKeys.projectDeactivate : AdminTextKeys.projectReactivate),
-        style: JitanTextStyles.tableCellStrong.copyWith(color: color),
+        context.t(AdminTextKeys.projectDeactivate),
+        style: JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.errorStrong),
       ),
     );
   }

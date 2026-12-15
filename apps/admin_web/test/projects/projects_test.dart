@@ -1,8 +1,12 @@
+import 'package:admin_web/src/locations/address_geocoder.dart';
+import 'package:admin_web/src/locations/address_search_field.dart';
+import 'package:admin_web/src/locations/location_map.dart';
 import 'package:admin_web/src/projects/projects_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
+import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_locations.dart';
@@ -23,7 +27,7 @@ void main() {
     locations = FakeLocationsApi()..locations.add(location(1, 'Almeco workshop'));
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {LocationMaps? maps}) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -32,22 +36,24 @@ void main() {
         translations: Translations.english(),
         child: MaterialApp(
           theme: JitanTheme.web(),
-          home: Scaffold(body: ProjectsScreen(api: api, locationsApi: locations, maps: null, clock: () => now)),
+          home: Scaffold(body: ProjectsScreen(api: api, locationsApi: locations, maps: maps, clock: () => now)),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the list (1562:2): Project number and name, the place, when last used and the status; a count and the pills', (tester) async {
+  testWidgets('the list (1562:2): Project number and name, the place, and when last used; the counts on the tabs, only an inactive one tagged', (tester) async {
     await pump(tester);
 
     expect(find.text('P-1042 Office refurbishment'), findsOneWidget);
     expect(find.text('Client site · Mouscron'), findsWidgets);
     expect(find.text('Our workshop · Almeco workshop'), findsOneWidget);
-    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the pill and the inactive project');
+    expect(find.text('Inactive'), findsNWidgets(2), reason: 'the tab and the tag after the inactive project');
+    expect(find.text('Status'), findsNothing);
     expect(find.text('09:00'), findsOneWidget);
-    expect(find.text('3 projects'), findsOneWidget, reason: 'the count under the title');
+    expect(find.text('3 projects'), findsNothing, reason: 'the counts are on the tabs');
+    expect(find.text('3'), findsOneWidget, reason: 'All 3');
 
     await tester.tap(find.text('Inactive').first);
     await tester.pumpAndSettle();
@@ -134,12 +140,11 @@ void main() {
     await tester.tap(find.text('P-0990 Cleaning the workshop'));
     await tester.pumpAndSettle();
     expect(find.text('P-0990 Cleaning the workshop'), findsWidgets, reason: 'the title');
-    expect(find.text('Active · Our workshop · Changes apply right away.'), findsOneWidget);
+    expect(find.text('Active · Our workshop'), findsOneWidget);
     expect(find.text('Almeco workshop · its own area'), findsOneWidget, reason: 'the workshop on the map');
     expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Save')).onPressed, isNull, reason: 'nothing changed');
-    await tester.tap(find.text('Client site'));
-    await tester.pumpAndSettle();
-    expect(find.text('Workshop'), findsOneWidget, reason: 'the kind is fixed once added');
+    expect(find.text('Client site'), findsNothing, reason: 'the kind is fixed once added: no switch');
+    expect(find.text('Workshop'), findsOneWidget);
 
     await tester.tap(find.text('Deactivate'));
     await tester.pumpAndSettle();
@@ -155,10 +160,45 @@ void main() {
     await pump(tester);
     await tester.tap(find.text('P-0871 Customer installation'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Inactive · Client site'), findsOneWidget);
+    expect(find.text('Inactive · Client site'), findsOneWidget);
+    expect(find.text('This project is inactive'), findsOneWidget);
+    expect(find.text('Deactivate'), findsNothing);
     await tester.tap(find.text('Reactivate'));
     await tester.pumpAndSettle();
     expect(api.calls, ['reactivate 5']);
     expect(find.text('P-0871 Customer installation reactivated.'), findsOneWidget);
+  });
+
+  testWidgets('Add project at a client site: Search an address fills the address and moves to the number (1706:180)', (tester) async {
+    final geocoder = FakeGeocoder()
+      ..suggestions = [
+        const AddressSuggestion(
+          title: 'Industriepark 12',
+          detail: '8790 Waregem, West Flanders, Belgium',
+          street: 'Industriepark',
+          number: '12',
+          zipcode: '8790',
+          city: 'Waregem',
+          point: GeoPoint(latitude: 50.88, longitude: 3.42),
+        ),
+      ];
+    await pump(tester, maps: fakeLocationMaps(geocoder: geocoder));
+    await tester.tap(find.text('Add project'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.descendant(of: find.byType(AddressSearchField), matching: find.byType(TextField)),
+      'Indus',
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Industriepark 12'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextField, 'Industriepark'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Waregem'), findsOneWidget);
+
+    await tester.tap(find.text('Our workshop'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddressSearchField), findsNothing, reason: 'a workshop project has no address of its own');
   });
 }
