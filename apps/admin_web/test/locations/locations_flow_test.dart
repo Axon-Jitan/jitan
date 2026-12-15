@@ -92,9 +92,7 @@ void main() {
 
     expect(find.text('Almeco office'), findsNWidgets(3), reason: 'the row, the title and the field');
     expect(find.text('Active'), findsNWidgets(2), reason: 'the tab and under the title');
-    expect(find.text('Changes apply to employees right away.'), findsOneWidget);
-    expect(find.text('Deactivate location'), findsOneWidget);
-    expect(find.text('Jitan stops recognising employees here.'), findsOneWidget);
+    expect(find.text('Deactivate'), findsOneWidget, reason: 'quiet, beside Cancel and Save');
     expect(_primary(tester, 'Save').onPressed, isNull, reason: 'nothing changed');
 
     await tester.enterText(_field('Name'), 'Almeco office 2');
@@ -103,6 +101,37 @@ void main() {
     await tester.enterText(_field('Name'), 'Almeco office');
     await tester.pump();
     expect(_primary(tester, 'Save').onPressed, isNull, reason: 'back as it was');
+  });
+
+  testWidgets('the area: four stops up to 100 m, and its ends said under the slider', (tester) async {
+    final fakes = TestServices();
+    fakes.locations.locations.add(location(1, 'Almeco office'));
+    await _pump(tester, fakes);
+    await tester.tap(find.text('Almeco office'));
+    await tester.pumpAndSettle();
+
+    final slider = tester.widget<Slider>(find.byType(Slider));
+    expect((slider.min, slider.max, slider.divisions, slider.value), (25, 100, 3, 50));
+    expect(find.text('25 m'), findsOneWidget);
+    expect(find.text('100 m'), findsOneWidget);
+    expect(find.text('50–100 m works best'), findsOneWidget);
+
+    slider.onChanged!(75);
+    await tester.pump();
+    expect(find.text('75 m'), findsOneWidget);
+    expect(_primary(tester, 'Save').onPressed, isNotNull);
+  });
+
+  testWidgets('a location from before the limit says its own area; the slider is at its end', (tester) async {
+    final fakes = TestServices();
+    fakes.locations.locations.add(location(1, 'Old depot', radius: 200));
+    await _pump(tester, fakes);
+    await tester.tap(find.text('Old depot'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('200 m'), findsNWidgets(2), reason: 'the row and the panel');
+    expect(tester.widget<Slider>(find.byType(Slider)).value, 100);
+    expect(_primary(tester, 'Save').onPressed, isNull, reason: 'nothing changed');
   });
 
   testWidgets('an inactive location says what that means', (tester) async {
@@ -115,7 +144,7 @@ void main() {
     expect(find.text('This location is inactive'), findsOneWidget);
     expect(find.text('Jitan doesn’t recognise employees here.'), findsOneWidget);
     expect(find.text('Reactivate'), findsOneWidget);
-    expect(find.text('Deactivate location'), findsNothing);
+    expect(find.text('Deactivate'), findsNothing);
   });
 
   testWidgets('empty: one sentence and one action, no filters', (tester) async {
@@ -231,7 +260,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('This name is already in use.'), findsOneWidget);
-    expect(find.text('Changes apply to employees right away.'), findsOneWidget, reason: 'the pop-up stays');
+    expect(find.widgetWithText(JitanPrimaryButton, 'Save'), findsOneWidget, reason: 'the pop-up stays');
   });
 
   testWidgets('edit: a row opens it, and saving reloads the list', (tester) async {
@@ -258,7 +287,6 @@ void main() {
     await tester.tap(find.text('Almeco office'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Deactivate'));
     await tester.tap(find.text('Deactivate'));
     await tester.pumpAndSettle();
     expect(find.text('Deactivate Almeco office?'), findsOneWidget);

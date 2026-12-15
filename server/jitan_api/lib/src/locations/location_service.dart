@@ -47,9 +47,12 @@ class LocationService {
   }
 
   Future<Location> update(int actorUserId, int locationId, LocationRequest request) async {
-    final location = validated(request);
+    // An area that stays as it was is not checked again: a location from
+    // before the limit of ${LocationRequest.maxRadiusMeters} m keeps its own until HR changes it.
+    final location = validated(request, checkArea: false);
     await _write(location, (tx) async {
       final (current, keys) = await _lock(tx, locationId);
+      if (location.radiusMeters != current.radiusMeters) checkArea(location.radiusMeters);
       if (_same(current, location)) return;
       if (await _locations.nameTaken(tx, location.name, exceptAddressId: keys.addressId)) throw _nameTaken(location);
       await _locations.update(tx, keys, location);
@@ -125,20 +128,26 @@ class LocationService {
       current.point != null &&
       LocationRepository.formatCoordinates(current.point!) == LocationRepository.formatCoordinates(next.point);
 
-  /// The request with trimmed texts and empty optional ones as `null`; 400
-  /// naming the field otherwise.
-  static LocationRequest validated(LocationRequest r) {
-    final name = _required(r.name, LocationRequest.fieldName, LocationRequest.maxNameLength, 'a name');
-    final street = _required(r.street, LocationRequest.fieldStreet, LocationRequest.maxStreetLength, 'a street');
-    if (!r.point.isValid) {
-      throw const ApiException.validation(LocationRequest.fieldPoint, 'Place the pin on the map.');
-    }
-    if (r.radiusMeters < LocationRequest.minRadiusMeters || r.radiusMeters > LocationRequest.maxRadiusMeters) {
+  /// 400 naming the area when it is outside what HR can choose.
+  static void checkArea(int radiusMeters) {
+    if (radiusMeters < LocationRequest.minRadiusMeters || radiusMeters > LocationRequest.maxRadiusMeters) {
       throw const ApiException.validation(
         LocationRequest.fieldRadius,
         'The area must be ${LocationRequest.minRadiusMeters} to ${LocationRequest.maxRadiusMeters} metres.',
       );
     }
+  }
+
+  /// The request with trimmed texts and empty optional ones as `null`; 400
+  /// naming the field otherwise. [checkArea] is off where the area may stay
+  /// as it was.
+  static LocationRequest validated(LocationRequest r, {bool checkArea = true}) {
+    final name = _required(r.name, LocationRequest.fieldName, LocationRequest.maxNameLength, 'a name');
+    final street = _required(r.street, LocationRequest.fieldStreet, LocationRequest.maxStreetLength, 'a street');
+    if (!r.point.isValid) {
+      throw const ApiException.validation(LocationRequest.fieldPoint, 'Place the pin on the map.');
+    }
+    if (checkArea) LocationService.checkArea(r.radiusMeters);
     return LocationRequest(
       name: name,
       street: street,

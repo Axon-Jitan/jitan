@@ -1023,10 +1023,7 @@ abstract final class AdminTextKeys {
   static const locationAdd = 'location.add';
   static const locationSave = 'location.save';
   // Locations V2 (Figma 1542:153, 1542:322, 1543:114, 1543:216).
-  static const locationChangesNote = 'location.changesNote';
   static const locationInactiveTitle = 'location.inactive.title';
-  static const locationDeactivateHeading = 'location.deactivate.heading';
-  static const locationDeactivateNote = 'location.deactivate.note';
   static const locationInactiveNote = 'location.inactive.note';
   static const locationsNoMatchTitle = 'locations.noMatch.title';
   static const locationsNoMatchText = 'locations.noMatch.text';

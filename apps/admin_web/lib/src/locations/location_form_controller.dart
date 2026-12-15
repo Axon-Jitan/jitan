@@ -29,7 +29,8 @@ class LocationFormController extends ChangeNotifier {
 
   /// A new location's area: the low end of the recommended 50–100 m.
   static const defaultRadiusMeters = 50;
-  static const radiusStepMeters = 5;
+  /// Few stops, easy to hit: 25, 50, 75 and 100 m.
+  static const radiusStepMeters = 25;
   static const _searchDelay = Duration(milliseconds: 700);
 
   final LocationsApi _api;

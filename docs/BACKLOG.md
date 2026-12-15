@@ -468,6 +468,18 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   110 m. The map takes the height the window has left (200 to 480), so nothing is empty
   under the fields. Also in Add project, which uses the same map. Still with the old top:
   Terminals, Schedules, Projects.
+- 2026-12-15, the pin is easy to drag: it takes the pointer the moment it is pressed (the
+  map moved on the first pixel, sooner than the pin's own drag was recognised) and follows
+  the pointer itself.
+- 2026-12-15, **the area is at most 100 m** (product owner; was 200), in four stops: 25, 50,
+  75 and 100 m (`LocationRequest.maxRadiusMeters`, `LocationFormController.radiusStepMeters`).
+  A location from before keeps a wider area until HR changes it: the server checks the area
+  only when it changes, and the panel says the real value with the slider at its end. The
+  control (Figma `1697:2`): "Area" and the value on one line, the slider over the whole
+  width with a dot at each stop, the two ends and "50–100 m works best" under it. The bottom
+  of the panel is quiet again: a thin line, Deactivate at the left of Cancel and Save; the
+  block and "Changes apply to employees right away." are gone. An inactive location keeps
+  its band with Reactivate.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

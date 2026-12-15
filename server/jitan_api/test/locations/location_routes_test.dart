@@ -66,7 +66,7 @@ void main() {
       ('a long number', _body(number: '1' * 21), 'number'),
       ('a pin outside the map', _body(point: {'latitude': 91, 'longitude': 3}), 'point'),
       ('an area too small', _body(radius: 24), 'radiusMeters'),
-      ('an area too big', _body(radius: 201), 'radiusMeters'),
+      ('an area too big', _body(radius: 101), 'radiusMeters'),
     ]) {
       test('$what → 400 naming "$field"', () async {
         final app = TestApp();
@@ -113,6 +113,35 @@ void main() {
 
     expect(changed['radiusMeters'], 100);
     expect(app.audit.events.map((e) => e.type), [AuditEventType.locationCreated, AuditEventType.locationChanged]);
+  });
+
+  test('a location from before the limit keeps its wider area until it is changed', () async {
+    final app = TestApp();
+    await app.post('/locations', jsonEncode(_body()));
+    final old = app.locations.locations[1]!;
+    app.locations.locations[1] = Location(
+      id: old.id,
+      name: old.name,
+      street: old.street,
+      number: old.number,
+      zipcode: old.zipcode,
+      city: old.city,
+      point: old.point,
+      radiusMeters: 200,
+      isActive: true,
+    );
+
+    final renamed = await app.put('/locations/1', jsonEncode(_body(name: 'Almeco head office', radius: 200)));
+    expect(renamed.statusCode, 200, reason: 'the area stays as it was');
+    expect((await jsonBody(renamed))['radiusMeters'], 200);
+
+    final wider = await app.put('/locations/1', jsonEncode(_body(name: 'Almeco head office', radius: 150)));
+    expect(wider.statusCode, 400, reason: 'another area above the limit is a change');
+
+    final smaller = await app.put('/locations/1', jsonEncode(_body(name: 'Almeco head office', radius: 100)));
+    expect((await jsonBody(smaller))['radiusMeters'], 100);
+    expect((await app.put('/locations/1', jsonEncode(_body(name: 'Almeco head office', radius: 200)))).statusCode, 400,
+        reason: 'once changed, the wider area is gone');
   });
 
   test('deactivate and reactivate are audited once each', () async {

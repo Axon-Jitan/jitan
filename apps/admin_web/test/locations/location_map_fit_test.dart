@@ -11,14 +11,14 @@ void main() {
     return meters / LocationMapFit.metersPerPixel(latitude, zoom);
   }
 
-  test('one fixed zoom cut the widest area: 200 m at zoom 17 is wider than the map', () {
+  test('one fixed zoom cut a wide area: 200 m at zoom 17 is wider than the map', () {
     expect(200 / LocationMapFit.metersPerPixel(50.88, 17), greaterThan(150), reason: 'half of a 300-high map');
   });
 
   for (final size in const [Size(496, 300), Size(496, 200), Size(350, 200), Size(496, 480), Size(900, 700)]) {
     for (final latitude in const [50.88, 0.0, 64.1]) {
       test('every area is whole on a $size map at latitude $latitude', () {
-        for (var meters = LocationRequest.minRadiusMeters; meters <= LocationRequest.maxRadiusMeters; meters += 5) {
+        for (var meters = LocationRequest.minRadiusMeters; meters <= 200; meters += 5) {
           final radius = radiusOnMap(latitude, meters, size);
           expect(
             radius,
@@ -30,9 +30,9 @@ void main() {
     }
   }
 
-  test('the widest area uses the room it has', () {
+  test('a wide area from before the limit uses the room it has', () {
     const size = Size(496, 300);
-    final radius = radiusOnMap(50.88, LocationRequest.maxRadiusMeters, size);
+    final radius = radiusOnMap(50.88, 200, size);
     expect(radius, closeTo(size.shortestSide / 2 - LocationMapFit.margin, 0.01));
   });
 
