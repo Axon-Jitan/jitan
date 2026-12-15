@@ -138,6 +138,54 @@ void main() {
     );
   });
 
+  test('a workshop that moves takes its projects along, each audited; a rename moves nothing', () async {
+    // A pin of its own, so no other workplace of the database shares it.
+    GeoPoint pin(int step) => GeoPoint(latitude: 51 + stamp / 1e8, longitude: 4 + step / 1e4);
+    LocationRequest place(String name, String number, int step) => LocationRequest(
+      name: '[DEV-TEST] $stamp $name',
+      street: 'Rue de la Royenne',
+      number: number,
+      zipcode: '7700',
+      city: 'Mouscron',
+      point: pin(step),
+      radiusMeters: 50,
+    );
+    Future<int> audits(int id) async => (await db.query(
+      'SELECT eventLogID FROM tblEventLog WHERE userIDInit = :u AND addressID = :a',
+      {'u': actor, 'a': id},
+    )).length;
+    final moving = (await locations.create(actor, place('moving', '70', 0))).id;
+    addresses.add(moving);
+    final project = (await projects.create(actor, ProjectRequest(sapNumber: 'M$stamp', name: 'Racks', workshopId: moving))).summary.id;
+    addresses.add(project);
+    final before = await audits(project);
+
+    await locations.update(actor, moving, place('moved', '70', 0));
+    expect(await audits(project), before, reason: 'only the name changed');
+    expect((await projects.find(project)).workshopId, moving);
+
+    await locations.update(actor, moving, place('moved', '51', 1));
+
+    final details = await projects.find(project);
+    expect((details.workshopId, details.summary.placeName), (moving, '[DEV-TEST] $stamp moved'));
+    expect((details.summary.sapNumber, details.summary.name, details.site), ('M$stamp', 'Racks', null));
+    final stored = (await db.query(
+      'SELECT addressNumber, addressCoordinates FROM tblAddress WHERE addressID = :a',
+      {'a': project},
+    )).single;
+    expect(stored.readString('addressNumber'), '51');
+    expect(stored.readString('addressCoordinates'), ProjectRepository.coordinatesOf(pin(1)));
+    expect(await audits(project), before + 1);
+    expect((await projects.find(clientId)).site?.street, 'Rue B', reason: 'a client site keeps its own address');
+
+    // Two workplaces at one pin: the projects stay with the one that stays.
+    final staying = (await locations.create(actor, place('staying', '51', 1))).id;
+    addresses.add(staying);
+    await locations.update(actor, moving, place('moved', '51', 2));
+    expect((await projects.find(project)).workshopId, staying);
+    expect(await audits(project), before + 1);
+  });
+
   test('deactivated: still listed for HR, gone from what can be chosen', () async {
     final off = await projects.setActive(actor, internalId, active: false);
 

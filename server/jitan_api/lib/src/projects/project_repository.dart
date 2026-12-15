@@ -103,6 +103,33 @@ class ProjectRepository {
     {..._internalParameters(fullName, workshop), 'id': addressId},
   );
 
+  /// The internal projects (no area of their own) at [coordinates], active
+  /// or not: those of the workshop that has its pin there.
+  Future<List<int>> internalAt(SqlExecutor executor, String coordinates) async => [
+    for (final row in await executor.query(
+      'SELECT a.addressID FROM tblAddress a WHERE a.addressMFD = 0 AND a.addressCoordinates = :coordinates '
+      'AND $_isProject AND NOT $_hasArea ORDER BY a.addressID',
+      {'coordinates': coordinates, 'projectKind': LocationTypeNames.projectLocation},
+    ))
+      row.readInt('addressID'),
+  ];
+
+  /// Moves an internal project along with its workshop, now at [place]: the
+  /// address and the pin; its own name stays.
+  Future<void> moveInternal(SqlExecutor tx, int addressId, LocationRequest place) => tx.execute(
+    'UPDATE tblAddress SET addressStreet = :street, addressNumber = :number, addressBoxNumber = :box, '
+    'addressZipcode = :zipcode, addressCity = :city, addressCoordinates = :coordinates WHERE addressID = :id',
+    {
+      'street': place.street,
+      'number': place.number,
+      'box': place.box,
+      'zipcode': place.zipcode,
+      'city': place.city,
+      'coordinates': coordinatesOf(place.point),
+      'id': addressId,
+    },
+  );
+
   Future<void> setActive(SqlExecutor tx, int addressId, {required bool active}) => tx.execute(
     'UPDATE tblAddress SET addressActive = :active WHERE addressID = :id',
     {'id': addressId, 'active': active ? 1 : 0},

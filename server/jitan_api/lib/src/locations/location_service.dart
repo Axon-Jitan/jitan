@@ -5,21 +5,28 @@ import '../audit/audit_log_repository.dart';
 import '../database/database_exception.dart';
 import '../database/sql_executor.dart';
 import '../http/api_exception.dart';
+import '../projects/project_repository.dart';
 import 'location_repository.dart';
 
 /// HR/Admin managing locations (Figma `1465:2` … `1465:846`, D36). The ERD
 /// has no link from an address to a company yet (GAP-03), so locations are
 /// one shared list. Every change is audited in the same transaction; an
 /// action that changes nothing is not.
+///
+/// An internal project is an address at its workshop's pin, with no link to
+/// it (D44): when a workshop's address or pin changes, its projects move
+/// along in the same transaction, so they stay with it.
 class LocationService {
   LocationService({
     required this._locations,
     required this._audit,
     required this._transactions,
     required this._executor,
+    this._projects = const ProjectRepository(),
   });
 
   final LocationRepository _locations;
+  final ProjectRepository _projects;
   final AuditLogRepository _audit;
   final TransactionRunner _transactions;
   final SqlExecutor _executor;
@@ -57,8 +64,30 @@ class LocationService {
       if (await _locations.nameTaken(tx, location.name, exceptAddressId: keys.addressId)) throw _nameTaken(location);
       await _locations.update(tx, keys, location);
       await _record(tx, AuditEventType.locationChanged, actorUserId, keys);
+      if (!_samePlace(current, location)) await _moveProjects(tx, actorUserId, current, location);
     });
     return find(locationId);
+  }
+
+  /// The internal projects at the workshop's old pin get its new address and
+  /// pin, each audited. Not for a project's own client site, and not while
+  /// another workplace still has its pin there: then they stay with that one.
+  Future<void> _moveProjects(SqlExecutor tx, int actorUserId, Location workshop, LocationRequest moved) async {
+    final from = ProjectRepository.coordinatesOf(workshop.point);
+    if (from == null || await _projects.find(tx, workshop.id) != null) return;
+    final workplaces = await _locations.all(tx, withProjects: false);
+    if (workplaces.any((w) => w.id != workshop.id && ProjectRepository.coordinatesOf(w.point) == from)) return;
+    for (final projectId in await _projects.internalAt(tx, from)) {
+      await _projects.moveInternal(tx, projectId, moved);
+      await _audit.record(
+        tx,
+        AuditEvent(
+          type: AuditEventType.projectChanged,
+          actorUserId: actorUserId,
+          references: {EventLogReference.address: projectId},
+        ),
+      );
+    }
   }
 
   Future<Location> setActive(int actorUserId, int locationId, {required bool active}) async {
@@ -118,13 +147,15 @@ class LocationService {
   );
 
   static bool _same(Location current, LocationRequest next) =>
-      current.name == next.name &&
+      current.name == next.name && current.radiusMeters == next.radiusMeters && _samePlace(current, next);
+
+  /// The address and the pin, which a workshop's projects copy.
+  static bool _samePlace(Location current, LocationRequest next) =>
       current.street == next.street &&
       current.number == next.number &&
       current.box == next.box &&
       current.zipcode == next.zipcode &&
       current.city == next.city &&
-      current.radiusMeters == next.radiusMeters &&
       current.point != null &&
       LocationRepository.formatCoordinates(current.point!) == LocationRepository.formatCoordinates(next.point);
 
