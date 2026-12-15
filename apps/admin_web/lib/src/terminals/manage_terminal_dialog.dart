@@ -43,35 +43,11 @@ class _ManageTerminalDialog extends StatelessWidget {
 
   static const _line = Divider(height: 1, thickness: 1, color: JitanColors.inputBorder);
 
-  Widget _row(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-    child: Row(
-      spacing: 16,
-      children: [
-        Text(label, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
-        // The value at the right end of its line (Figma `1701:95`).
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            overflow: TextOverflow.ellipsis,
-            style: JitanTextStyles.tableCell,
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _details(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _line,
-      _row(context.t(AdminTextKeys.terminalColumnType), terminal.type.name),
-      _line,
-      _row(context.t(AdminTextKeys.terminalSerial), terminal.serialNumber),
-      _line,
-      _row(context.t(AdminTextKeys.terminalLastScan), TerminalText.lastSeen(context, terminal.lastScan, now)),
-      _line,
+  Widget _details(BuildContext context) => JitanFactList(
+    facts: [
+      (context.t(AdminTextKeys.terminalColumnType), terminal.type.name),
+      (context.t(AdminTextKeys.terminalSerial), terminal.serialNumber),
+      (context.t(AdminTextKeys.terminalLastScan), TerminalText.lastSeen(context, terminal.lastScan, now)),
     ],
   );
 

@@ -14,8 +14,8 @@ import 'schedule_rows.dart';
 import 'schedules_controller.dart';
 import 'schedules_table.dart';
 
-/// HR/Admin "Schedules" (Figma `HR / Schedules V2 — page` `1547:2`; a
-/// schedule `1552:386`, remove break `1547:393`, no match `1548:567`,
+/// HR/Admin "Schedules" (Figma `HR / Schedules V4` `1704:2`; a
+/// schedule `1704:99`, remove break `1547:393`, no match `1548:567`,
 /// nothing yet `1548:618`): every group's work days, hours and break. A row
 /// opens the schedule's pop-up; "Add schedule" opens the wizard.
 ///
@@ -98,22 +98,12 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // With schedules to show, the toolbar says it all: the counts are on the tabs, Add is beside them.
             JitanPageHeader(
               title: context.t(AdminTextKeys.scheduleTitle),
-              subtitle: rows.isEmpty
-                  ? context.t(AdminTextKeys.scheduleListSubtitle)
-                  : context.tPlural(AdminTextKeys.scheduleCount, rows.length),
-              action: _isEmpty
-                  ? null
-                  : JitanPrimaryButton(
-                      label: context.t(AdminTextKeys.scheduleAddAction),
-                      icon: Icons.add,
-                      height: JitanDimensions.controlHeight,
-                      onPressed: _controller.state is SchedulesLoaded ? _edit : null,
-                    ),
+              subtitle: rows.isEmpty ? context.t(AdminTextKeys.scheduleListSubtitle) : null,
             ),
-            const SizedBox(height: JitanDimensions.headerToToolbar),
-            if (!_isEmpty) ...[_toolbar(context), const SizedBox(height: JitanDimensions.toolbarToTable)],
+            if (!_isEmpty) ...[const SizedBox(height: 24), _toolbar(context), const SizedBox(height: 16)],
           ],
         );
       },
@@ -121,31 +111,78 @@ class _SchedulesScreenState extends State<SchedulesScreen> {
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// A search box and All · Active · Different hours, as on Terminals.
+  /// One line, all one height (Figma `1704:2`), as on Companies: at the left
+  /// what is shown, plain tabs with their counts; at the right search and
+  /// Add. Narrower, the tabs go above the other two.
   Widget _toolbar(BuildContext context) {
+    final rows = _controller.allRows;
+    final active = rows.where((row) => row.status == ScheduleRowStatus.active).length;
     final search = JitanSearchField(
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
+      leadingIcon: true,
+      height: JitanDimensions.controlHeight,
       hintText: context.t(AdminTextKeys.scheduleSearch),
       onChanged: _controller.updateSearch,
     );
-    final status = JitanPillSwitch<ScheduleRowStatus?>(
+    final tabs = JitanTextTabs<ScheduleRowStatus?>(
       options: [
         (null, context.t(AdminTextKeys.scheduleFilterAll)),
         (ScheduleRowStatus.active, context.t(CommonTextKeys.statusActive)),
         (ScheduleRowStatus.employeesDiffer, context.t(AdminTextKeys.scheduleStatusDiffer)),
       ],
+      counts: {
+        null: rows.length,
+        ScheduleRowStatus.active: active,
+        ScheduleRowStatus.employeesDiffer: rows.length - active,
+      },
+      height: JitanDimensions.controlHeight,
       value: _controller.filter.status,
       onChanged: _controller.updateStatus,
     );
+    final add = JitanPrimaryButton(
+      label: context.t(AdminTextKeys.scheduleAddAction),
+      icon: Icons.add,
+      height: JitanDimensions.controlHeight,
+      onPressed: _controller.state is SchedulesLoaded ? _edit : null,
+    );
     return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < JitanDimensions.phoneBreakpoint
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [search, status])
-          // "Different hours" makes the pills wide: they go under the
-          // search when the page is narrow.
-          : Wrap(spacing: 12, runSpacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [SizedBox(width: 320, child: search), status]),
+      builder: (context, constraints) {
+        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search, add]);
+        }
+        if (constraints.maxWidth < _oneLineFrom) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              tabs,
+              Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  add,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Align(alignment: Alignment.centerLeft, child: tabs),
+            ),
+            SizedBox(width: 260, child: search),
+            add,
+          ],
+        );
+      },
     );
   }
+
+  /// From this width the tabs, the search and Add fit on one line.
+  static const _oneLineFrom = 900.0;
 
   Widget _content(BuildContext context) => switch (_controller.state) {
     // One quiet line, as on Terminals (Figma `1553:1218`, `1553:1318`).

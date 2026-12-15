@@ -13,9 +13,10 @@ enum ScheduleRowAction { edit, openGroup, removeWorkHours, removeBreaks }
 Future<ScheduleRowAction?> showScheduleDetailsDialog(BuildContext context, {required ScheduleRow row}) =>
     showJitanSidePanel<ScheduleRowAction>(context, builder: (_) => _ScheduleDetailsDialog(row: row));
 
-/// Figma `HR / Schedules V3 — a schedule` (`1552:386`): the group's days,
-/// hours, break, tolerance and rounding in one calm card; Remove hours and
-/// Remove break as quiet red links, Open group and Edit as buttons.
+/// Figma `HR / Schedules V4 - a schedule` (`1704:99`; different hours
+/// `1704:227`): the group's days, hours, break, tolerance and rounding on
+/// thin lines; under a thin line Remove hours and Remove break as quiet red
+/// links, Open group and Edit as buttons. Different hours are said in a band.
 class _ScheduleDetailsDialog extends StatelessWidget {
   const _ScheduleDetailsDialog({required this.row});
 
@@ -32,32 +33,34 @@ class _ScheduleDetailsDialog extends StatelessWidget {
   Widget _details(BuildContext context) {
     final variant = row.variant;
     if (variant == null) {
-      return Text(context.t(AdminTextKeys.scheduleDifferNote), style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted));
+      return JitanInactiveBand(
+        title: context.t(AdminTextKeys.scheduleDifferTitle),
+        note: context.t(AdminTextKeys.scheduleDifferNote),
+      );
     }
     final t = TranslationScope.of(context);
     final first = variant.workDays.where((d) => d.start != null && d.finish != null).firstOrNull;
     final lengths = {for (final b in variant.breaks) b.lengthMinutes};
-    final none = context.t(CommonTextKeys.valueUnavailable);
-    return JitanSettingsCard(
-      rows: [
-        JitanSettingsRow(label: context.t(AdminTextKeys.scheduleRowWorkDays), value: JitanSettingsRow.text(workDaysText(t, variant))),
-        JitanSettingsRow(label: context.t(AdminTextKeys.scheduleRowHours), value: JitanSettingsRow.text(workHoursText(t, variant))),
-        JitanSettingsRow(
-          label: context.t(AdminTextKeys.scheduleRowBreak),
-          value: JitanSettingsRow.text(switch (lengths.length) {
-            0 => none,
+    return JitanFactList(
+      facts: [
+        (context.t(AdminTextKeys.scheduleRowWorkDays), workDaysText(t, variant)),
+        (context.t(AdminTextKeys.scheduleRowHours), workHoursText(t, variant)),
+        (
+          context.t(AdminTextKeys.scheduleRowBreak),
+          switch (lengths.length) {
+            0 => context.t(CommonTextKeys.valueUnavailable),
             1 => context.t(AdminTextKeys.scheduleBreakMinutes, args: {'minutes': lengths.single}),
             _ => breaksSummary(t, variant),
-          }),
+          },
         ),
         if (first != null) ...[
-          JitanSettingsRow(
-            label: context.t(AdminTextKeys.scheduleRowTolerance),
-            value: JitanSettingsRow.text(toleranceText(t, first.start!.toleranceMinutes, first.finish!.toleranceMinutes)),
+          (
+            context.t(AdminTextKeys.scheduleRowTolerance),
+            toleranceText(t, first.start!.toleranceMinutes, first.finish!.toleranceMinutes),
           ),
-          JitanSettingsRow(
-            label: context.t(AdminTextKeys.scheduleRowRounding),
-            value: JitanSettingsRow.text(roundingShortText(t, first.start!.rounding, first.finish!.rounding)),
+          (
+            context.t(AdminTextKeys.scheduleRowRounding),
+            roundingShortText(t, first.start!.rounding, first.finish!.rounding),
           ),
         ],
       ],
@@ -100,6 +103,7 @@ class _ScheduleDetailsDialog extends StatelessWidget {
           if (narrow) Align(alignment: Alignment.centerLeft, child: _removals(context)),
         ],
       ),
+      footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
       leadingActions: narrow ? const [] : [_removals(context)],
       actions: [
         Wrap(
@@ -113,7 +117,6 @@ class _ScheduleDetailsDialog extends StatelessWidget {
             ),
             JitanPrimaryButton(
               label: context.t(AdminTextKeys.scheduleEdit),
-              color: JitanColors.ink,
               onPressed: () => Navigator.of(context).pop(ScheduleRowAction.edit),
             ),
           ],

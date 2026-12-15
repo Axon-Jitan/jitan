@@ -97,20 +97,23 @@ Future<void> _fillHours(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('loading, then one row per group (1547:2): days and hours, break, status; a count in the header', (tester) async {
+  testWidgets('loading, then one row per group (1547:2): days and hours and break; the counts on the tabs', (tester) async {
     final api = await _pump(tester);
     expect(find.text('Loading schedules…'), findsOneWidget);
 
     await _loaded(tester, api, [_blue, _white, _mixed, _differ]);
 
-    for (final header in ['Group', 'Days & hours', 'Break', 'Status']) {
+    expect(find.text('Status'), findsNothing, reason: 'only the exception is tagged');
+    for (final header in ['Group', 'Days & hours', 'Break']) {
       expect(find.text(header), findsWidgets, reason: header);
     }
     expect(find.text('Rounding'), findsNothing, reason: 'in the pop-up, not the table');
     expect(find.text('Mon–Fri 08:00–16:30'), findsOneWidget);
     expect(find.text('30 min'), findsOneWidget);
-    expect(find.text('2 groups'), findsOneWidget, reason: 'White collar and Mixed have none, no row');
-    expect(find.text('Different hours'), findsWidgets);
+    expect(find.text('2 groups'), findsNothing, reason: 'the counts are on the tabs');
+    expect(find.text('2'), findsOneWidget, reason: 'All 2: White collar and Mixed have none, no row');
+    expect(find.text('1'), findsNWidgets(2), reason: 'Active 1, Different hours 1');
+    expect(find.text('Different hours'), findsNWidgets(2), reason: 'the tab and the tag after Apprentices');
   });
 
   testWidgets('nothing yet: a calm page with Add schedule (1548:618)', (tester) async {
@@ -120,7 +123,7 @@ void main() {
     expect(find.text('No schedules yet'), findsOneWidget);
     expect(find.text('Give an employee group its work days, hours and break.'), findsOneWidget);
     expect(find.widgetWithText(JitanPrimaryButton, 'Add schedule'), findsOneWidget, reason: 'one button, not two');
-    expect(find.byType(JitanPillSwitch<Object?>), findsNothing);
+    expect(find.byType(JitanSearchField), findsNothing);
   });
 
   testWidgets('error with retry; then a search or a status that shows nothing says so', (tester) async {
@@ -133,7 +136,7 @@ void main() {
     expect(api.listCalls, 2);
     await _loaded(tester, api);
 
-    await tester.tap(find.text('Different hours'));
+    await tester.tap(find.text('Different hours').first);
     await tester.pump();
     expect(find.text('No groups with different hours'), findsOneWidget);
 
@@ -348,7 +351,8 @@ void main() {
     await tester.tap(find.text('Apprentices'));
     await tester.pumpAndSettle();
     expect(find.text('Different hours · 3 employees'), findsOneWidget);
-    expect(find.text('The employees of this group have different hours. Edit gives all of them the same schedule.'), findsOneWidget);
+    expect(find.text('Employees have different hours'), findsOneWidget);
+    expect(find.text('Edit gives all of them the same schedule.'), findsOneWidget);
   });
 
   testWidgets('the pop-up → Edit opens the wizard filled in, the group under the title', (tester) async {

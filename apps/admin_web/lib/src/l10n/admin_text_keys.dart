@@ -479,7 +479,6 @@ abstract final class AdminTextKeys {
   static const scheduleTitle = 'schedule.title';
   static const scheduleListLoadFailed = 'schedule.list.loadFailed';
   static const scheduleInfoHours = 'schedule.info.hours';
-  static const scheduleCount = 'schedule.count';
   static const scheduleFilterAll = 'schedule.filter.all';
   static const scheduleNoDifferTitle = 'schedule.noDiffer.title';
   static const scheduleNoDifferText = 'schedule.noDiffer.text';
@@ -502,6 +501,7 @@ abstract final class AdminTextKeys {
   static const scheduleRoundingSame = 'schedule.rounding.same';
   static const scheduleRoundingWordUp = 'schedule.rounding.word.up';
   static const scheduleRoundingWordDown = 'schedule.rounding.word.down';
+  static const scheduleDifferTitle = 'schedule.differ.title';
   static const scheduleDifferNote = 'schedule.differ.note';
   static const scheduleRemoveHours = 'schedule.remove.hours';
   static const scheduleRemoveBreak = 'schedule.remove.break';
@@ -531,7 +531,6 @@ abstract final class AdminTextKeys {
   static const scheduleSearch = 'schedule.search';
   static const scheduleListLoading = 'schedule.list.loading';
   static const scheduleColumnName = 'schedule.column.name';
-  static const scheduleColumnStatus = 'schedule.column.status';
   static const scheduleStatusDiffer = 'schedule.status.differ';
   static const scheduleEmptyTitle = 'schedule.empty.title';
   static const scheduleEmptyMessage = 'schedule.empty.message';

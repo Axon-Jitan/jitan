@@ -505,6 +505,15 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   terminal says so in the band with Reactivate (`JitanInactiveBand`, shared with Locations)
   and keeps only Edit. Add and Edit terminal got the thin line; the Connect pop-up and the
   Deactivate question are unchanged. Still with the old top: Schedules, Projects.
+- 2026-12-15, **Schedules as Companies** (Figma `1704:2`; a schedule `1704:99`, different
+  hours `1704:227`): the title alone, All / Active / Different hours as text tabs with their
+  counts, search and Add schedule at the right of the same line, rows on thin lines. No
+  Status column: only a group whose employees have different hours is tagged, after its
+  name. The panel has the days, hours, break, tolerance and rounding on thin lines
+  (`JitanFactList`, shared with Terminals) and a thin line above Remove hours, Remove break,
+  Open group and Edit. Different hours are said in a band (`JitanInactiveBand`, its button
+  now optional). Create and Edit schedule keep their content and got the thin line above
+  the note and the buttons. Still with the old top: Projects.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

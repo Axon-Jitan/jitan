@@ -118,13 +118,23 @@ class _ScheduleDialogState extends State<ScheduleDialog> {
         },
         // Who the save applies to, kept just above Save (the Review step's
         // line before 2026-12-11).
-        footer: switch (c.group) {
-          final group? when !c.blocked => Text(
-            context.tPlural(AdminTextKeys.scheduleReviewApplies, group.singleGroupEmployeeCount, args: {'group': group.group.name}),
-            style: JitanTextStyles.stateMessage.copyWith(fontSize: 13),
-          ),
-          _ => null,
-        },
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+            if (c.group case final group? when !c.blocked) ...[
+              const SizedBox(height: 14),
+              Text(
+                context.tPlural(
+                  AdminTextKeys.scheduleReviewApplies,
+                  group.singleGroupEmployeeCount,
+                  args: {'group': group.group.name},
+                ),
+                style: JitanTextStyles.stateMessage.copyWith(fontSize: 13),
+              ),
+            ],
+          ],
+        ),
         leadingActions: [
           JitanSecondaryButton(
             label: context.t(CommonTextKeys.cancel),
