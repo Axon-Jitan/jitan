@@ -431,6 +431,13 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   lines (Group with its initials, Employees as "22 employees" / "No employees yet", Schedule);
   no Status column: only an inactive group is tagged, after its name. Still with the old top:
   Locations, Terminals, Schedules, Projects.
+- 2026-12-15, an employee, as a company (Figma `1687:2`, not set up `1687:256`, inactive
+  `1687:510`): initials before the name, the facts on thin lines without a box, what is
+  missing said in words ("No group", "No schedule", "Not added") in place of a dash, the
+  actions as two rows on thin lines, Deactivate in its own block with what it does, an
+  inactive employee said first in a calm band with Reactivate, and a thin line above Close.
+  "Type" became "Group". **A screen is always redone with its panels** (product owner,
+  2026-12-15).
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

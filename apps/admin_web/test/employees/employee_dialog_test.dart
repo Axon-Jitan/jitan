@@ -90,7 +90,7 @@ void main() {
     expect(inModal('SBW · Not set up'), findsOneWidget);
     for (final (label, value) in [
       ('Companies', 'Almeco, PCA'),
-      ('Type', 'White collar'),
+      ('Group', 'White collar'),
       ('Phone', '+32 470 12 34 56'),
       ('Account', 'Not set up'),
     ]) {
@@ -98,6 +98,9 @@ void main() {
       expect(inModal(value), findsOneWidget, reason: value);
     }
     expect(inModal('Proceq'), findsNothing, reason: 'only their companies');
+    expect(inModal('—'), findsNothing, reason: 'what is missing is said in words');
+    expect(inModal('Deactivate employee'), findsOneWidget, reason: 'its own block, with what it does');
+    expect(inModal('Disan can no longer sign in or register time.'), findsOneWidget);
   });
 
   testWidgets('with a company chosen, the details are asked through it', (tester) async {
@@ -198,6 +201,7 @@ void main() {
       employees.detailsSucceed(_details(active: false));
       await settle(tester);
 
+      expect(inModal('This employee is inactive'), findsOneWidget);
       expect(inModal('Disan can’t sign in or register time. Time records stay.'), findsOneWidget);
       for (final gone in ['Companies, groups and access', 'Show onboarding QR', 'Reset account access', 'Deactivate']) {
         expect(inModal(gone), findsNothing, reason: gone);

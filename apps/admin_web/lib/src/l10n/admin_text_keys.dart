@@ -1065,6 +1065,9 @@ abstract final class AdminTextKeys {
   static const employeeLoading = 'employee.loading';
   static const employeeFactCompanies = 'employee.fact.companies';
   static const employeeFactType = 'employee.fact.type';
+  static const employeeFactNoGroup = 'employee.fact.noGroup';
+  static const employeeFactNoSchedule = 'employee.fact.noSchedule';
+  static const employeeFactNoPhone = 'employee.fact.noPhone';
   static const employeeFactSchedule = 'employee.fact.schedule';
   static const employeeFactPhone = 'employee.fact.phone';
   static const employeeFactAccount = 'employee.fact.account';
@@ -1082,5 +1085,8 @@ abstract final class AdminTextKeys {
   static const employeeDeactivated = 'employee.deactivated';
   static const employeeReactivated = 'employee.reactivated';
   static const employeeInactiveNote = 'employee.inactive.note';
+  static const employeeInactiveTitle = 'employee.inactive.title';
+  static const employeeDeactivateHeading = 'employee.deactivate.heading';
+  static const employeeDeactivateNote = 'employee.deactivate.note';
   static const employeeResetAccessRefused = 'employee.resetAccess.refused';
 }

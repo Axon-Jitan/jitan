@@ -12,9 +12,9 @@ import 'employee_standing.dart';
 /// What HR chose in an employee's pop-up; the Employees page carries it out.
 enum EmployeeChoice { assignments, resetAccess, setUpQr, deactivate, reactivate }
 
-/// Opens an employee (Figma `1534:2`, not set up yet `1531:459`, inactive
-/// `1534:188`): what HR
-/// chose, with the employee's details, or `null` when closed.
+/// Opens an employee (Figma `1687:2`, not set up yet `1687:256`, inactive
+/// `1687:510`): what HR chose, with the employee's details, or `null` when
+/// closed.
 Future<(EmployeeChoice, EmployeeDetails)?> showEmployeeDialog(
   BuildContext context, {
   required EmployeesApi api,
@@ -26,11 +26,13 @@ Future<(EmployeeChoice, EmployeeDetails)?> showEmployeeDialog(
   builder: (_) => EmployeeDialog(api: api, employee: employee, companyId: companyId, companies: companies),
 );
 
-/// An employee in a pop-up: who they are and how they stand, then the
-/// actions that apply to them, and a quiet Deactivate (or Reactivate) on the
-/// left. Only the action that fits the account shows: Reset account access
+/// An employee in a side panel, in the look of a company: who they are on
+/// thin lines (what is missing said quietly, not as a dash), then the actions
+/// that apply to them, and Deactivate in its own block that says what it
+/// does. Only the action that fits the account shows: Reset account access
 /// once it is set up, the onboarding QR before (the recovery QR after a
-/// reset). An inactive employee shows no actions, only what that means.
+/// reset). An inactive employee shows no actions: that it is inactive comes
+/// first, with Reactivate.
 class EmployeeDialog extends StatefulWidget {
   const EmployeeDialog({
     super.key,
@@ -85,6 +87,12 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     final details = _details;
     return JitanSidePanel(
       onClose: () => Navigator.of(context).pop(),
+      leading: JitanInitials.person(
+        [employee.firstName, employee.lastName],
+        fallback: employee.code,
+        size: 44,
+        faded: !employee.isActive,
+      ),
       title: name.isEmpty ? employee.code : name,
       subtitle: '${employee.code} · ${standing.label(context)}',
       body: switch ((details, _failure)) {
@@ -92,25 +100,13 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
         (_, final failure?) => _error(context, failure),
         _ => SizedBox(height: 240, child: JitanLoadingState(label: context.t(AdminTextKeys.employeeLoading))),
       },
-      leadingActions: [
-        TextButton(
-          onPressed: details == null
-              ? null
-              : () => _choose(employee.isActive ? EmployeeChoice.deactivate : EmployeeChoice.reactivate),
-          style: TextButton.styleFrom(
-            foregroundColor: employee.isActive ? JitanColors.errorStrong : JitanColors.ink,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-          ),
-          child: Text(
-            context.t(employee.isActive ? AdminTextKeys.employeeDeactivate : AdminTextKeys.employeeReactivate),
-            style: JitanTextStyles.tableCellStrong.copyWith(
-              color: employee.isActive ? JitanColors.errorStrong : JitanColors.ink,
-            ),
-          ),
-        ),
-      ],
+      // A thin line above the bottom row.
+      footer: const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
       actions: [
-        JitanSecondaryButton(label: context.t(AdminTextKeys.employeeClose), onPressed: () => Navigator.of(context).pop()),
+        JitanSecondaryButton(
+          label: context.t(AdminTextKeys.employeeClose),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ],
     );
   }
@@ -118,94 +114,83 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
   Widget _content(BuildContext context, EmployeeDetails details) {
     final employee = widget.employee;
     final t = TranslationScope.of(context);
-    final unavailable = context.t(CommonTextKeys.valueUnavailable);
     final companies = [
       for (final c in widget.companies)
         if (employee.companyIds.contains(c.id)) c.name,
     ];
+    final schedule = switch (employee.schedule) {
+      final schedule? when schedule.workDays.isNotEmpty => workHoursDaysSummary(t, schedule),
+      _ => null,
+    };
     final setUp = details.isActivated;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(color: JitanColors.tableHeader, borderRadius: BorderRadius.circular(14)),
-          child: Column(
-            children: [
-              _fact(context.t(AdminTextKeys.employeeFactCompanies), companies.isEmpty ? unavailable : companies.join(', ')),
-              _fact(context.t(AdminTextKeys.employeeFactType), employee.groups.isEmpty ? unavailable : employee.groups.join(', ')),
-              _fact(
-                context.t(AdminTextKeys.employeeFactSchedule),
-                switch (employee.schedule) {
-                  final schedule? when schedule.workDays.isNotEmpty => workHoursDaysSummary(t, schedule),
-                  _ => unavailable,
-                },
-              ),
-              _fact(context.t(AdminTextKeys.employeeFactPhone), details.phone ?? unavailable),
-              _fact(
-                context.t(AdminTextKeys.employeeFactAccount),
-                context.t(setUp ? AdminTextKeys.employeeSetUp : AdminTextKeys.employeeNotSetUp),
-                color: setUp ? null : JitanColors.warning,
-              ),
-            ],
-          ),
+        // Inactive: that first, with the way back.
+        if (!employee.isActive) ...[_activeBlock(context), const SizedBox(height: 20)],
+        _fact(
+          context.t(AdminTextKeys.employeeFactCompanies),
+          companies.isEmpty ? null : companies.join(', '),
+          context.t(CommonTextKeys.valueUnavailable),
         ),
-        if (!employee.isActive) ...[
-          const SizedBox(height: 14),
-          Text(
-            context.t(AdminTextKeys.employeeInactiveNote, args: {'name': employee.firstName ?? employee.code}),
-            style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted),
-          ),
-        ] else ...[
-        const SizedBox(height: 12),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: JitanColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: JitanColors.cardBorder),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Column(
-              children: [
-                _link(context.t(AdminTextKeys.employeeAssignments), () => _choose(EmployeeChoice.assignments)),
-                const Divider(height: 1, thickness: 1, color: JitanColors.cardBorder),
-                if (setUp)
-                  _link(context.t(AdminTextKeys.employeeResetAccess), () => _choose(EmployeeChoice.resetAccess))
-                else
-                  _link(
-                    // After Reset account access the recovery QR applies;
-                    // onboarding is only for an account that never had a
-                    // password (server rule).
-                    context.t(details.accessResetPending ? AdminTextKeys.employeeShowRecoveryQr : AdminTextKeys.employeeShowSetUpQr),
-                    () => _choose(EmployeeChoice.setUpQr),
-                  ),
-              ],
+        _fact(
+          context.t(AdminTextKeys.employeeFactType),
+          employee.groups.isEmpty ? null : employee.groups.join(', '),
+          context.t(AdminTextKeys.employeeFactNoGroup),
+        ),
+        _fact(context.t(AdminTextKeys.employeeFactSchedule), schedule, context.t(AdminTextKeys.employeeFactNoSchedule)),
+        _fact(context.t(AdminTextKeys.employeeFactPhone), details.phone, context.t(AdminTextKeys.employeeFactNoPhone)),
+        _fact(
+          context.t(AdminTextKeys.employeeFactAccount),
+          context.t(setUp ? AdminTextKeys.employeeSetUp : AdminTextKeys.employeeNotSetUp),
+          '',
+          color: setUp ? null : JitanColors.warning,
+        ),
+        if (employee.isActive) ...[
+          const SizedBox(height: 28),
+          _link(context.t(AdminTextKeys.employeeAssignments), () => _choose(EmployeeChoice.assignments)),
+          if (setUp)
+            _link(context.t(AdminTextKeys.employeeResetAccess), () => _choose(EmployeeChoice.resetAccess))
+          else
+            _link(
+              // After Reset account access the recovery QR applies;
+              // onboarding is only for an account that never had a
+              // password (server rule).
+              context.t(
+                details.accessResetPending ? AdminTextKeys.employeeShowRecoveryQr : AdminTextKeys.employeeShowSetUpQr,
+              ),
+              () => _choose(EmployeeChoice.setUpQr),
             ),
-          ),
-        ),
+          const SizedBox(height: 32),
+          _activeBlock(context),
         ],
       ],
     );
   }
 
-  Widget _fact(String label, String value, {Color? color}) => SizedBox(
+  static const _line = BoxDecoration(
+    border: Border(bottom: BorderSide(color: JitanColors.inputBorder)),
+  );
+
+  /// A fact on a thin line; what is missing is said quietly in [missing].
+  Widget _fact(String label, String? value, String missing, {Color? color}) => Container(
     height: 46,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        children: [
-          Text(label, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
-              style: JitanTextStyles.tableCellStrong.copyWith(color: color),
-            ),
+    decoration: _line,
+    child: Row(
+      children: [
+        Text(label, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            value ?? missing,
+            textAlign: TextAlign.end,
+            overflow: TextOverflow.ellipsis,
+            style: value == null
+                ? JitanTextStyles.tableCell.copyWith(color: JitanColors.disabledText)
+                : JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500, color: color),
           ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 
@@ -213,20 +198,77 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
     button: true,
     child: InkWell(
       onTap: onTap,
-      child: SizedBox(
-        height: 46,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: JitanTextStyles.tableCellStrong)),
-              const Icon(Icons.chevron_right, size: 18, color: JitanColors.ink),
-            ],
-          ),
+      child: Container(
+        height: 50,
+        decoration: _line,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label, style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500)),
+            ),
+            const Icon(Icons.chevron_right, size: 18, color: JitanColors.inkMuted),
+          ],
         ),
       ),
     ),
   );
+
+  /// Active: Deactivate in its own block, with what it does. Inactive: that
+  /// it is, in a calm band with Reactivate (as on a company).
+  Widget _activeBlock(BuildContext context) {
+    final employee = widget.employee;
+    final active = employee.isActive;
+    final colour = active ? JitanColors.errorStrong : JitanColors.ink;
+    final args = {'name': employee.firstName ?? employee.code};
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: active ? null : JitanColors.tableHeader,
+        border: active ? Border.all(color: JitanColors.inputBorder) : null,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(
+                  context.t(active ? AdminTextKeys.employeeDeactivateHeading : AdminTextKeys.employeeInactiveTitle),
+                  style: JitanTextStyles.tableCellStrong,
+                ),
+                Text(
+                  context.t(
+                    active ? AdminTextKeys.employeeDeactivateNote : AdminTextKeys.employeeInactiveNote,
+                    args: args,
+                  ),
+                  style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            onPressed: () => _choose(active ? EmployeeChoice.deactivate : EmployeeChoice.reactivate),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: colour,
+              backgroundColor: JitanColors.surface,
+              side: const BorderSide(color: JitanColors.inputBorder),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              context.t(active ? AdminTextKeys.employeeDeactivate : AdminTextKeys.employeeReactivate),
+              style: JitanTextStyles.tableCell.copyWith(fontSize: 13, fontWeight: FontWeight.w600, color: colour),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _error(BuildContext context, ApiClientException failure) {
     final keys = failureTextKeysFor(failure);
