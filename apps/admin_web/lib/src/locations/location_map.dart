@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:jitan_models/jitan_models.dart';
@@ -84,6 +85,37 @@ class _LocationMapState extends State<LocationMap> {
         centre.dy + radius <= size.height;
   }
 
+  /// Where the pointer took hold of the pin, measured from its middle, so
+  /// the pin doesn't jump under the pointer.
+  Offset _hold = Offset.zero;
+  bool _dragging = false;
+
+  Offset _onMap(Offset global) {
+    final box = context.findRenderObject()! as RenderBox;
+    final local = box.globalToLocal(global);
+    // The pin stays on the map when the pointer leaves it.
+    return Offset(local.dx.clamp(0, box.size.width), local.dy.clamp(0, box.size.height));
+  }
+
+  void _grab(Offset global) {
+    final at = _toLatLng(widget.point);
+    if (at == null) return;
+    _hold = _onMap(global) - _map.camera.latLngToScreenOffset(at);
+    setState(() => _dragging = true);
+  }
+
+  /// The pin follows the pointer itself, not its steps: nothing is lost
+  /// when several movements arrive before the next frame.
+  void _drag(Offset global) {
+    if (_dragging) _place(_map.camera.screenOffsetToLatLng(_onMap(global) - _hold));
+  }
+
+  void _drop() {
+    if (!_dragging) return;
+    setState(() => _dragging = false);
+    _settle();
+  }
+
   /// After HR moved the pin: the map follows only when the area left the view.
   void _settle() {
     final at = _own;
@@ -168,9 +200,9 @@ class _LocationMapState extends State<LocationMap> {
             markers: [
               Marker(
                 point: point,
-                width: 44,
-                height: 44,
-                child: _Pin(onDragged: _place, onDropped: _settle),
+                width: _Pin.reach,
+                height: _Pin.reach,
+                child: _Pin(dragging: _dragging, onGrabbed: _grab, onDragged: _drag, onDropped: _drop),
               ),
             ],
           ),
@@ -180,40 +212,83 @@ class _LocationMapState extends State<LocationMap> {
   }
 }
 
-/// The draggable pin: a vermilion dot with a white ring.
-class _Pin extends StatelessWidget {
-  const _Pin({required this.onDragged, required this.onDropped});
+/// The draggable pin: a vermilion dot with a white ring, a little larger
+/// under the pointer and while it is held.
+///
+/// The pin takes the pointer the moment it is pressed. The map moves on the
+/// first pixel of a drag, sooner than an ordinary drag on the pin is
+/// recognised, so without this the map slid away under the pin.
+class _Pin extends StatefulWidget {
+  const _Pin({required this.dragging, required this.onGrabbed, required this.onDragged, required this.onDropped});
 
-  final ValueChanged<LatLng> onDragged;
+  /// How far around the dot the pin can be taken hold of.
+  static const reach = 56.0;
+  static const _dot = 22.0;
+  static const _dotHeld = 26.0;
+
+  final bool dragging;
+
+  /// Where on the screen the pointer is.
+  final ValueChanged<Offset> onGrabbed;
+  final ValueChanged<Offset> onDragged;
   final VoidCallback onDropped;
 
   @override
+  State<_Pin> createState() => _PinState();
+}
+
+class _PinState extends State<_Pin> {
+  bool _hovered = false;
+
+  @override
   Widget build(BuildContext context) {
-    final camera = MapCamera.of(context);
+    final size = widget.dragging || _hovered ? _Pin._dotHeld : _Pin._dot;
     return MouseRegion(
-      cursor: SystemMouseCursors.grab,
-      child: GestureDetector(
+      cursor: widget.dragging ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: RawGestureDetector(
         behavior: HitTestBehavior.opaque,
-        onPanEnd: (_) => onDropped(),
-        onPanUpdate: (details) {
-          final box = context.findRenderObject()! as RenderBox;
-          final map = context.findAncestorRenderObjectOfType<RenderBox>();
-          final origin = box.localToGlobal(box.size.center(Offset.zero), ancestor: map);
-          onDragged(camera.screenOffsetToLatLng(origin + details.delta));
+        gestures: {
+          _PinDragRecognizer: GestureRecognizerFactoryWithHandlers<_PinDragRecognizer>(
+            _PinDragRecognizer.new,
+            (recognizer) => recognizer
+              ..dragStartBehavior = DragStartBehavior.down
+              ..onDown = ((details) => widget.onGrabbed(details.globalPosition))
+              ..onUpdate = ((details) => widget.onDragged(details.globalPosition))
+              ..onEnd = ((_) => widget.onDropped())
+              ..onCancel = widget.onDropped,
+          ),
         },
         child: Center(
-          child: Container(
-            width: 22,
-            height: 22,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            width: size,
+            height: size,
             decoration: BoxDecoration(
               color: JitanColors.vermilion,
               shape: BoxShape.circle,
               border: Border.all(color: JitanColors.surface, width: 4),
-              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 2))],
+              boxShadow: [
+                BoxShadow(
+                  color: Color(widget.dragging ? 0x4D000000 : 0x33000000),
+                  blurRadius: widget.dragging ? 12 : 6,
+                  offset: Offset(0, widget.dragging ? 4 : 2),
+                ),
+              ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// A drag that wins as soon as the pin is pressed, before the map's own.
+class _PinDragRecognizer extends PanGestureRecognizer {
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
   }
 }
