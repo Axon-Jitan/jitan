@@ -450,6 +450,12 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   checkbox before each. Save then says what it does ("Add 1 company"). The two lines "can
   work for several companies" and "hours come from the group" are gone. Language and Access
   stay a plain list.
+- 2026-12-15, the reset question in one sentence and the code alone (Figma `1691:2`,
+  `1691:167`): "Reset access?" says what happens and what to check first in one sentence,
+  with "The Terminal QR stays the same." small under it; no box, no bullets. The temporary QR
+  (onboarding, recovery and the last step of Add employee) has its instruction under the
+  title, the code without a card, the timer and "Can’t scan? Copy setup link"; "Make a new
+  QR" shows only once the code has expired (closing and opening again replaces a good one).
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

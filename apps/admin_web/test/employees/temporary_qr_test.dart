@@ -103,11 +103,12 @@ void main() {
     await tester.pump();
 
     expect(find.text('Onboarding QR'), findsOneWidget);
-    expect(find.text('Disan Ssebowa · Almeco'), findsOneWidget);
     expect(tester.widget<JitanQrCode>(find.byType(JitanQrCode)).data, 'header.payload.signature');
     expect(find.text('Ask Disan to scan it in the Jitan app.'), findsOneWidget);
     expect(find.text('Works once · Expires in 10:00'), findsOneWidget);
-    expect(find.text('Make a new QR'), findsOneWidget);
+    expect(find.text('Make a new QR'), findsNothing, reason: 'only once the code has expired');
+    expect(find.text('Can’t scan?'), findsOneWidget);
+    expect(find.text('Copy setup link'), findsOneWidget);
     expect(find.text('Done'), findsOneWidget);
     for (final gone in ['VALID FOR 10 MIN', 'A replacement QR invalidates the previous one.']) {
       expect(find.text(gone), findsNothing, reason: gone);

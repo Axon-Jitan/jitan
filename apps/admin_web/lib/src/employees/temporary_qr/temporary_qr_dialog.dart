@@ -30,12 +30,12 @@ Future<bool> showTemporaryQrDialog(
     ) ??
     false;
 
-/// Figma "Onboarding QR" (`1532:181`), "Recovery QR" (`1532:772`) and, once
+/// Figma "Recovery QR" (`1691:167`; "Onboarding QR" the same) and, once
 /// the countdown ends, the same pop-up expired (`1532:1363`). HR and Admin
 /// use the same modal.
 ///
-/// The QR is generated on demand, valid 10 minutes, single use; "Make a new
-/// QR" replaces it (the previous one stops working). It is never stored in
+/// The QR is generated on demand, valid 10 minutes, single use; once
+/// expired, "Make a new QR" replaces it (the previous one stops working). It is never stored in
 /// MySQL and never shown as text. Once expired the code is no longer drawn.
 /// The modal closes by itself when the employee has finished with it.
 class TemporaryQrDialog extends StatefulWidget {
@@ -91,16 +91,16 @@ class _TemporaryQrDialogState extends State<TemporaryQrDialog> {
       builder: (context, _) => JitanModal(
         width: 460,
         title: context.t(_recovery ? AdminTextKeys.temporaryQrRecoveryTitle : AdminTextKeys.temporaryQrOnboardingTitle),
-        subtitle: context.t(
-          AdminTextKeys.employeeQrSubtitle,
-          args: {'name': fullName.isEmpty ? employee.code : fullName, 'company': employee.companyName},
+        subtitle: TemporaryQrPanel.instruction(
+          context,
+          widget.purpose,
+          employee.firstName ?? (fullName.isEmpty ? employee.code : fullName),
         ),
         body: TemporaryQrPanel(
           controller: _controller,
           fullName: fullName,
           callName: employee.firstName ?? (fullName.isEmpty ? employee.code : fullName),
         ),
-        leadingActions: TemporaryQrPanel.leadingActions(context, _controller),
         actions: TemporaryQrPanel.actions(context, _controller, onDone: () => Navigator.of(context).pop()),
       ),
     );

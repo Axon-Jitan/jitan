@@ -20,7 +20,7 @@ Future<bool> showResetAccessDialog(
     ) ??
     false;
 
-/// Figma "Reset access?" (`1534:520`): asked first, in plain words. The
+/// Figma "Reset access?" (`1691:2`): asked first, in one sentence. The
 /// reset signs the employee out everywhere and clears the password, so they
 /// set a new one with the recovery QR shown next; the Terminal QR stays.
 class ResetAccessDialog extends StatefulWidget {
@@ -64,32 +64,20 @@ class _ResetAccessDialogState extends State<ResetAccessDialog> {
     return JitanModal(
       width: 440,
       title: context.t(AdminTextKeys.employeeResetAccessTitle, args: {'name': name}),
-      subtitle: context.t(AdminTextKeys.employeeResetAccessSubtitle, args: {'name': name}),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DecoratedBox(
-            decoration: BoxDecoration(color: JitanColors.tableHeader, borderRadius: BorderRadius.circular(14)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
-                children: [
-                  for (final key in const [
-                    AdminTextKeys.employeeResetAccessEffectSessions,
-                    AdminTextKeys.employeeResetAccessEffectRecovery,
-                    AdminTextKeys.employeeResetAccessEffectQr,
-                  ])
-                    Text('•  ${context.t(key, args: {'name': name})}', style: JitanTextStyles.tableCell),
-                ],
-              ),
-            ),
+          // One sentence: what happens, and what to check first.
+          Text(
+            context.t(AdminTextKeys.employeeResetAccessText, args: {'name': name}),
+            style: JitanTextStyles.tableCell.copyWith(height: 1.55),
           ),
-          if (failure != null) ...[
-            const SizedBox(height: 16),
-            _failureMessage(context, failure),
-          ],
+          const SizedBox(height: 10),
+          Text(
+            context.t(AdminTextKeys.employeeResetAccessEffectQr),
+            style: JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted),
+          ),
+          if (failure != null) ...[const SizedBox(height: 16), _failureMessage(context, failure)],
         ],
       ),
       actions: [

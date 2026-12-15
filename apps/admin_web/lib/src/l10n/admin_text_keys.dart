@@ -24,6 +24,7 @@ abstract final class AdminTextKeys {
   static const setupCopyFailed = 'browser.setupCopyFailed';
   static const setupCopied = 'browser.setupCopied';
   static const setupCopy = 'browser.setupCopy';
+  static const setupCantScan = 'browser.setupCantScan';
   static const setupTitle = 'browser.setupTitle';
   static const appTitle = 'app.admin.title';
   static const configErrorTitle = 'app.config.error.title';
@@ -410,7 +411,6 @@ abstract final class AdminTextKeys {
 
 
   /// Arguments: `{name}`, `{company}`.
-  static const employeeQrSubtitle = 'employee.qr.subtitle';
 
   // The QR pop-up (Figma 1532:181 onboarding, 1532:772 recovery, 1532:1363 expired).
   static const temporaryQrOnboardingTitle = 'employee.temporaryQr.onboarding.title';
@@ -440,9 +440,7 @@ abstract final class AdminTextKeys {
 
   static const employeeResetAccessTitle = 'employee.resetAccess.title';
 
-  static const employeeResetAccessSubtitle = 'employee.resetAccess.subtitle';
-  static const employeeResetAccessEffectSessions = 'employee.resetAccess.effects.sessions';
-  static const employeeResetAccessEffectRecovery = 'employee.resetAccess.effects.recovery';
+  static const employeeResetAccessText = 'employee.resetAccess.text';
   static const employeeResetAccessEffectQr = 'employee.resetAccess.effects.qr';
   static const employeeResetAccessConfirm = 'employee.resetAccess.confirm';
 

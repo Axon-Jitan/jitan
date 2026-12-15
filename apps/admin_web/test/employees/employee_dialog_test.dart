@@ -240,15 +240,14 @@ void main() {
       await tester.tap(inModal('Reset account access'));
       await settle(tester);
 
-      expect(find.text('Reset Disan’s access?'), findsOneWidget, reason: 'Figma 1534:520');
-      expect(find.text('Do this only after you’ve checked it’s really Disan asking.'), findsOneWidget);
-      for (final effect in [
-        '•  Disan is signed out on every device.',
-        '•  Disan sets a new password with a recovery QR, shown next.',
-        '•  The Terminal QR stays the same.',
-      ]) {
-        expect(find.text(effect), findsOneWidget);
-      }
+      expect(find.text('Reset Disan’s access?'), findsOneWidget, reason: 'Figma 1691:2');
+      expect(
+        find.text(
+          'Disan is signed out everywhere and sets a new password with a recovery QR. Check first that it’s really Disan asking.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('The Terminal QR stays the same.'), findsOneWidget);
       expect(find.textContaining('hash'), findsNothing);
 
       await tester.tap(find.text('Cancel'));

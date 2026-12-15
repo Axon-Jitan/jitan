@@ -10,10 +10,11 @@ import '../../l10n/admin_text_keys.dart';
 import 'temporary_qr_controller.dart';
 import '../../auth/browser_setup_link.dart';
 
-/// The QR of a temporary QR (Figma `1532:181`, also Add employee step 3,
-/// `1536:569`): the code in a plain card, one instruction, and "Works once ·
-/// Expires in 09:57". Expired, the code is no longer drawn. The value is
-/// never shown as text.
+/// The QR of a temporary QR (Figma `1691:167`, also the last step of Add
+/// employee): the code alone, "Works once · Expires in 09:57", and one way
+/// out for someone who can't scan it, the setup link. What to do with the
+/// code is said above it, by [instruction]. Expired, the code is no longer
+/// drawn. The value is never shown as text.
 class TemporaryQrPanel extends StatelessWidget {
   const TemporaryQrPanel({
     super.key,
@@ -40,10 +41,21 @@ class TemporaryQrPanel extends StatelessWidget {
   /// The panel's one height in every state (loading, the code, expired,
   /// failed), so the pop-up never jumps (product owner, 2026-11-11). Only a
   /// long translation on a narrow phone makes it taller rather than cut.
-  double get height => size + 150;
+  double get height => size + 78;
+
+  /// What to do with the code, for the line under the pop-up's title.
+  static String instruction(BuildContext context, TemporaryQrPurpose purpose, String callName) => context.t(
+    purpose == TemporaryQrPurpose.recovery
+        ? AdminTextKeys.temporaryQrRecoveryInstruction
+        : AdminTextKeys.temporaryQrOnboardingInstruction,
+    args: {'name': callName},
+  );
 
   @override
-  Widget build(BuildContext context) => ConstrainedBox(constraints: BoxConstraints(minHeight: height), child: _content(context));
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: height),
+    child: _content(context),
+  );
 
   Widget _content(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -54,94 +66,102 @@ class TemporaryQrPanel extends StatelessWidget {
         (final qr?, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: JitanColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: JitanColors.cardBorder),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: expired
-                      ? SizedBox.square(dimension: size)
-                      : JitanQrCode(
-                          data: qr.qrCode,
-                          size: size,
-                          framed: false,
-                          semanticLabel: context.t(AdminTextKeys.temporaryQrSemantics, args: {'name': fullName}),
-                        ),
-                ),
+            // The code alone: no card around it.
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Center(
+                child: expired
+                    ? SizedBox.square(dimension: size)
+                    : JitanQrCode(
+                        data: qr.qrCode,
+                        size: size,
+                        framed: false,
+                        semanticLabel: context.t(AdminTextKeys.temporaryQrSemantics, args: {'name': fullName}),
+                      ),
               ),
             ),
-            const SizedBox(height: 18),
-            Text(
-              expired
-                  ? context.t(AdminTextKeys.temporaryQrExpired)
-                  : context.t(
-                      _recovery ? AdminTextKeys.temporaryQrRecoveryInstruction : AdminTextKeys.temporaryQrOnboardingInstruction,
-                      args: {'name': callName},
-                    ),
-              textAlign: TextAlign.center,
-              style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 15),
-            ),
-            const SizedBox(height: 6),
-            if (!expired)
-              TextButton.icon(
-                icon: const Icon(Icons.link),
-                label: Text(context.t(AdminTextKeys.setupCopy)),
-                onPressed: () async {
-                  try {
-                    await Clipboard.setData(ClipboardData(text: browserSetupLink(Uri.base, qr.qrCode, recovery: _recovery).toString()));
-                    if (context.mounted) showJitanToast(context, context.t(AdminTextKeys.setupCopied));
-                  } catch (_) {
-                    if (context.mounted) showJitanToast(context, context.t(AdminTextKeys.setupCopyFailed), failed: true);
-                  }
-                },
+            const SizedBox(height: 14),
+            if (expired) ...[
+              Text(
+                context.t(AdminTextKeys.temporaryQrExpired),
+                textAlign: TextAlign.center,
+                style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 15),
               ),
+              const SizedBox(height: 6),
+            ],
             Text(
               expired
                   ? context.t(AdminTextKeys.temporaryQrExpiredText)
                   : context.t(AdminTextKeys.temporaryQrFacts, args: {'time': _clockText(controller.remaining)}),
               textAlign: TextAlign.center,
-              style: JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted),
+              style: _quiet,
             ),
+            if (!expired)
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(context.t(AdminTextKeys.setupCantScan), style: _quiet),
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: JitanColors.ink,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () async {
+                      try {
+                        await Clipboard.setData(
+                          ClipboardData(text: browserSetupLink(Uri.base, qr.qrCode, recovery: _recovery).toString()),
+                        );
+                        if (context.mounted) showJitanToast(context, context.t(AdminTextKeys.setupCopied));
+                      } catch (_) {
+                        if (context.mounted) {
+                          showJitanToast(context, context.t(AdminTextKeys.setupCopyFailed), failed: true);
+                        }
+                      }
+                    },
+                    child: Text(
+                      context.t(AdminTextKeys.setupCopy),
+                      style: _quiet.copyWith(fontWeight: FontWeight.w500, color: JitanColors.ink),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
-        _ => SizedBox(height: height, child: JitanLoadingState(label: context.t(AdminTextKeys.temporaryQrLoading))),
+        _ => SizedBox(
+          height: height,
+          child: JitanLoadingState(label: context.t(AdminTextKeys.temporaryQrLoading)),
+        ),
       };
     },
   );
 
-  /// "Make a new QR", quiet on the left while the code is good.
-  static List<Widget> leadingActions(BuildContext context, TemporaryQrController controller) => [
-    if (!controller.isExpired)
-      TextButton(
-        onPressed: controller.generating ? null : controller.generate,
-        style: TextButton.styleFrom(foregroundColor: JitanColors.ink, padding: const EdgeInsets.symmetric(horizontal: 4)),
-        child: Text(context.t(AdminTextKeys.temporaryQrMakeNew), style: JitanTextStyles.tableCellStrong),
-      ),
-  ];
+  static final _quiet = JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted);
 
-  /// Done on the right; expired, Close and a primary Make a new QR.
-  static List<Widget> actions(BuildContext context, TemporaryQrController controller, {required VoidCallback onDone}) => [
-    if (controller.isExpired)
-      Wrap(
-        alignment: WrapAlignment.end,
-        spacing: 12,
-        runSpacing: 10,
-        children: [
-          JitanSecondaryButton(label: context.t(AdminTextKeys.temporaryQrClose), onPressed: onDone),
-          JitanPrimaryButton(
-            label: context.t(AdminTextKeys.temporaryQrMakeNew),
-            busy: controller.generating,
-            onPressed: controller.generating ? null : controller.generate,
-          ),
-        ],
-      )
-    else
-      JitanSecondaryButton(label: context.t(AdminTextKeys.temporaryQrDone), onPressed: onDone),
-  ];
+  /// Done on the right. A new QR is only offered once the code has expired
+  /// (Close and a primary Make a new QR): closing and opening again already
+  /// replaces a good one.
+  static List<Widget> actions(BuildContext context, TemporaryQrController controller, {required VoidCallback onDone}) =>
+      [
+        if (controller.isExpired)
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              JitanSecondaryButton(label: context.t(AdminTextKeys.temporaryQrClose), onPressed: onDone),
+              JitanPrimaryButton(
+                label: context.t(AdminTextKeys.temporaryQrMakeNew),
+                busy: controller.generating,
+                onPressed: controller.generating ? null : controller.generate,
+              ),
+            ],
+          )
+        else
+          JitanSecondaryButton(label: context.t(AdminTextKeys.temporaryQrDone), onPressed: onDone),
+      ];
 
   Widget _error(BuildContext context, ApiClientException failure) {
     final keys = failureTextKeysFor(failure);

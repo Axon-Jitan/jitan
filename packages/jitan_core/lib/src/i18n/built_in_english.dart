@@ -21,6 +21,7 @@ const builtInEnglish = <String, String>{
   'schedule.rounding.custom.error': 'Enter 1?{max} whole minutes.',
   'browser.setupTitle': 'Set up browser access',
   'browser.setupCopy': 'Copy setup link',
+  'browser.setupCantScan': 'Can’t scan?',
   'browser.setupCopied': 'Setup link copied',
   'browser.setupCopyFailed': 'Could not copy the link. Please try again.',
   'browser.setupInfo': 'Choose your password to use Jitan in a browser. No mobile app or time registration is required. HR must assign your access separately.',
@@ -442,7 +443,6 @@ const builtInEnglish = <String, String>{
   'employee.details.subtitle': '{company} · Employee code {code}',
 
   // Onboarding QR (EMP-08)
-  'employee.qr.subtitle': '{name} · {company}',
   'employee.temporaryQr.onboarding.title': 'Onboarding QR',
   'employee.temporaryQr.recovery.title': 'Recovery QR',
   'employee.temporaryQr.loading': 'Generating a temporary QR…',
@@ -458,9 +458,7 @@ const builtInEnglish = <String, String>{
   'employee.newPassword.done': '{name} has a new password.',
   'employee.temporaryQr.semantics': 'Temporary QR code for {name}',
   'employee.resetAccess.title': 'Reset {name}’s access?',
-  'employee.resetAccess.subtitle': 'Do this only after you’ve checked it’s really {name} asking.',
-  'employee.resetAccess.effects.sessions': '{name} is signed out on every device.',
-  'employee.resetAccess.effects.recovery': '{name} sets a new password with a recovery QR, shown next.',
+  'employee.resetAccess.text': '{name} is signed out everywhere and sets a new password with a recovery QR. Check first that it’s really {name} asking.',
   'employee.resetAccess.effects.qr': 'The Terminal QR stays the same.',
   'employee.resetAccess.confirm': 'Reset access',
   'employee.resetAccess.success': 'Access reset for {name}.',

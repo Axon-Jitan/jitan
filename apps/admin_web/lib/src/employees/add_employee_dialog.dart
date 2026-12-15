@@ -204,13 +204,17 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
         // The employee exists now: closing is "Done", so the list shows them.
         onClose: _done,
         title: context.t(AdminTextKeys.employeeAddAdded, args: {'name': fullName.isEmpty ? created.code : fullName}),
+        subtitle: TemporaryQrPanel.instruction(
+          context,
+          TemporaryQrPurpose.onboarding,
+          created.firstName ?? (fullName.isEmpty ? created.code : fullName),
+        ),
         body: TemporaryQrPanel(
           controller: qr,
           fullName: fullName,
           callName: created.firstName ?? (fullName.isEmpty ? created.code : fullName),
           size: 208,
         ),
-        leadingActions: TemporaryQrPanel.leadingActions(context, qr),
         actions: TemporaryQrPanel.actions(context, qr, onDone: _done),
       ),
     );
