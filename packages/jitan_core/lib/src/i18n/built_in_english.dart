@@ -294,6 +294,7 @@ const builtInEnglish = <String, String>{
   'timeRecords.summary.toReview': '{n} to review',
   'timeRecords.summary.working': '{n} working',
   'timeRecords.summary.notStarted': '{n} not started',
+  'timeRecords.fold.noRegistration': '{n} with no registration',
   'timeRecords.notStarted.show': 'Show',
   'timeRecords.notStarted.hide': 'Hide',
   'timeRecords.status.notStartedFrom': 'Not started · from {time}',

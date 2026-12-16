@@ -247,6 +247,7 @@ abstract final class AdminTextKeys {
   static const timeRecordsSummaryToReview = 'timeRecords.summary.toReview';
   static const timeRecordsSummaryWorking = 'timeRecords.summary.working';
   static const timeRecordsSummaryNotStarted = 'timeRecords.summary.notStarted';
+  static const timeRecordsFoldNoRegistration = 'timeRecords.fold.noRegistration';
   static const timeRecordsNotStartedShow = 'timeRecords.notStarted.show';
   static const timeRecordsNotStartedHide = 'timeRecords.notStarted.hide';
   static const timeRecordsStatusNotStartedFrom = 'timeRecords.status.notStartedFrom';

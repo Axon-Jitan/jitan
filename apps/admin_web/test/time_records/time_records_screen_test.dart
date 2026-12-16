@@ -155,6 +155,26 @@ void main() {
     expect(find.text('Show'), findsNothing);
   });
 
+  testWidgets('five or more without a registration fold into one line; fewer stay rows with Fix (Figma 1719:2)', (tester) async {
+    List<TimeRecordDay> none(int n, int day) => [
+      for (var i = 0; i < n; i++) recordDay(20 + i, 'Emma$i', 'Smet', 'E$i', DateTime.utc(2026, 10, day), TimeRecordStatus.noRegistration),
+    ];
+    final (api, _) = await _pump(tester);
+    api.succeed([_complete, ...none(5, 21), _missing, ...none(4, 20)]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('5 with no registration'), findsOneWidget, reason: 'Wednesday: five fold');
+    expect(find.text('5 to review · 1 finished'), findsOneWidget, reason: 'they still count in the heading');
+    expect(find.text('Fix'), findsNWidgets(5), reason: 'Tuesday: the missing finish and four rows, not folded');
+    expect(tester.getTopLeft(find.text('Disan Ssebowa')).dy, lessThan(tester.getTopLeft(find.text('5 with no registration')).dy));
+
+    await tester.tap(find.text('Show'));
+    await tester.pump();
+    expect(find.text('Fix'), findsNWidgets(10));
+    expect(find.text('Hide'), findsOneWidget);
+  });
+
   testWidgets('the tabs and More narrow the loaded days; company and period reload', (tester) async {
     final (api, _) = await _pump(tester);
     api.succeed([_working, _complete, _missing]);
