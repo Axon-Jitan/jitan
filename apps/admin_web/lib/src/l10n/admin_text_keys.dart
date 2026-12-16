@@ -315,6 +315,8 @@ abstract final class AdminTextKeys {
   static const timeRecordBoundaryStart = 'timeRecord.boundary.start';
   static const timeRecordBoundaryFinish = 'timeRecord.boundary.finish';
   static const timeCorrectTitle = 'timeCorrect.title';
+  static const timeResolveUseTime = 'timeResolve.useTime';
+  static const timeResolveWontCount = 'timeResolve.wontCount';
   static const timeCorrectAddTitle = 'timeCorrect.addTitle';
   static const timeCorrectSchedule = 'timeCorrect.schedule';
   static const timeCorrectUseSchedule = 'timeCorrect.useSchedule';

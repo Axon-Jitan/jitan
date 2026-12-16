@@ -381,6 +381,8 @@ const builtInEnglish = <String, String>{
   'timeResolve.setFinish': 'Add the finish',
   'timeResolve.setStart': 'Add the start',
   'timeResolve.nonWork': 'Not a work day',
+  'timeResolve.useTime': 'Use {time}',
+  'timeResolve.wontCount': 'Won’t count',
   'timeResolve.nonWorkFinishNote': 'The day won’t count as work. Its start stays in the history.',
   'timeResolve.nonWorkStartNote': 'The day won’t count as work. Its finish stays in the history.',
   'timeResolve.nothingToMark': 'There is no registration on this day to mark as non-work.',

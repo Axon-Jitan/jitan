@@ -6,49 +6,6 @@ import 'rounded_time_controller.dart';
 import 'time_correction_failure.dart';
 import 'time_input_formatter.dart';
 
-/// A time HR types (`HH:mm`) in the Actual column of a correction card
-/// (Figma `1566:272`, `1566:788`): small, white, outlined in red when the
-/// time is refused (the message is under the card).
-class TimeCardInput extends StatelessWidget {
-  const TimeCardInput({super.key, required this.time, required this.semanticLabel, this.failed = false, this.enabled = true});
-
-  final RoundedTimeController time;
-
-  /// What a screen reader says ("Start").
-  final String semanticLabel;
-  final bool failed;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: semanticLabel,
-    textField: true,
-    child: Container(
-      width: 96,
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      alignment: Alignment.centerLeft,
-      decoration: BoxDecoration(
-        color: JitanColors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: failed ? JitanColors.error : JitanColors.inputBorder),
-      ),
-      child: TextField(
-        controller: time.text,
-        enabled: enabled,
-        keyboardType: TextInputType.number,
-        inputFormatters: const [TimeInputFormatter()],
-        style: JitanTextStyles.inputText,
-        cursorColor: JitanColors.ink,
-        decoration: InputDecoration.collapsed(
-          hintText: context.t(AdminTextKeys.timeCorrectTimeHint),
-          hintStyle: JitanTextStyles.inputHint,
-        ),
-      ),
-    ),
-  );
-}
-
 /// A start or finish HR types in Correct time (Figma `1715:2`, `1715:284`):
 /// a normal field, and under it what the time counts as after rounding
 /// ("Counts as 08:30", from the server) and, once changed, the time it
@@ -107,14 +64,53 @@ class TimeCorrectionField extends StatelessWidget {
   );
 }
 
+/// A start or finish HR can't type in (Figma `1718:2`, `1718:291`): the
+/// time that is registered while the other one is added, or both on a day
+/// marked not a work day. Grey, as high as [TimeCorrectionField], with the
+/// same quiet line under it.
+class LockedTimeField extends StatelessWidget {
+  const LockedTimeField({super.key, required this.label, this.value, this.note});
+
+  final String label;
+
+  /// `HH:mm`; `null` when there is no time.
+  final String? value;
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      JitanFieldLabel(
+        label: label,
+        child: InputDecorator(
+          decoration: jitanFieldDecoration().copyWith(fillColor: JitanColors.inputFill),
+          child: Text(value ?? '', maxLines: 1, style: JitanTextStyles.inputText.copyWith(color: JitanColors.inkMuted)),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          note ?? '',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: JitanTextStyles.stateMessage.copyWith(fontSize: 12, color: JitanColors.inkMuted),
+        ),
+      ),
+    ],
+  );
+}
+
 /// The day's work hours from the schedule above the fields ("Schedule
-/// 08:00 – 16:30") and, where [onUse] is given, a link that fills them in.
+/// 08:00 – 16:30") and, where [onUse] is given, a link that fills them in
+/// ("Use these times", or [useLabel]).
 class ScheduleHoursLine extends StatelessWidget {
-  const ScheduleHoursLine({super.key, required this.start, required this.finish, this.onUse});
+  const ScheduleHoursLine({super.key, required this.start, required this.finish, this.onUse, this.useLabel});
 
   final String start;
   final String finish;
   final VoidCallback? onUse;
+  final String? useLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +136,7 @@ class ScheduleHoursLine extends StatelessWidget {
               child: InkWell(
                 onTap: onUse,
                 child: Text(
-                  context.t(AdminTextKeys.timeCorrectUseSchedule),
+                  useLabel ?? context.t(AdminTextKeys.timeCorrectUseSchedule),
                   style: style.copyWith(color: JitanColors.ink, decoration: TextDecoration.underline),
                 ),
               ),
@@ -151,30 +147,7 @@ class ScheduleHoursLine extends StatelessWidget {
   }
 }
 
-/// What [time] counts as after rounding, from the server: "16:45", or "—"
-/// until it is known.
-class RoundedTimeValue extends StatelessWidget {
-  const RoundedTimeValue({super.key, required this.time});
-
-  final RoundedTimeController time;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: time,
-    builder: (context, _) {
-      final rounded = time.rounded;
-      return Text(
-        rounded ?? '—',
-        style: (rounded == null ? JitanTextStyles.tableCell : JitanTextStyles.tableCellStrong).copyWith(
-          fontSize: 15,
-          color: rounded == null ? JitanColors.inkMuted : JitanColors.ink,
-        ),
-      );
-    },
-  );
-}
-
-/// The amber line under the card when no schedule with rounding applies to
+/// The amber line under the fields when no schedule with rounding applies to
 /// the day: the rounded time stays empty.
 class NoRoundingHint extends StatelessWidget {
   const NoRoundingHint({super.key, required this.times});
@@ -194,17 +167,6 @@ class NoRoundingHint extends StatelessWidget {
             ),
           ),
   );
-}
-
-/// A refused time, said under the card.
-class TimeCardError extends StatelessWidget {
-  const TimeCardError(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, style: JitanTextStyles.fieldError));
 }
 
 /// A failed save shown above the buttons.

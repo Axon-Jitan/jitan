@@ -13,10 +13,14 @@ import 'time_record_card.dart';
 import 'time_record_popup.dart';
 import 'time_record_text.dart';
 
-/// Figma `HR / Time records V2 — missing finish` (`1566:272`, "Not a work
-/// day" `1566:529`), also for a missing start: HR adds the missing time
-/// (rounded by the server, shown before saving) or marks the day not a work
-/// day. The reason is typed: the ERD keeps it as text
+/// Figma `HR / Time records V4 — missing finish, add it` (`1718:2`, "Not a
+/// work day" `1718:291`), also for a missing start: HR adds the missing time
+/// (rounded by the server, shown under the field before saving) or marks the
+/// day not a work day. Start and Finish are the fields of Correct time; the
+/// time that is registered is locked, and on "Not a work day" both are, so
+/// nothing moves between the two. The schedule is on top, and one click
+/// uses its time for the missing one. Save waits for the time and a reason.
+/// The reason is typed: the ERD keeps it as text
 /// (`tblTimeReg.timeRegComment`) and has no list of reasons.
 class ResolveMissingDialog extends StatefulWidget {
   const ResolveMissingDialog({super.key, required this.api, required this.day, required this.companyId});
@@ -47,6 +51,17 @@ class _ResolveMissingDialogState extends State<ResolveMissingDialog> {
 
   bool get _finishMissing => _missing == RegistrationBoundary.finish;
 
+  bool get _canSave => _reason.text.trim().isNotEmpty && (_nonWork || _time.value.isNotEmpty);
+
+  @override
+  void initState() {
+    super.initState();
+    _time.addListener(_typed);
+    _reason.addListener(_typed);
+  }
+
+  void _typed() => setState(() {});
+
   @override
   void dispose() {
     _time.dispose();
@@ -59,9 +74,9 @@ class _ResolveMissingDialogState extends State<ResolveMissingDialog> {
     setState(() {
       _failure = null;
       _timeError = !_nonWork && !_time.isValid ? AdminTextKeys.timeCorrectTimeInvalid : null;
-      _reasonError = reason.isEmpty ? AdminTextKeys.timeCorrectReasonRequired : null;
+      _reasonError = null;
     });
-    if (_timeError != null || _reasonError != null) return;
+    if (_timeError != null || reason.isEmpty) return;
 
     setState(() => _busy = true);
     final day = widget.day;
@@ -101,30 +116,35 @@ class _ResolveMissingDialogState extends State<ResolveMissingDialog> {
   @override
   Widget build(BuildContext context) {
     final day = widget.day;
-    final known = _finishMissing ? day.start : day.finish;
-    final knownBoundary = _finishMissing ? RegistrationBoundary.start : RegistrationBoundary.finish;
-    // The time that is there, then the missing one, in the day's order.
-    final knownRow = TimeRecordCardRow(
-      label: TimeRecordText.boundary(context, knownBoundary),
-      values: [
-        TimeRecordCard.value(known?.actualLocal ?? '—'),
-        TimeRecordCard.value(known?.roundedLocal ?? '—', strong: !_nonWork, muted: _nonWork),
-      ],
-    );
-    final missingRow = TimeRecordCardRow(
-      label: TimeRecordText.boundary(context, _missing),
-      values: _nonWork
-          ? [TimeRecordCard.value('—', muted: true), TimeRecordCard.value('—', muted: true)]
-          : [
-              TimeCardInput(
-                time: _time,
-                semanticLabel: TimeRecordText.boundary(context, _missing),
-                failed: _timeError != null,
-                enabled: !_busy,
-              ),
-              RoundedTimeValue(time: _time),
-            ],
-    );
+    Widget field(RegistrationBoundary boundary) {
+      final label = TimeRecordText.boundary(context, boundary);
+      final registered = boundary == RegistrationBoundary.start ? day.start : day.finish;
+      return Expanded(
+        child: switch ((_nonWork, boundary == _missing)) {
+          (true, _) => LockedTimeField(
+            label: label,
+            value: registered?.actualLocal,
+            note: registered == null ? null : context.t(AdminTextKeys.timeResolveWontCount),
+          ),
+          (false, true) => TimeCorrectionField(
+            label: label,
+            time: _time,
+            errorText: _timeError == null ? null : context.t(_timeError!),
+            enabled: !_busy,
+          ),
+          (false, false) => LockedTimeField(
+            label: label,
+            value: registered?.actualLocal,
+            note: switch (registered?.roundedLocal) {
+              final String rounded => context.t(AdminTextKeys.timeCorrectCountsAs, args: {'time': rounded}),
+              null => null,
+            },
+          ),
+        },
+      );
+    }
+
+    final planned = _finishMissing ? day.plannedFinish : day.plannedStart;
     return TimeRecordPopup(
       title: context.t(_finishMissing ? AdminTextKeys.timeResolveFinishTitle : AdminTextKeys.timeResolveStartTitle),
       subtitle: '${TimeRecordText.name(day)} · ${TimeRecordText.dayDate(context, day.date)}',
@@ -138,20 +158,24 @@ class _ResolveMissingDialogState extends State<ResolveMissingDialog> {
           onChanged: _busy ? null : (nonWork) => setState(() => _nonWork = nonWork),
         ),
         const SizedBox(height: 16),
-        TimeRecordCard(
-          widths: const [120, 110],
-          headings: [context.t(AdminTextKeys.timeRecordCardActual), context.t(AdminTextKeys.timeRecordCardRounded)],
-          rows: _finishMissing ? [knownRow, missingRow] : [missingRow, knownRow],
+        if ((day.plannedStart, day.plannedFinish) case (final start?, final finish?))
+          ScheduleHoursLine(
+            start: start,
+            finish: finish,
+            useLabel: context.t(AdminTextKeys.timeResolveUseTime, args: {'time': planned ?? ''}),
+            onUse: _nonWork || _busy || planned == null ? null : () => _time.text.text = planned,
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [field(RegistrationBoundary.start), const SizedBox(width: 16), field(RegistrationBoundary.finish)],
         ),
         if (_nonWork) ...[
           const SizedBox(height: 12),
           TimeRecordNotice(
             context.t(_finishMissing ? AdminTextKeys.timeResolveNonWorkFinishNote : AdminTextKeys.timeResolveNonWorkStartNote),
           ),
-        ] else ...[
-          if (_timeError case final error?) TimeCardError(context.t(error)),
+        ] else
           NoRoundingHint(times: [_time]),
-        ],
         const SizedBox(height: 16),
         JitanTextField(
           label: context.t(AdminTextKeys.timeResolveReason),
@@ -168,7 +192,7 @@ class _ResolveMissingDialogState extends State<ResolveMissingDialog> {
         JitanPrimaryButton(
           label: context.t(_nonWork ? AdminTextKeys.timeResolveConfirmNonWork : AdminTextKeys.timeCorrectSave),
           busy: _busy,
-          onPressed: _save,
+          onPressed: _canSave ? _save : null,
         ),
       ],
     );

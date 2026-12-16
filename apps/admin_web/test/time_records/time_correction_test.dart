@@ -38,6 +38,8 @@ final _missingFinish = recordDay(
   DateTime.utc(2026, 10, 20),
   TimeRecordStatus.missingFinish,
   start: recordTime('08:03', rounded: '08:00'),
+  plannedStart: '08:00',
+  plannedFinish: '16:30',
 );
 final _pendingStart = recordDay(
   4,
@@ -98,12 +100,6 @@ Future<void> _field(WidgetTester tester, String label, String text) async {
 
 bool _saveEnabled(WidgetTester tester) => tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Save')).onPressed != null;
 
-/// The time in the card's [index]th input (0: the first row's).
-Future<void> _time(WidgetTester tester, int index, String text) async {
-  await tester.enterText(find.descendant(of: find.byType(TimeCardInput).at(index), matching: find.byType(TextField)), text);
-  await tester.pump();
-}
-
 Future<void> _reason(WidgetTester tester, String text) async {
   await tester.enterText(find.descendant(of: find.widgetWithText(JitanTextField, 'Reason'), matching: find.byType(TextField)), text);
   await tester.pump();
@@ -128,23 +124,28 @@ void main() {
     ]);
   });
 
-  testWidgets('Fix: the rounded time comes from the server, a reason is required, then a toast and the list reloads (Figma 1566:272)', (tester) async {
+  testWidgets('Fix: the start is locked, the finish is typed or taken from the schedule and rounded by the server; Save waits for it and a reason (Figma 1718:2)', (tester) async {
     final (api, _) = await _pump(tester, [_missingFinish]);
     await _open(tester, 'Fix');
 
     expect(find.text('Missing finish'), findsNWidgets(2), reason: 'the row and the title');
     expect(find.text('Fabian Peeters · Tuesday 20 October'), findsOneWidget);
     expect(find.text('08:03'), findsOneWidget, reason: 'the start that is there');
+    expect(find.byType(LockedTimeField), findsOneWidget, reason: 'it can’t be typed in');
+    expect(find.text('Counts as 08:00'), findsOneWidget);
+    expect(find.text('Schedule 08:00 – 16:30', findRichText: true), findsOneWidget);
+    expect(_saveEnabled(tester), isFalse);
 
     api.previewAnswer = '16:30';
-    await _time(tester, 0, '1622');
+    await tester.tap(find.text('Use 16:30'));
     await tester.pump();
-    expect(api.previews, ['finish 16:22']);
-    expect(find.text('16:30'), findsOneWidget, reason: 'rounded by the server');
+    await tester.pump();
+    expect(api.previews, ['finish 16:30'], reason: 'the schedule’s finish, in one click');
 
-    await tester.tap(find.text('Save'));
-    await tester.pump();
-    expect(find.text('Give the reason for this correction.'), findsOneWidget);
+    await _field(tester, 'Finish', '1622');
+    expect(api.previews.last, 'finish 16:22');
+    expect(find.text('Counts as 16:30', findRichText: true), findsOneWidget, reason: 'rounded by the server');
+    expect(_saveEnabled(tester), isFalse, reason: 'a reason is still needed');
     expect(api.writes, isEmpty);
 
     await _reason(tester, 'Employee confirmed with HR');
@@ -169,7 +170,10 @@ void main() {
     await tester.pump();
     expect(_popupSize(tester), size, reason: 'switching never makes it jump');
     expect(find.text('The day won’t count as work. Its start stays in the history.'), findsOneWidget);
-    expect(find.byType(TimeCardInput), findsNothing);
+    expect(find.byType(LockedTimeField), findsNWidgets(2), reason: 'neither time can be typed');
+    expect(find.text('Won’t count'), findsOneWidget);
+    expect(find.text('Use 16:30'), findsNothing);
+    expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Save as not a work day')).onPressed, isNull);
 
     await _reason(tester, 'Confirmed non-working day');
     await tester.tap(find.text('Save as not a work day'));
