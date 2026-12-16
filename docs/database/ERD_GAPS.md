@@ -609,7 +609,7 @@ Jitan handles it itself, without asking IT, and works with either collation:
 Before going live on IT's database: check for existing lower-case codes and ask IT to
 change them once.
 
-## CLARIFY-17: Who puts projects into Jitan · `OPEN` · IT CLARIFICATION (product owner, 2026-12-16)
+## CLARIFY-17: Who puts projects into Jitan · `DECIDED: from SAP's APIs` (product owner, 2026-12-16) · details `OPEN` with IT
 HR no longer adds projects: Add project is gone from HR's Projects page (Figma `1731:2`,
 `1731:95`). HR still changes a project's address and pin and switches it off. Until
 something adds them, **no new project can appear in Jitan**.
@@ -624,5 +624,16 @@ A project is not one row. Whoever adds one must write what `ProjectService.creat
 The safe way is `POST /projects` (`ProjectRequest`), which does all of it in one
 transaction with its audit row. It stays in the API for that: today its only caller is
 the local sample data (`tool/sample_data.dart`), and a SAP connection is its intended one.
-**To ask IT:** will projects come from SAP automatically, or will IT add them, and through
-the API or straight in the database?
+**Decided (product owner, 2026-12-16): projects come from SAP's APIs.** Jitan reads them
+from SAP and writes each one as above, through the same code as `POST /projects`. Not
+built yet: it needs the following from IT before any code is written (nothing is guessed).
+1. The SAP API: address, how Jitan signs in to it (kept in IT's configuration file, never
+   in the repository), and whether the Jitan server may reach it.
+2. What SAP sends per project: number, name, the client site's address, and whether it is
+   open or closed. Does it say which projects are internal (at our own workshop)?
+3. SAP has no pin. A client project's coordinates and area would come from looking up its
+   address, checked by HR on the Projects page; to confirm.
+4. When SAP renames or closes a project: the number keeps the link (D44), the name follows
+   SAP, a closed project is switched off, never deleted.
+5. How often Jitan asks SAP, and what HR may still change once SAP is the source (the pin
+   and area, surely; the number and name would be overwritten by SAP).
