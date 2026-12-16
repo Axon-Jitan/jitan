@@ -38,6 +38,8 @@ import 'package:jitan_api/src/terminals/terminal_device_service.dart';
 import 'package:jitan_api/src/terminals/terminal_presence.dart';
 import 'package:jitan_api/src/terminals/terminal_repository.dart';
 import 'package:jitan_api/src/terminals/terminal_service.dart';
+import 'package:jitan_api/src/visitors/visit_device_routes.dart';
+import 'package:jitan_api/src/visitors/visit_routes.dart';
 import 'package:jitan_api/src/terminals/terminal_routes.dart';
 import 'package:jitan_api/src/projects/project_repository.dart';
 import 'package:jitan_api/src/projects/project_routes.dart';
@@ -101,6 +103,24 @@ class TestApp {
       personalQrCode: () => 'QR-${++_qrCounter}',
       scheduleSync: scheduleSync,
     );
+    final terminalDeviceService = TerminalDeviceService(
+    terminals: const TerminalRepository(),
+    presence: TerminalPresence(),
+    temporaryQr: temporaryQr,
+    writes: TimeRegistrationWriteService(
+      transactions: transactions,
+      rounding: RegistrationRounding(schedules),
+      clock: WorkplaceClock('Europe/Brussels'),
+      repository: timeRegistrationWrites,
+      audit: audit,
+      locations: locations,
+      now: () => now,
+    ),
+    audit: audit,
+    transactions: transactions,
+    executor: unusedExecutor,
+    clock: WorkplaceClock('Europe/Brussels'),
+  );
     handler = buildApp(
       corsOrigins: corsOrigins,
       health: HealthRoutes(databaseHealth),
@@ -226,26 +246,9 @@ class TestApp {
           executor: unusedExecutor,
         ),
       ),
-      terminalDevices: TerminalDeviceRoutes(
-        TerminalDeviceService(
-          terminals: const TerminalRepository(),
-          presence: TerminalPresence(),
-          temporaryQr: temporaryQr,
-          writes: TimeRegistrationWriteService(
-            transactions: transactions,
-            rounding: RegistrationRounding(schedules),
-            clock: WorkplaceClock('Europe/Brussels'),
-            repository: timeRegistrationWrites,
-            audit: audit,
-            locations: locations,
-            now: () => now,
-          ),
-          audit: audit,
-          transactions: transactions,
-          executor: unusedExecutor,
-          clock: WorkplaceClock('Europe/Brussels'),
-        ),
-      ),
+      terminalDevices: TerminalDeviceRoutes(terminalDeviceService),
+      visitors: VisitRoutes(Authorizer(permissions), null),
+      visitorDevices: VisitDeviceRoutes(terminalDeviceService, null),
       // Not called by these tests: projects are tested against MySQL.
       projects: ProjectRoutes(
         Authorizer(permissions),

@@ -170,7 +170,13 @@ enum AuditEventType {
   listEntryAdded('list.entry.added'),
 
   /// The employee switched activity, project or company; the day goes on.
-  activitySwitched('time.activity.switched');
+  activitySwitched('time.activity.switched'),
+
+  /// A visitor checked in at a tablet; no employee did this, so no actor.
+  visitorCheckedIn('visitor.checked_in'),
+
+  /// A visitor checked out at a tablet (no actor), or HR did it for them.
+  visitorCheckedOut('visitor.checked_out');
 
   const AuditEventType(this.typeName);
 
@@ -210,7 +216,11 @@ enum EventLogReference {
 
   /// PROPOSAL (ERD_GAPS GAP-15): exists only in the local database; written
   /// only with `JITAN_DEV_GROUP_SCHEDULES=true`.
-  groupSchedule('groupScheduleID');
+  groupSchedule('groupScheduleID'),
+
+  /// PROPOSAL (ERD_GAPS GAP-10): exists only in the local database; written
+  /// only with `JITAN_DEV_VISITORS=true`.
+  visit('visitID');
 
   const EventLogReference(this.column);
 

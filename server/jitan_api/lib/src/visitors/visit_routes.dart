@@ -1,0 +1,54 @@
+import 'package:jitan_models/jitan_models.dart';
+import 'package:shelf/shelf.dart';
+import 'package:shelf_router/shelf_router.dart';
+
+import '../auth/authorizer.dart';
+import '../auth/permission.dart';
+import '../auth/request_identity.dart';
+import '../http/api_exception.dart';
+import '../http/json_response.dart';
+import '../http/path_id.dart';
+import 'visit_service.dart';
+
+/// Visitors for HR. Consumer: the HR/Admin Visitors page (Figma `1758:2`,
+/// `1758:252`). A visitor belongs to no company, like the terminal they check
+/// in at, so these paths have none: the permission is checked without one.
+///
+/// - `GET /features`: what this installation offers (`ServerFeatures`), so
+///   the website lists Visitors only where they work. Any signed-in person;
+///   it says nothing about anyone, so no permission.
+/// - `GET /visitors` (`VisitListResponse`): `no-store`, it holds phone numbers.
+/// - `POST /visitors/{id}/check-out`: for a visitor who left without it.
+///
+/// [_visits] is `null` on a database without the proposed `tblVisit`
+/// (GAP-10): the visitor paths then answer 404.
+class VisitRoutes {
+  const VisitRoutes(this._authorizer, this._visits);
+
+  final Authorizer _authorizer;
+  final VisitService? _visits;
+
+  Router get router => Router()
+    ..get('/features', _features)
+    ..get('/visitors', _list)
+    ..post('/visitors/<visitId|[0-9]+>/check-out', _checkOut);
+
+  Future<Response> _features(Request request) async {
+    request.identity;
+    return jsonResponse(ServerFeatures(visitors: _visits != null).toJson());
+  }
+
+  Future<Response> _list(Request request) async {
+    await _authorizer.require(request, Permission.viewVisitors);
+    return _answer(VisitListResponse(visits: await _service.list()).toJson());
+  }
+
+  Future<Response> _checkOut(Request request, String visitId) async {
+    final identity = await _authorizer.require(request, Permission.manageVisitors);
+    return _answer((await _service.checkOutByHr(identity.userId, pathId(visitId, 'No such visit.'))).toJson());
+  }
+
+  VisitService get _service => _visits ?? (throw const ApiException.notFound('Visitors are not available.'));
+
+  static Response _answer(Map<String, Object?> body) => jsonResponse(body).change(headers: const {'cache-control': 'no-store'});
+}

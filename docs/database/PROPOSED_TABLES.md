@@ -44,11 +44,26 @@ the activity types are `Activity – Work`, `Activity – Client on site`,
 `tblGroupSchedule` and `tblEventLog.groupScheduleID` (GAP-15), sent to IT on 2026-10-21:
 [gap15_group_schedule.sql](../../dev/local-db/proposals/gap15_group_schedule.sql).
 
+## Visitors (GAP-10, product owner 2026-12-16), not sent to IT yet
+
+[gap10_visitors.sql](../../dev/local-db/proposals/gap10_visitors.sql), local database only:
+
+- `tblVisit`: one visit. `visitName`, `visitPhone`, `visitCompany` (optional), `visitHost`
+  (who they came for, as typed), `visitPlate` (optional), `visitArrival`, `visitDeparture`
+  (NULL while inside), `deviceID` (the terminal they checked in at), `visitActive`,
+  `visitMFD`. Times are UTC. A visitor is not a `tblUser` and has no company.
+- `tblEventLog.visitID`: so a check-in or check-out can be audited like everything else.
+- Audit names `visitor.checked_in` and `visitor.checked_out` in `tblEventType` (Jitan adds
+  them itself, D48).
+
+To ask IT: whether they add these as they are, or prefer another shape (for instance the
+host as a `userID`, or a place for a face photo).
+
 ## Not needed
 
 Kilometres are calculated, never stored (D23). Reports are calculated when opened (D24).
 No address-to-company link is asked for (product owner, 2026-11-09): each company has one
 workshop, the company of a registration is the employee's choice or default (D16), and
 workplaces stay one shared `tblAddress` list (D36).
-Visitors are left out of this version (product owner, 2026-11-01, GAP-10). The client
+The client
 agreement about kilometres comes from SAP (question 2), so no agreement table is asked for.

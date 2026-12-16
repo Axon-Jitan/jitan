@@ -178,16 +178,24 @@ class TerminalPairRequest {
 /// What a tablet knows about itself. [canScan] is `false` while HR has
 /// deactivated it.
 class TerminalInfo {
-  const TerminalInfo({required this.id, required this.name, required this.canScan});
+  const TerminalInfo({required this.id, required this.name, required this.canScan, this.visitors = false});
 
-  factory TerminalInfo.fromJson(Map<String, Object?> json) =>
-      TerminalInfo(id: json.readInt('id'), name: json.readString('name'), canScan: json.readBool('canScan'));
+  factory TerminalInfo.fromJson(Map<String, Object?> json) => TerminalInfo(
+    id: json.readInt('id'),
+    name: json.readString('name'),
+    canScan: json.readBool('canScan'),
+    visitors: json.readOptionalBool('visitors') ?? false,
+  );
 
   final int id;
   final String name;
   final bool canScan;
 
-  Map<String, Object?> toJson() => {'id': id, 'name': name, 'canScan': canScan};
+  /// Whether visitors can check in here: an office terminal, on a server
+  /// that has the proposed visitor table (GAP-10, D18).
+  final bool visitors;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'canScan': canScan, 'visitors': visitors};
 }
 
 /// Response of `POST /terminal/pair`. [token] is the tablet's own credential:

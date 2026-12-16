@@ -287,6 +287,17 @@ never grants privileges, schedules, time-registration records or a mobile device
 V1 access remains the existing module-based model (HR/Admin rights across companies).
 No new database tables, account-type flags or permission bypasses are introduced.
 
+## PRODUCT-CLARIFY-VISITOR-PHOTO: A visitor's face photo
+Status: `OPEN` (2026-12-16). The roadmap (§29) lists a face photo, and the tablet's drawing has
+a photo step (Figma `1757:63`). It is not built: a face photo is personal data, and nothing
+says how long it is kept, who may see it or how a visitor has it removed. Needed from the
+product owner: whether Jitan takes one at all, and if so for how long it is kept. Until then
+a visitor gives their details in two steps and no photo is asked for or stored; the proposed
+`tblVisit` has no column for one.
+
+Also open for visitors: how long visits themselves are kept (HR sees the last 30 days and
+everyone still inside; nothing is removed).
+
 ## PRODUCT-CLARIFY-VAN-TRIP: A van trip with several people counted once
 Status: `PARKED` (product owner, 2026-11-11): not in this version. IT: "we only need distance
 and time between locations" (D46), so every person's trip counts. Revisit only if the

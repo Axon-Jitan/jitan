@@ -94,4 +94,11 @@ enum Permission {
 
   /// Add the entries those lists are missing.
   manageLists,
+
+  /// See who is visiting (GAP-10). A visitor belongs to no company, so not
+  /// company-scoped.
+  viewVisitors,
+
+  /// Check out a visitor who left without doing so.
+  manageVisitors,
 }

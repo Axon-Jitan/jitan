@@ -12,6 +12,8 @@ import 'locations/location_routes.dart';
 import 'projects/project_routes.dart';
 import 'terminals/terminal_device_routes.dart';
 import 'terminals/terminal_routes.dart';
+import 'visitors/visit_device_routes.dart';
+import 'visitors/visit_routes.dart';
 import 'reports/report_routes.dart';
 import 'health/health_routes.dart';
 import 'http/api_exception.dart';
@@ -53,6 +55,8 @@ Handler buildApp({
   required ActivityRoutes activities,
   required TerminalRoutes terminals,
   required TerminalDeviceRoutes terminalDevices,
+  required VisitRoutes visitors,
+  required VisitDeviceRoutes visitorDevices,
   required FixedListRoutes lists,
   required ReportRoutes reports,
   required OnboardingRoutes onboarding,
@@ -76,6 +80,8 @@ Handler buildApp({
     ..mount('/', activities.router.call)
     ..mount('/', terminals.router.call)
     ..mount('/', terminalDevices.router.call)
+    ..mount('/', visitors.router.call)
+    ..mount('/', visitorDevices.router.call)
     ..mount('/', lists.router.call)
     ..mount('/', reports.router.call)
     ..mount('/', languages.authenticatedRouter.call)

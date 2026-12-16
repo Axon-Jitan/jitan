@@ -318,6 +318,13 @@ Built on IT's tables on 2026-11-10 (that ERD is in `jitandev`); the proposed `tb
 5. **Product decision (2026-10-13, D18):** visitors register at the **front-desk**
    terminal.
 6. **Product decision (2026-11-01):** visitors are left out of this version, maybe later.
+7. **Product decision (2026-12-16):** visitors are built now, on a proposed table in the
+   local database only: `tblVisit` and `tblEventLog.visitID`
+   ([gap10_visitors.sql](../../dev/local-db/proposals/gap10_visitors.sql), listed in
+   [PROPOSED_TABLES.md](PROPOSED_TABLES.md)). The server uses it only with
+   `JITAN_DEV_VISITORS=true`, which production refuses; without it the tablet and the HR
+   website show no visitors. A visitor is not a user and belongs to no company. The face
+   photo is left out (PRODUCT-CLARIFY-VISITOR-PHOTO). Still open with IT: the table itself.
 
 ## GAP-11: Employee location
 **Status:** `DEFERRED` · not needed now (product owner, 2026-11-09). Nothing to ask IT; the

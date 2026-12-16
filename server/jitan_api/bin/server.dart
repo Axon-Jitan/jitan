@@ -62,6 +62,10 @@ import 'package:jitan_api/src/terminals/terminal_presence.dart';
 import 'package:jitan_api/src/terminals/terminal_repository.dart';
 import 'package:jitan_api/src/terminals/terminal_routes.dart';
 import 'package:jitan_api/src/terminals/terminal_service.dart';
+import 'package:jitan_api/src/visitors/visit_device_routes.dart';
+import 'package:jitan_api/src/visitors/visit_repository.dart';
+import 'package:jitan_api/src/visitors/visit_routes.dart';
+import 'package:jitan_api/src/visitors/visit_service.dart';
 import 'package:jitan_api/src/reports/dashboard_service.dart';
 import 'package:jitan_api/src/reports/report_routes.dart';
 import 'package:jitan_api/src/reports/project_report_service.dart';
@@ -315,6 +319,39 @@ Future<void> main() async {
     schedules: scheduleService,
   );
 
+  // PROPOSAL (ERD_GAPS GAP-10): visitors, on tblVisit, a table only in the
+  // local development database.
+  final visitService = config.devVisitors
+      ? VisitService(
+          visits: const VisitRepository(),
+          terminals: const TerminalRepository(),
+          audit: const AuditLogRepository(),
+          transactions: db,
+          executor: db,
+          clock: workplaceClock,
+        )
+      : null;
+  if (visitService != null) {
+    _log.warning('JITAN_DEV_VISITORS: using the proposed tblVisit (GAP-10, local database only).');
+  }
+  final terminalDeviceService = TerminalDeviceService(
+    terminals: const TerminalRepository(),
+    presence: terminalPresence,
+    temporaryQr: temporaryQr,
+    writes: TimeRegistrationWriteService(
+      transactions: db,
+      rounding: RegistrationRounding(ScheduleRepository(db)),
+      clock: workplaceClock,
+      onDayStart: activityService.dayStarted,
+    ),
+    activities: activityService,
+    audit: const AuditLogRepository(),
+    transactions: db,
+    executor: db,
+    clock: workplaceClock,
+  
+    visitors: visitService != null,
+  );
   final handler = buildApp(
     corsOrigins: config.corsOrigins,
     strictTransport: config.listener.https,
@@ -433,24 +470,9 @@ Future<void> main() async {
       ),
     ),
     lists: FixedListRoutes(authorizer, fixedLists),
-    terminalDevices: TerminalDeviceRoutes(
-      TerminalDeviceService(
-        terminals: const TerminalRepository(),
-        presence: terminalPresence,
-        temporaryQr: temporaryQr,
-        writes: TimeRegistrationWriteService(
-          transactions: db,
-          rounding: RegistrationRounding(ScheduleRepository(db)),
-          clock: workplaceClock,
-          onDayStart: activityService.dayStarted,
-        ),
-        activities: activityService,
-        audit: const AuditLogRepository(),
-        transactions: db,
-        executor: db,
-        clock: workplaceClock,
-      ),
-    ),
+    terminalDevices: TerminalDeviceRoutes(terminalDeviceService),
+    visitors: VisitRoutes(authorizer, visitService),
+    visitorDevices: VisitDeviceRoutes(terminalDeviceService, visitService),
     schedules: ScheduleRoutes(
       authorizer,
       scheduleService,

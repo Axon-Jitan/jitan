@@ -34,3 +34,4 @@ export 'src/my_period.dart';
 export 'src/time_record.dart';
 export 'src/time_registration.dart';
 export 'src/time_registration_write.dart';
+export 'src/visitor.dart';

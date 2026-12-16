@@ -37,6 +37,7 @@ class TerminalDeviceService {
     DateTime Function()? now,
     Random? random,
     this.maxScanAge = const Duration(minutes: 2),
+    this.visitors = false,
   }) : _now = now ?? DateTime.now,
        _random = random ?? Random.secure();
 
@@ -45,6 +46,10 @@ class TerminalDeviceService {
   /// How old a scan may be when it arrives: the tablet keeps nothing offline
   /// (D42), so a scan is sent when it happens (review H1).
   final Duration maxScanAge;
+
+  /// Whether this server has visitors (GAP-10); the office terminals then
+  /// offer them.
+  final bool visitors;
 
   /// How far ahead of the server's clock a scan may be.
   static const _allowedClockSkew = Duration(minutes: 2);
@@ -188,7 +193,12 @@ class TerminalDeviceService {
     return owner;
   }
 
-  static TerminalInfo _info(TerminalRow row) => TerminalInfo(id: row.id, name: row.name, canScan: row.isActive);
+  TerminalInfo _info(TerminalRow row) => TerminalInfo(
+    id: row.id,
+    name: row.name,
+    canScan: row.isActive,
+    visitors: visitors && row.type.name == TerminalRepository.officeTypeName,
+  );
 
   static DateTime _toSecond(DateTime at) =>
       DateTime.fromMillisecondsSinceEpoch(at.millisecondsSinceEpoch ~/ 1000 * 1000, isUtc: true);

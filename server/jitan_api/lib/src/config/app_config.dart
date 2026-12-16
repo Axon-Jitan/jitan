@@ -19,6 +19,7 @@ class AppConfig {
     required this.database,
     required this.devUserId,
     this.devGroupSchedules = false,
+    this.devVisitors = false,
     this.devAllowAllPermissions = false,
     required this.sessionSecret,
     required this.sessionLifetime,
@@ -79,6 +80,7 @@ class AppConfig {
           ? _optionalPositiveInt(sources, 'JITAN_DEV_USER_ID')
           : null,
       devGroupSchedules: environment.allowsDevelopmentMechanisms && _flag(sources, 'JITAN_DEV_GROUP_SCHEDULES'),
+      devVisitors: environment.allowsDevelopmentMechanisms && _flag(sources, 'JITAN_DEV_VISITORS'),
       devAllowAllPermissions: environment.allowsDevelopmentMechanisms && _flag(sources, 'JITAN_DEV_ALLOW_ALL_PERMISSIONS'),
       sessionSecret: _sessionSecret(sources, environment),
       sessionLifetime: Duration(days: _optionalPositiveInt(sources, 'JITAN_SESSION_LIFETIME_DAYS') ?? 30),
@@ -187,6 +189,11 @@ class AppConfig {
   final bool devAllowAllPermissions;
 
   final bool devGroupSchedules;
+
+  /// PROPOSAL (ERD_GAPS GAP-10): visitors, on `tblVisit`, a table only in the
+  /// local development database. `JITAN_DEV_VISITORS=true`; always `false` in
+  /// production (any `JITAN_DEV_*` setting stops the server there).
+  final bool devVisitors;
 
   /// Key that signs session tokens. `null` only in development/test, where a
   /// random one is generated at startup (sessions then end on restart).
