@@ -101,7 +101,7 @@ void main() {
     for (final tab in ['All', 'To review', 'Finished', 'More']) {
       expect(find.text(tab), findsOneWidget, reason: tab);
     }
-    for (final header in ['Employee', 'Rounded', 'Actual', 'How', 'Status']) {
+    for (final header in ['Employee', 'Counted', 'Actual', 'Method', 'Status']) {
       expect(find.text(header), findsOneWidget, reason: header);
     }
     for (final heading in ['Today', 'Thursday 22 October', 'Yesterday', 'Wednesday 21 October', 'Tuesday', '20 October']) {

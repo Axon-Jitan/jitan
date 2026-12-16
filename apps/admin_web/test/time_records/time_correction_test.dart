@@ -198,7 +198,7 @@ void main() {
     expect(find.text('Thomas Vermeulen · Monday 19 October · asked by the employee'), findsOneWidget);
     expect(find.text('Registered'), findsOneWidget);
     expect(find.text('Asked'), findsOneWidget);
-    expect(find.text('Rounded'), findsNWidgets(2), reason: 'the card, and the list behind');
+    expect(find.text('Counted'), findsNWidgets(2), reason: 'the card, and the list behind');
     expect(find.text('07:01'), findsOneWidget, reason: 'registered');
     expect(find.text('07:00'), findsNWidgets(2), reason: 'asked, and what it counts as');
     expect(find.text('“Forgot to scan immediately after arriving at the van.”'), findsOneWidget);
