@@ -4,17 +4,17 @@ import 'package:jitan_models/jitan_models.dart';
 
 import '../schedules/schedule_kind.dart';
 
-/// What a group's page is showing.
-sealed class GroupPageState {
-  const GroupPageState();
+/// What a group's panel is showing.
+sealed class GroupPanelState {
+  const GroupPanelState();
 }
 
-class GroupPageLoading extends GroupPageState {
-  const GroupPageLoading();
+class GroupPanelLoading extends GroupPanelState {
+  const GroupPanelLoading();
 }
 
-class GroupPageLoaded extends GroupPageState {
-  const GroupPageLoaded({required this.group, required this.members, required this.schedules});
+class GroupPanelLoaded extends GroupPanelState {
+  const GroupPanelLoaded({required this.group, required this.members, required this.schedules});
 
   final GroupOverview group;
   final List<GroupMember> members;
@@ -26,16 +26,16 @@ class GroupPageLoaded extends GroupPageState {
   GroupSchedule? get schedule => schedules.where((s) => s.group.id == group.id).firstOrNull;
 }
 
-class GroupPageFailed extends GroupPageState {
-  const GroupPageFailed(this.failure);
+class GroupPanelFailed extends GroupPanelState {
+  const GroupPanelFailed(this.failure);
 
   final ApiClientException failure;
 }
 
-/// Loads one group's page: the group, its members from every company and
+/// Loads one group's panel: the group, its members from every company and
 /// its schedule. The server decides everything; this only sequences calls.
-class GroupPageController extends ChangeNotifier {
-  GroupPageController({
+class GroupPanelController extends ChangeNotifier {
+  GroupPanelController({
     required this.groupId,
     required this.groupsApi,
     required this.membersApi,
@@ -47,23 +47,25 @@ class GroupPageController extends ChangeNotifier {
   final GroupMembersApi membersApi;
   final SchedulesApi schedulesApi;
 
-  GroupPageState _state = const GroupPageLoading();
-  GroupPageState get state => _state;
+  GroupPanelState _state = const GroupPanelLoading();
+  GroupPanelState get state => _state;
   bool _disposed = false;
 
+  /// Loads the group. A reload after a change keeps what is shown until the
+  /// new answer is there, so the panel never blinks.
   Future<void> load() async {
-    _emit(const GroupPageLoading());
+    if (_state is! GroupPanelLoaded) _emit(const GroupPanelLoading());
     try {
       final group = (await groupsApi.overview()).where((g) => g.id == groupId).firstOrNull;
       if (group == null) {
-        _emit(const GroupPageFailed(ApiClientException.server(404, ApiError(code: ApiErrorCode.notFound, message: 'No such group.'))));
+        _emit(const GroupPanelFailed(ApiClientException.server(404, ApiError(code: ApiErrorCode.notFound, message: 'No such group.'))));
         return;
       }
       final members = await membersApi.members(groupId);
       final schedules = await schedulesApi.groupSchedules();
-      _emit(GroupPageLoaded(group: group, members: members, schedules: schedules));
+      _emit(GroupPanelLoaded(group: group, members: members, schedules: schedules));
     } on ApiClientException catch (failure) {
-      _emit(GroupPageFailed(failure));
+      _emit(GroupPanelFailed(failure));
     }
   }
 
@@ -96,7 +98,7 @@ class GroupPageController extends ChangeNotifier {
     return null;
   }
 
-  void _emit(GroupPageState state) {
+  void _emit(GroupPanelState state) {
     if (_disposed) return;
     _state = state;
     notifyListeners();

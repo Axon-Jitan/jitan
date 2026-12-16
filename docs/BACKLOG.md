@@ -557,6 +557,16 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   the matches while HR searches. Add employees is unchanged. Left to tidy: the schedule
   panel can still pick a group (`ScheduleFormController.selectGroup`), which nothing in
   the website opens any more.
+- 2026-12-16, **A group opens in the side panel, not on a page of its own** (product owner;
+  Figma `HR / Groups V5 — a group in the panel`: Employees `1740:2`, Work hours
+  `1741:52`). A click on a row keeps HR on the Groups list and opens the group at the
+  right: its name with "Active · 21 employees · 1 to look at", and two tabs. Employees
+  opens first, so the names get the whole panel: the search and Add employees on one
+  line, one line per employee with their company and only the exceptions said. Work hours
+  has the days, hours, break, tolerance and rounding, Remove hours and Remove break at
+  the left and Edit at the right. Deactivate and Rename are at the bottom; an inactive
+  group says so and offers Reactivate. What changes in the panel shows in the list behind
+  it. The group page and its `/groups/{id}` address are gone.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

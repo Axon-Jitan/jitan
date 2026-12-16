@@ -12,7 +12,6 @@ import '../dashboard/dashboard_screen.dart';
 import '../employees/employee_standing.dart';
 import '../employees/employees_screen.dart';
 import '../employees/import/employee_import_screen.dart';
-import '../groups/group_page.dart';
 import '../groups/groups_screen.dart';
 import '../locations/locations_screen.dart';
 import '../lists/lists_screen.dart';
@@ -190,27 +189,9 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
                 groupsApi: services.groupManagementApi,
                 membersApi: services.groupMembersApi,
                 schedulesApi: services.schedulesApi,
+                scheduleSourceApi: services.scheduleSourceApi,
               ),
             ),
-            routes: [
-              GoRoute(
-                path: ':groupId',
-                pageBuilder: (context, state) {
-                  final id = int.tryParse(state.pathParameters['groupId'] ?? '') ?? 0;
-                  return NoTransitionPage(
-                    key: ValueKey('group-$id'),
-                    child: GroupPage(
-                      key: ValueKey(id),
-                      groupId: id,
-                      groupsApi: services.groupManagementApi,
-                      membersApi: services.groupMembersApi,
-                      schedulesApi: services.schedulesApi,
-                      scheduleSourceApi: services.scheduleSourceApi,
-                    ),
-                  );
-                },
-              ),
-            ],
           ),
         ],
       ),

@@ -645,15 +645,13 @@ abstract final class AdminTextKeys {
   static const groupsLoadFailed = 'groups.loadFailed';
   static const groupsPickerLoadFailed = 'groups.picker.loadFailed';
   // Group page (Figma 1455:2)
-  static const groupDetailBack = 'group.detail.back';
   static const groupDetailEmployeeCount = 'group.detail.employeeCount';
   static const groupDetailInactiveText = 'group.detail.inactiveText';
   static const groupDetailNoBreak = 'group.detail.noBreak';
   static const groupDetailEmployees = 'group.detail.employees';
+  static const groupDetailTabHours = 'group.detail.tab.hours';
   static const groupDetailSearch = 'group.detail.search';
   static const groupDetailAddEmployees = 'group.detail.addEmployees';
-  static const groupDetailColumnEmployee = 'group.detail.column.employee';
-  static const groupDetailColumnCompany = 'group.detail.column.company';
   static const groupDetailHoursOther = 'group.detail.hours.fromGroup';
   static const groupDetailToLookAt = 'group.detail.toLookAt';
   static const groupDetailHoursNeedsChoice = 'group.detail.hours.needsChoice';
@@ -661,7 +659,6 @@ abstract final class AdminTextKeys {
   static const groupDetailEmployeesNone = 'group.detail.employeesNone';
   static const groupDetailEmployeesNoneText = 'group.detail.employeesNoneText';
   static const groupDetailNoMatch = 'group.detail.noMatch';
-  static const groupDetailHoursPanel = 'group.detail.hoursPanel';
   static const groupDetailToleranceValue = 'group.detail.toleranceValue';
   static const groupDetailHoursEmptyText = 'group.detail.hoursEmptyText';
   static const groupDetailHoursNoSingleText = 'group.detail.hoursNoSingleText';
@@ -678,7 +675,6 @@ abstract final class AdminTextKeys {
   static const groupDetailStatusLine = 'group.detail.statusLine';
   static const groupDetailNoEmployees = 'group.detail.noEmployees';
   static const groupDetailEdit = 'group.detail.edit';
-  static const groupDetailHoursAll = 'group.detail.hoursAll';
   static const groupsCannotDeactivateOk = 'groups.cannotDeactivate.ok';
   static const scheduleRoundingShortUp = 'schedule.rounding.short.up';
   static const scheduleRoundingShortDown = 'schedule.rounding.short.down';

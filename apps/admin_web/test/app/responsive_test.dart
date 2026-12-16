@@ -7,7 +7,6 @@ import 'package:admin_web/src/company_context/current_company.dart';
 import 'package:admin_web/src/employees/employees_screen.dart';
 import 'package:admin_web/src/employees/import/employee_import_screen.dart';
 import 'package:admin_web/src/employees/import/platform/import_file_picker.dart';
-import 'package:admin_web/src/groups/group_page.dart';
 import 'package:admin_web/src/groups/groups_screen.dart';
 import 'package:admin_web/src/locations/locations_screen.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
@@ -442,7 +441,7 @@ void main() {
       final groups = FakeGroupManagementApi([groupOverview(1, 'Blue collar', employees: 64), groupOverview(2, 'White collar')]);
       final members = FakeGroupMembersApi()..pool.add(member(11, 'Fabian', 'Peeters', 'FPT'));
       final schedules = FakeSchedulesApi();
-      await _pump(tester, width, GroupsScreen(groupsApi: groups, membersApi: members, schedulesApi: schedules));
+      await _pump(tester, width, GroupsScreen(groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
       await tester.pump();
       schedules.succeedList([blue, white]);
       await tester.pumpAndSettle();
@@ -488,21 +487,30 @@ void main() {
       _fitsTheWindow(tester, width, 'Create group, filled in');
     });
 
-    testWidgets('a group page at $width px', (tester) async {
+    testWidgets('a group in the side panel, both tabs, at $width px', (tester) async {
       final groups = FakeGroupManagementApi([groupOverview(1, 'Blue collar', employees: 1)]);
       final members = FakeGroupMembersApi()
         ..byGroup[1] = [
           member(11, 'Fabian', 'Peeters', 'FPT', companies: ['Almeco', 'PCA'], groups: ['Blue collar', 'White collar']),
         ];
       final schedules = FakeSchedulesApi();
-      await _pump(tester, width, GroupPage(groupId: 1, groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
+      await _pump(tester, width, GroupsScreen(groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
+      await tester.pump();
+      schedules.succeedList([blue, white]);
+      await tester.pumpAndSettle();
+      // A row opens the group in the side panel.
+      await tester.tap(find.text('Blue collar').first);
       await tester.pump();
       await tester.pump();
       schedules.succeedList([blue, white]);
       await tester.pumpAndSettle();
 
-      _fitsTheWindow(tester, width, 'group page');
+      _fitsTheWindow(tester, width, 'group panel, Employees');
       expect(find.text('Fabian Peeters'), findsOneWidget);
+      await tester.tap(find.descendant(of: find.byType(JitanSidePanel), matching: find.text('Work hours')));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'group panel, Work hours');
+      expect(find.text('Remove hours'), findsOneWidget);
     });
 
     testWidgets('Employees page and Add employee, one page then set up, at $width px', (tester) async {
@@ -631,7 +639,12 @@ void main() {
         ..byGroup[1] = [member(11, 'Fabian', 'Peeters', 'FPT')]
         ..pool.add(member(12, 'Kevin', 'De Vos', 'KDV', companies: ['PCA'], groups: ['White collar']));
       final schedules = FakeSchedulesApi();
-      await _pump(tester, width, GroupPage(groupId: 1, groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
+      await _pump(tester, width, GroupsScreen(groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
+      await tester.pump();
+      schedules.succeedList([blue, white]);
+      await tester.pumpAndSettle();
+      // A row opens the group in the side panel.
+      await tester.tap(find.text('Blue collar').first);
       await tester.pump();
       await tester.pump();
       schedules.succeedList([blue, white]);
@@ -660,16 +673,23 @@ void main() {
       await open('Remove', 'Remove from group?');
     });
 
-    testWidgets('a group page: Remove hours and Remove break at $width px', (tester) async {
+    testWidgets('a group in the side panel: Remove hours and Remove break at $width px', (tester) async {
       final groups = FakeGroupManagementApi([groupOverview(1, 'Blue collar', employees: 1)]);
       final members = FakeGroupMembersApi()..byGroup[1] = [member(11, 'Fabian', 'Peeters', 'FPT')];
       final schedules = FakeSchedulesApi();
-      await _pump(tester, width, GroupPage(groupId: 1, groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
+      await _pump(tester, width, GroupsScreen(groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
+      await tester.pump();
+      schedules.succeedList([blue, white]);
+      await tester.pumpAndSettle();
+      // A row opens the group in the side panel.
+      await tester.tap(find.text('Blue collar').first);
       await tester.pump();
       await tester.pump();
       schedules.succeedList([blue, white]);
       await tester.pumpAndSettle();
 
+      await tester.tap(find.descendant(of: find.byType(JitanSidePanel), matching: find.text('Work hours')));
+      await tester.pumpAndSettle();
       for (final label in ['Remove hours', 'Remove break']) {
         await tester.ensureVisible(find.text(label));
         await tester.tap(find.text(label));

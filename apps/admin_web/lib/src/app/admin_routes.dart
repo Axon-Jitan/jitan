@@ -19,8 +19,6 @@ abstract final class AdminRoutes {
   static const terminals = '/terminals';
   static const lists = '/lists';
 
-  /// One group's page.
-  static String group(int id) => '$groups/$id';
 
   /// Employees whose onboarding isn't done (from the Dashboard).
   static const employeesNotSetUp = '$employees?status=not_set_up';

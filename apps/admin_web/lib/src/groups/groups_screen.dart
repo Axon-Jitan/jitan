@@ -1,27 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-import '../app/admin_routes.dart';
 import '../l10n/admin_text_keys.dart';
 import 'create_group_dialog.dart';
+import 'group_panel.dart';
 import 'group_state_text.dart';
 import 'groups_controller.dart';
 import 'groups_table.dart';
 
 /// HR/Admin "Groups" (Figma `HR / Groups V2`: page `1554:2`, no match
 /// `1558:2`, nothing yet `1558:104`, loading `1558:209`, error `1558:309`).
-/// A row opens the group's page, where it is renamed and deactivated.
+/// A row opens the group in the side panel (`1740:2`), where its employees
+/// and work hours are and where it is renamed and deactivated.
 /// Groups are shared by all companies, so this page is not company-scoped.
 class GroupsScreen extends StatefulWidget {
-  const GroupsScreen({super.key, required this.groupsApi, required this.membersApi, required this.schedulesApi});
+  const GroupsScreen({
+    super.key,
+    required this.groupsApi,
+    required this.membersApi,
+    required this.schedulesApi,
+    required this.scheduleSourceApi,
+  });
 
   final GroupManagementApi groupsApi;
   final GroupMembersApi membersApi;
   final SchedulesApi schedulesApi;
+  final ScheduleSourceApi scheduleSourceApi;
 
   @override
   State<GroupsScreen> createState() => _GroupsScreenState();
@@ -39,7 +46,16 @@ class _GroupsScreenState extends State<GroupsScreen> {
     super.dispose();
   }
 
-  void _open(GroupOverview group) => context.go(AdminRoutes.group(group.id));
+  /// The group's panel; what changes in it shows in the list behind it.
+  void _open(GroupOverview group) => showGroupPanel(
+    context,
+    group: group,
+    groupsApi: widget.groupsApi,
+    membersApi: widget.membersApi,
+    schedulesApi: widget.schedulesApi,
+    scheduleSourceApi: widget.scheduleSourceApi,
+    onChanged: _controller.load,
+  );
 
   Future<void> _create() async {
     final created = await showCreateGroupDialog(
@@ -50,7 +66,7 @@ class _GroupsScreenState extends State<GroupsScreen> {
     );
     if (created == null || !mounted) return;
     // Back on the list with the new group in it (product owner, 2026-10-22);
-    // its row opens the group's page.
+    // its row opens the group's panel.
     showJitanToast(context, context.t(AdminTextKeys.groupsCreated, args: {'group': created.name}));
     await _controller.load();
   }

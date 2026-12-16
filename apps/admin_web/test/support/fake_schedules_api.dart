@@ -35,7 +35,13 @@ class FakeSchedulesApi implements SchedulesApi {
     return completer.future;
   }
 
-  void succeedList(List<GroupSchedule> groups) => _lists.last.complete(groups);
+  /// Answers every list call still waiting (a group's panel and the list
+  /// behind it may both be loading).
+  void succeedList(List<GroupSchedule> groups) {
+    for (final list in _lists) {
+      if (!list.isCompleted) list.complete(groups);
+    }
+  }
   void failList(ApiClientException failure) => _lists.last.completeError(failure);
   void succeedOptions([ScheduleOptions? options]) => _options.last.complete(options ?? testOptions);
   void failOptions(ApiClientException failure) => _options.last.completeError(failure);

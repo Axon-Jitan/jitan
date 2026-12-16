@@ -6,13 +6,13 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../common/api_failure_text.dart';
 import '../l10n/admin_text_keys.dart';
-import 'group_page_controller.dart';
+import 'group_panel_controller.dart';
 
 /// Asks to remove [member] from [group] and does it; `true` once the server
 /// confirmed. The link is switched off and kept (soft delete), audited.
 Future<bool> showRemoveMemberDialog(
   BuildContext context, {
-  required GroupPageController controller,
+  required GroupPanelController controller,
   required GroupOverview group,
   required GroupMember member,
 }) async =>
@@ -27,7 +27,7 @@ Future<bool> showRemoveMemberDialog(
 class RemoveMemberDialog extends StatefulWidget {
   const RemoveMemberDialog({super.key, required this.controller, required this.group, required this.member});
 
-  final GroupPageController controller;
+  final GroupPanelController controller;
   final GroupOverview group;
   final GroupMember member;
 
