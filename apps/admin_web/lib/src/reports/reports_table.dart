@@ -6,10 +6,12 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'report_text.dart';
 
-/// One row per employee (Figma `HR / Reports V5` `1722:234`, phone
+/// One row per employee (Figma `HR / Reports V6` `1727:2`, phone
 /// `1723:890`): a row opens their period, with a › while hovered. A cell with
-/// nothing to say stays empty; a distance Jitan does not have reads "Unknown"
-/// in grey (travel is paid by the kilometre, so the column stays). Someone
+/// nothing to say stays empty. Travel shows as kilometres, never as hours
+/// (product owner, 2026-12-16): "214 km", "96 km + 2 trips" when some trips
+/// have no distance, "Unknown" when none has; the column is left out when
+/// nobody in the list travelled (`1727:604`). Someone
 /// who never registered anything is grey, with "No registrations yet". On a
 /// phone only the name, the worked hours and a dot for days to review.
 class ReportsTable extends StatelessWidget {
@@ -21,8 +23,7 @@ class ReportsTable extends StatelessWidget {
   /// Column widths proportional to Figma.
   static const _flexEmployee = 270;
   static const _flexHours = 130;
-  static const _flexTravel = 110;
-  static const _flexKilometres = 130;
+  static const _flexKilometres = 240;
   static const _flexReview = 180;
   static const _flexPhoneEmployee = 150;
   static const _flexPhoneHours = 150;
@@ -34,6 +35,7 @@ class ReportsTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = TranslationScope.of(context);
     if (MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint) return _phone(context, t);
+    final travelled = employees.any((e) => e.trips > 0);
     return JitanSliverTable(
       divided: true,
       onRowTap: (i) => onOpen(employees[i]),
@@ -43,8 +45,7 @@ class ReportsTable extends StatelessWidget {
         JitanTableColumn(label: t.t(AdminTextKeys.reportPlanned), flex: _flexHours),
         JitanTableColumn(label: t.t(AdminTextKeys.reportRegistered), flex: _flexHours),
         JitanTableColumn(label: t.t(AdminTextKeys.reportDifference), flex: _flexHours),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportTravel), flex: _flexTravel),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportColumnKilometres), flex: _flexKilometres),
+        if (travelled) JitanTableColumn(label: t.t(AdminTextKeys.reportColumnKilometres), flex: _flexKilometres),
         JitanTableColumn(label: t.t(AdminTextKeys.reportColumnToReview), flex: _flexReview),
       ],
       rowCount: employees.length,
@@ -56,8 +57,7 @@ class ReportsTable extends StatelessWidget {
             Text(ReportText.hours(context, e.plannedMinutes), style: _muted),
             const SizedBox.shrink(),
             const SizedBox.shrink(),
-            const SizedBox.shrink(),
-            const SizedBox.shrink(),
+            if (travelled) const SizedBox.shrink(),
             Text(context.t(AdminTextKeys.reportNoRegistrations), overflow: TextOverflow.ellipsis, style: _muted),
           ];
         }
@@ -66,11 +66,7 @@ class ReportsTable extends StatelessWidget {
           Text(ReportText.hours(context, e.plannedMinutes), style: JitanTextStyles.tableCell),
           Text(ReportText.hours(context, e.registeredMinutes), style: JitanTextStyles.tableCellStrong),
           Text(ReportText.difference(context, e.differenceMinutes), style: _muted),
-          Text(ReportText.hoursOrNone(context, e.travelMinutes), style: JitanTextStyles.tableCell),
-          Text(
-            ReportText.distance(context, e.trips, e.distanceMetres, e.tripsWithoutDistance),
-            style: ReportText.distanceUnknown(e.trips, e.distanceMetres, e.tripsWithoutDistance) ? _muted : JitanTextStyles.tableCell,
-          ),
+          if (travelled) ReportText.distanceCell(context, e.trips, e.distanceMetres, e.tripsWithoutDistance),
           e.daysToReview == 0
               ? const SizedBox.shrink()
               : Row(

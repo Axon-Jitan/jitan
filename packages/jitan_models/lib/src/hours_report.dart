@@ -42,6 +42,69 @@ class HoursReportDay {
   };
 }
 
+/// Why a trip has no distance.
+enum TripDistanceMissing {
+  /// One of its places has no location on the map yet: HR can set it.
+  noLocation('no_location'),
+
+  /// Where it left from or arrived is not known to Jitan.
+  unknownPlace('unknown_place'),
+
+  /// Both places are known; the route between them could not be found.
+  noRoute('no_route');
+
+  const TripDistanceMissing(this.wireName);
+
+  final String wireName;
+
+  static TripDistanceMissing fromWire(String value) => values.firstWhere(
+    (v) => v.wireName == value,
+    orElse: () => throw FormatException('Unknown reason for a missing distance "$value".'),
+  );
+}
+
+/// One trip in an employee's period: from where to where, and the normal
+/// route's distance (D23) or why there is none. Calculated when asked, never
+/// stored.
+class ReportTrip {
+  const ReportTrip({required this.date, this.fromName, this.toName, this.metres, this.missing, this.placeName});
+
+  factory ReportTrip.fromJson(Map<String, Object?> json) => ReportTrip(
+    date: TimeRecordDay.parseDate(json.readString('date')),
+    fromName: json.readOptionalString('fromName'),
+    toName: json.readOptionalString('toName'),
+    metres: json.readOptionalInt('metres'),
+    missing: switch (json.readOptionalString('missing')) {
+      final String m => TripDistanceMissing.fromWire(m),
+      null => null,
+    },
+    placeName: json.readOptionalString('placeName'),
+  );
+
+  /// The workplace-local day of the trip.
+  final DateTime date;
+
+  /// The places' names; `null` for a place Jitan does not know.
+  final String? fromName;
+  final String? toName;
+
+  /// `null` when [missing] says why.
+  final int? metres;
+  final TripDistanceMissing? missing;
+
+  /// With [TripDistanceMissing.noLocation]: the place without a location.
+  final String? placeName;
+
+  Map<String, Object?> toJson() => {
+    'date': TimeRecordDay.dateText(date),
+    'fromName': ?fromName,
+    'toName': ?toName,
+    'metres': ?metres,
+    'missing': ?missing?.wireName,
+    'placeName': ?placeName,
+  };
+}
+
 /// One employee's month: what was planned, what was registered, and how many
 /// days still need someone to look at them.
 class HoursReportEmployee {
@@ -59,6 +122,7 @@ class HoursReportEmployee {
     this.tripsWithoutDistance = 0,
     this.travelMinutes = 0,
     this.everRegistered = true,
+    this.tripList = const [],
   });
 
   factory HoursReportEmployee.fromJson(Map<String, Object?> json) => HoursReportEmployee(
@@ -75,6 +139,7 @@ class HoursReportEmployee {
     tripsWithoutDistance: json.readOptionalInt('tripsWithoutDistance') ?? 0,
     travelMinutes: json.readOptionalInt('travelMinutes') ?? 0,
     everRegistered: json['everRegistered'] != false,
+    tripList: json['tripList'] == null ? const [] : json.readObjectList('tripList').map(ReportTrip.fromJson).toList(),
   );
 
   final int employeeId;
@@ -109,6 +174,10 @@ class HoursReportEmployee {
   /// stay out of the totals.
   final bool everRegistered;
 
+  /// The period's trips one by one, newest first: what [trips],
+  /// [distanceMetres] and [tripsWithoutDistance] add up.
+  final List<ReportTrip> tripList;
+
   int get differenceMinutes => registeredMinutes - plannedMinutes;
 
   Map<String, Object?> toJson() => {
@@ -125,6 +194,7 @@ class HoursReportEmployee {
     'tripsWithoutDistance': tripsWithoutDistance,
     'travelMinutes': travelMinutes,
     if (!everRegistered) 'everRegistered': false,
+    if (tripList.isNotEmpty) 'tripList': [for (final trip in tripList) trip.toJson()],
   };
 }
 

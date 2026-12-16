@@ -73,20 +73,48 @@ class TripKilometres {
   /// The totals of one day's activities.
   Future<TripTotals> ofDay(List<ActivityRow> day) async => _total(tripsOf(day), await _points());
 
-  /// The totals of [userIds] from [from] up to [to], day by day.
-  Future<Map<int, TripTotals>> ofUsers(List<int> userIds, DateTime from, DateTime to) async {
+  /// Every trip of [userIds] from [from] up to [to], oldest first, each with
+  /// its places and its distance or why it has none (the hours report).
+  Future<Map<int, List<ReportTrip>>> listOfUsers(List<int> userIds, DateTime from, DateTime to) async {
     final rows = await _activities.ofUsers(_executor, userIds, from, to);
-    final points = await _points();
-    final totals = <int, TripTotals>{};
+    if (rows.isEmpty) return const {};
+    final places = {for (final location in await _locations.all(_executor)) location.id: location};
+    final lists = <int, List<ReportTrip>>{};
     for (final MapEntry(key: userId, value: activities) in rows.entries) {
       final days = <DateTime, List<ActivityRow>>{};
       for (final row in activities) {
         final local = _clock.wallClockOf(row.at);
         days.putIfAbsent(DateTime.utc(local.year, local.month, local.day), () => []).add(row);
       }
-      totals[userId] = await _total([for (final day in days.values) ...tripsOf(day)], points);
+      final list = <ReportTrip>[];
+      for (final MapEntry(key: date, value: day) in days.entries) {
+        for (final trip in tripsOf(day)) {
+          list.add(await describe(date, trip, places));
+        }
+      }
+      if (list.isNotEmpty) lists[userId] = list;
     }
-    return totals;
+    return lists;
+  }
+
+  /// [trip] of [date] among [places]: its distance, or the first thing that
+  /// keeps Jitan from telling it. A place that is not known comes before a
+  /// place without a location, and that before the route.
+  Future<ReportTrip> describe(DateTime date, Trip trip, Map<int, Location> places) async {
+    final from = places[trip.from], to = places[trip.to];
+    int? metres;
+    TripDistanceMissing? missing;
+    String? placeName;
+    if (from == null || to == null) {
+      missing = TripDistanceMissing.unknownPlace;
+    } else if (from.point == null || to.point == null) {
+      missing = TripDistanceMissing.noLocation;
+      placeName = (from.point == null ? from : to).name;
+    } else {
+      metres = await _distance.metres(from.point!, to.point!);
+      if (metres == null) missing = TripDistanceMissing.noRoute;
+    }
+    return ReportTrip(date: date, fromName: from?.name, toName: to?.name, metres: metres, missing: missing, placeName: placeName);
   }
 
   /// The totals of [userIds] from [from] up to [to], per employee and

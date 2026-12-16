@@ -22,19 +22,37 @@ abstract final class ReportText {
 
   /// "1 268 km" for [metres]; "Unknown" when none of the [trips] has a
   /// distance ([unknown] of them have none); nothing without trips. A cell
-  /// with nothing to say stays empty (Figma `HR / Reports V5` `1723:2`).
+  /// with nothing to say stays empty (Figma `HR / Reports V6` `1727:2`).
   static String distance(BuildContext context, int trips, int metres, int unknown) {
     if (trips == 0) return '';
-    if (distanceUnknown(trips, metres, unknown)) return context.t(AdminTextKeys.reportDistanceUnknown);
+    if (distanceUnknown(trips, unknown)) return context.t(AdminTextKeys.reportDistanceUnknown);
     final km = (metres / 1000).round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ' ');
     return context.t(AdminTextKeys.reportKilometres, args: {'km': km});
   }
 
   /// Trips were made and Jitan has a distance for none of them.
-  static bool distanceUnknown(int trips, int metres, int unknown) => trips > 0 && metres == 0 && unknown > 0;
+  static bool distanceUnknown(int trips, int unknown) => trips > 0 && unknown >= trips;
 
-  /// "52h 15m"; nothing without any.
-  static String hoursOrNone(BuildContext context, int minutes) => minutes == 0 ? '' : hours(context, minutes);
+  /// "+ 2 trips": the trips a distance leaves out, when it has some of them
+  /// and not all; `null` otherwise.
+  static String? distanceMore(BuildContext context, int trips, int unknown) =>
+      unknown > 0 && unknown < trips ? context.tPlural(AdminTextKeys.reportDistanceMore, unknown) : null;
+
+  /// A table's kilometres: "214 km"; "96 km + 2 trips", the trips in grey;
+  /// "Unknown" in grey; nothing without trips.
+  static Widget distanceCell(BuildContext context, int trips, int metres, int unknown) {
+    final muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
+    final more = distanceMore(context, trips, unknown);
+    return Text.rich(
+      TextSpan(
+        text: distance(context, trips, metres, unknown),
+        style: distanceUnknown(trips, unknown) ? muted : JitanTextStyles.tableCell,
+        children: [if (more != null) TextSpan(text: ' $more', style: muted)],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
 
   /// "Hanne Claes", or the code without a name.
   static String person(String? firstName, String? lastName, String code) {

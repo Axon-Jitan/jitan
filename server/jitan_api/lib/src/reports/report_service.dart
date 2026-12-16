@@ -71,7 +71,7 @@ class ReportService {
     final days = await _days.daysOf(employees, first, last);
     final plans = await _plans.of([for (final e in employees) e.id]);
     final everRegistered = await _days.everRegistered([for (final e in employees) e.id]);
-    final trips = await _kilometres?.ofUsers(
+    final trips = await _kilometres?.listOfUsers(
       [for (final e in employees) e.id],
       _clock.utcOf(DateTime(first.year, first.month, first.day)),
       _clock.utcOf(DateTime(last.year, last.month, last.day + 1)),
@@ -109,7 +109,7 @@ class ReportService {
         );
       }
       if (planned == 0 && reportDays.isEmpty) continue;
-      final travelled = trips?[employee.id];
+      final travelled = trips?[employee.id] ?? const <ReportTrip>[];
       rows.add(
         HoursReportEmployee(
           employeeId: employee.id,
@@ -120,9 +120,10 @@ class ReportService {
           registeredMinutes: registered,
           daysToReview: toReview,
           days: reportDays.reversed.toList(),
-          trips: travelled?.trips ?? 0,
-          distanceMetres: travelled?.metres ?? 0,
-          tripsWithoutDistance: travelled?.unknown ?? 0,
+          trips: travelled.length,
+          distanceMetres: travelled.fold(0, (total, trip) => total + (trip.metres ?? 0)),
+          tripsWithoutDistance: travelled.where((trip) => trip.metres == null).length,
+          tripList: travelled.reversed.toList(),
           travelMinutes: travel,
           everRegistered: everRegistered.contains(employee.id),
         ),

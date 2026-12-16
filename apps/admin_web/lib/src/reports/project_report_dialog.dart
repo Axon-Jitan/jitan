@@ -44,25 +44,25 @@ class ProjectReportDialog extends StatelessWidget {
       body: [
         ReportPopupNumbers(
           numbers: [
-            (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, project.workedMinutes), null),
-            (context.t(AdminTextKeys.reportTravel), ReportText.hours(context, project.travelMinutes), null),
+            (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, project.workedMinutes), null, null),
             if (project.trips > 0)
               (
                 context.t(AdminTextKeys.reportColumnKilometres),
                 ReportText.distance(context, project.trips, project.distanceMetres, project.tripsWithoutDistance),
-                ReportText.distanceUnknown(project.trips, project.distanceMetres, project.tripsWithoutDistance) ? JitanColors.inkMuted : null,
+                ReportText.distanceUnknown(project.trips, project.tripsWithoutDistance) ? JitanColors.inkMuted : null,
+                ReportText.distanceMore(context, project.trips, project.tripsWithoutDistance),
               ),
           ],
         ),
         const SizedBox(height: 18),
         TimeRecordCard(
           compact: true,
-          widths: phone ? const [48, 84] : const [60, 100, 90, 50],
+          widths: phone ? const [48, 84] : const [60, 100, 50],
           labelHeading: context.t(AdminTextKeys.reportColumnEmployee),
           headings: [
             context.t(AdminTextKeys.reportColumnDays),
             context.t(AdminTextKeys.reportRegistered),
-            if (!phone) ...[context.t(AdminTextKeys.reportTravel), context.t(AdminTextKeys.reportColumnTrips)],
+            if (!phone) context.t(AdminTextKeys.reportColumnTrips),
           ],
           rows: [
             for (final e in project.employees)
@@ -84,10 +84,7 @@ class ProjectReportDialog extends StatelessWidget {
                 values: [
                   Text('${e.days}', style: JitanTextStyles.tableCell),
                   Text(ReportText.hours(context, e.workedMinutes), style: JitanTextStyles.tableCell),
-                  if (!phone) ...[
-                    Text(ReportText.hoursOrNone(context, e.travelMinutes), style: JitanTextStyles.tableCell),
-                    Text(e.trips == 0 ? '' : '${e.trips}', style: JitanTextStyles.tableCell),
-                  ],
+                  if (!phone) Text(e.trips == 0 ? '' : '${e.trips}', style: JitanTextStyles.tableCell),
                 ],
               ),
           ],

@@ -968,7 +968,6 @@ abstract final class AdminTextKeys {
   static const reportSearch = 'report.search';
   static const reportPlanned = 'report.planned';
   static const reportRegistered = 'report.registered';
-  static const reportTravel = 'report.travel';
   static const reportDifference = 'report.difference';
   static const reportToReview = 'report.toReview';
   static const reportColumnEmployee = 'report.column.employee';
@@ -976,6 +975,16 @@ abstract final class AdminTextKeys {
   static const reportColumnToReview = 'report.column.toReview';
   static const reportKilometres = 'report.kilometres';
   static const reportUnknownDistance = 'report.unknownDistance';
+  static const reportUnknownDistanceEmployee = 'report.unknownDistance.employee';
+  static const reportDistanceMore = 'report.distanceMore';
+  static const reportTabDays = 'report.tab.days';
+  static const reportTabTrips = 'report.tab.trips';
+  static const reportColumnTrip = 'report.column.trip';
+  static const reportTripRoute = 'report.trip.route';
+  static const reportTripPlaceUnknown = 'report.trip.placeUnknown';
+  static const reportTripNoLocation = 'report.trip.noLocation';
+  static const reportTripUnknownPlace = 'report.trip.unknownPlace';
+  static const reportTripNoRoute = 'report.trip.noRoute';
   static const reportDistanceUnknown = 'report.distanceUnknown';
   static const reportNoRegistrations = 'report.noRegistrations';
   static const reportNotInTotals = 'report.notInTotals';

@@ -4,7 +4,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 /// One line of a [TimeRecordCard]: what it is ("Start"), an optional small
 /// line under it ("Automatic", "Not registered"), and its values.
 class TimeRecordCardRow {
-  const TimeRecordCardRow({required this.label, required this.values, this.detail, this.detailColor, this.leading});
+  const TimeRecordCardRow({required this.label, required this.values, this.detail, this.detailColor, this.leading, this.onTap});
 
   final String label;
 
@@ -14,6 +14,9 @@ class TimeRecordCardRow {
   final String? detail;
   final Color? detailColor;
   final List<Widget> values;
+
+  /// Where a tap on the row leads; a plain row when `null`.
+  final VoidCallback? onTap;
 }
 
 /// The times of a Time records or Reports panel (Figma `HR / Time records
@@ -83,11 +86,14 @@ class TimeRecordCard extends StatelessWidget {
           ),
         for (final (i, row) in rows.indexed) ...[
           if (i > 0 || headings != null) _line,
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: compact ? 44 : 52),
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
-              child: _columns(widths, row.leading ?? _label(row), row.values),
+          _tappable(
+            row.onTap,
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: compact ? 44 : 52),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: compact ? 6 : 8),
+                child: _columns(widths, row.leading ?? _label(row), row.values),
+              ),
             ),
           ),
         ],
@@ -95,6 +101,16 @@ class TimeRecordCard extends StatelessWidget {
       ],
     );
   }
+
+  static Widget _tappable(VoidCallback? onTap, Widget child) => onTap == null
+      ? child
+      : Semantics(
+          button: true,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child),
+          ),
+        );
 
   static Widget _headingText(String text) =>
       Text(text, maxLines: 1, style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.inkMuted));

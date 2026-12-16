@@ -14,6 +14,7 @@ HoursReportEmployee reportEmployee(
   int unknownTrips = 0,
   int travel = 0,
   List<HoursReportDay> days = const [],
+  List<ReportTrip> tripList = const [],
 }) => HoursReportEmployee(
   employeeId: id,
   firstName: first,
@@ -27,6 +28,7 @@ HoursReportEmployee reportEmployee(
   tripsWithoutDistance: unknownTrips,
   travelMinutes: travel,
   days: days,
+  tripList: tripList,
 );
 
 /// One project's month, with [employees] on it.

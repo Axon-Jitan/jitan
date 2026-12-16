@@ -243,6 +243,10 @@ void main() {
             trips: 12,
             metres: 214000,
             travel: 720,
+            tripList: [
+              ReportTrip(date: DateTime.utc(2026, 10, 21), fromName: 'Almeco workshop Kortrijk', toName: 'Mouscron refurbishment site', missing: TripDistanceMissing.noLocation, placeName: 'Mouscron refurbishment site'),
+              ReportTrip(date: DateTime.utc(2026, 10, 20), fromName: 'Workshop', toName: 'Engis', metres: 38000),
+            ],
             days: [HoursReportDay(date: DateTime.utc(2026, 10, 21), status: TimeRecordStatus.missingFinish, start: '08:00')],
           ),
           const HoursReportEmployee(employeeId: 2, firstName: 'Maximiliaan', lastName: 'Vandenberghe', code: 'MVB', plannedMinutes: 4320, registeredMinutes: 0, daysToReview: 0, days: [], everRegistered: false),
@@ -263,6 +267,9 @@ void main() {
       await tester.tap(find.textContaining('Fabian Peeters'));
       await _settle(tester);
       _fitsTheWindow(tester, width, 'An employee\'s month');
+      await tester.tap(find.text('Trips'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'An employee\'s trips');
     });
 
     testWidgets('Reports, Projects and a project’s month at $width px', (tester) async {

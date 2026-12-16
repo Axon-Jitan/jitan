@@ -1,6 +1,12 @@
 import 'package:jitan_api/src/activities/activity_repository.dart';
 import 'package:jitan_api/src/activities/trip_kilometres.dart';
+import 'package:jitan_api/src/locations/location_repository.dart';
+import 'package:jitan_api/src/routing/driving_distance.dart';
+import 'package:jitan_api/src/time_registration/workplace_clock.dart';
+import 'package:jitan_models/jitan_models.dart';
 import 'package:test/test.dart';
+
+import '../support/fakes.dart';
 
 const _almeco = 1, _client = 2;
 
@@ -8,7 +14,60 @@ const _almeco = 1, _client = 2;
 ActivityRow _row(String type, {int? address, int minute = 0}) =>
     (id: minute, typeName: '${ActivityRepository.typePrefix}$type', at: DateTime.utc(2026, 11, 2, 8, minute), addressId: address);
 
+/// 38 km between any two places with a location, except to place 9.
+class _Route implements DrivingDistance {
+  const _Route();
+
+  @override
+  Future<int?> metres(GeoPoint from, GeoPoint to) async => to.latitude == 9 ? null : 38000;
+}
+
+Location _place(int id, String name, {bool located = true}) => Location(
+  id: id,
+  name: name,
+  street: 'Street',
+  radiusMeters: 50,
+  isActive: true,
+  point: located ? GeoPoint(latitude: id.toDouble(), longitude: 4) : null,
+);
+
 void main() {
+  group('a trip in the report: its distance, or why it has none', () {
+    final kilometres = TripKilometres(
+      activities: const ActivityRepository(),
+      locations: const LocationRepository(),
+      distance: const _Route(),
+      executor: UnusedExecutor(),
+      clock: WorkplaceClock('Europe/Brussels'),
+    );
+    final places = {
+      for (final place in [_place(1, 'Workshop'), _place(2, 'Engis'), _place(3, 'Mouscron site', located: false), _place(9, 'Island')]) place.id: place,
+    };
+    final day = DateTime.utc(2026, 11, 10);
+
+    test('both places located: the normal route', () async {
+      final trip = await kilometres.describe(day, (from: 1, to: 2), places);
+      expect((trip.fromName, trip.toName, trip.metres, trip.missing), ('Workshop', 'Engis', 38000, null));
+      expect(ReportTrip.fromJson(trip.toJson()).metres, 38000);
+    });
+
+    test('a place without a location is named, so HR can set it', () async {
+      final trip = await kilometres.describe(day, (from: 1, to: 3), places);
+      expect((trip.metres, trip.missing, trip.placeName), (null, TripDistanceMissing.noLocation, 'Mouscron site'));
+      expect(ReportTrip.fromJson(trip.toJson()).placeName, 'Mouscron site');
+    });
+
+    test('a place Jitan does not know: no guess', () async {
+      final trip = await kilometres.describe(day, (from: 1, to: null), places);
+      expect((trip.fromName, trip.toName, trip.metres, trip.missing), ('Workshop', null, null, TripDistanceMissing.unknownPlace));
+    });
+
+    test('no route between two located places', () async {
+      final trip = await kilometres.describe(day, (from: 1, to: 9), places);
+      expect((trip.metres, trip.missing), (null, TripDistanceMissing.noRoute));
+    });
+  });
+
   test('D25: to the client and back are two trips', () {
     final trips = TripKilometres.tripsOf([
       _row('Work', address: _almeco),

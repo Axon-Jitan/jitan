@@ -8,7 +8,9 @@ import 'report_text.dart';
 
 /// One row per project (Figma `HR / Reports V5 — projects` `1723:2`): a row
 /// opens the project's period, with a › while hovered. A cell with nothing to
-/// say stays empty; a distance Jitan does not have reads "Unknown" in grey. On a phone only the
+/// say stays empty. Travel shows as trips and kilometres, never as hours
+/// (Figma `HR / Reports V6 — projects` `1728:2`): "318 km + 4 trips" when
+/// some trips have no distance, "Unknown" in grey when none has. On a phone only the
 /// project and its worked hours.
 class ProjectReportsTable extends StatelessWidget {
   const ProjectReportsTable({super.key, required this.projects, required this.onOpen});
@@ -20,11 +22,10 @@ class ProjectReportsTable extends StatelessWidget {
   static const _flexProject = 270;
   static const _flexNumber = 130;
   static const _flexTrips = 110;
+  static const _flexKilometres = 260;
   static const _flexPhoneProject = 200;
   static const _flexPhoneHours = 90;
   static const _flexPhoneOpen = 44;
-
-  static final _muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +39,8 @@ class ProjectReportsTable extends StatelessWidget {
         JitanTableColumn(label: t.t(AdminTextKeys.reportColumnProject), flex: _flexProject),
         JitanTableColumn(label: t.t(AdminTextKeys.reportColumnEmployees), flex: _flexNumber),
         JitanTableColumn(label: t.t(AdminTextKeys.reportRegistered), flex: _flexNumber),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportTravel), flex: _flexNumber),
         JitanTableColumn(label: t.t(AdminTextKeys.reportColumnTrips), flex: _flexTrips),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportColumnKilometres), flex: _flexNumber),
+        JitanTableColumn(label: t.t(AdminTextKeys.reportColumnKilometres), flex: _flexKilometres),
       ],
       rowCount: projects.length,
       cells: (i) {
@@ -49,12 +49,8 @@ class ProjectReportsTable extends StatelessWidget {
           _name(p),
           Text('${p.employees.length}', style: JitanTextStyles.tableCell),
           Text(ReportText.hours(context, p.workedMinutes), style: JitanTextStyles.tableCellStrong),
-          Text(ReportText.hoursOrNone(context, p.travelMinutes), style: JitanTextStyles.tableCell),
           Text(p.trips == 0 ? '' : '${p.trips}', style: JitanTextStyles.tableCell),
-          Text(
-            ReportText.distance(context, p.trips, p.distanceMetres, p.tripsWithoutDistance),
-            style: ReportText.distanceUnknown(p.trips, p.distanceMetres, p.tripsWithoutDistance) ? _muted : JitanTextStyles.tableCell,
-          ),
+          ReportText.distanceCell(context, p.trips, p.distanceMetres, p.tripsWithoutDistance),
         ];
       },
     );

@@ -84,32 +84,78 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('four totals; kilometres per employee and in their panel; no dashes; an unknown distance in words (Figma 1722:234, 1723:158)', (tester) async {
+  testWidgets('kilometres, never travel hours: honest numbers, and no column when nobody travelled (Figma 1727:2, 1727:604)', (tester) async {
     await pump(tester);
-    expect(find.text('Kilometres'), findsOneWidget, reason: 'the column');
-    expect(find.textContaining('Kilometres leave out'), findsNothing);
+    expect(find.text('Kilometres'), findsNothing, reason: 'nobody in the list travelled');
+    expect(find.text('Travel'), findsNothing);
     expect(find.text('—'), findsNothing, reason: 'a cell with nothing to say stays empty');
-    expect(find.text('Difference'), findsOneWidget, reason: 'the column; no longer a total');
+    expect(find.text('Difference'), findsOneWidget, reason: 'the column; not a total');
 
     api.employees = [
       reportEmployee(1, 'Kevin', 'De Vos', 'KDV', trips: 40, metres: 1267600, unknownTrips: 1, travel: 600),
       reportEmployee(2, 'Fabian', 'Peeters', 'FPT', trips: 3, unknownTrips: 3, travel: 90),
+      reportEmployee(3, 'Hanne', 'Claes', 'HCL', trips: 2, metres: 76000),
     ];
     await pickLastMonth(tester);
-    expect(find.text('1 268 km'), findsOneWidget);
+
+    expect(find.text('Kilometres'), findsNWidgets(2), reason: 'the total and the column');
+    expect(find.text('Travel'), findsNothing, reason: 'travel shows as kilometres only');
+    expect(find.text('76 km'), findsOneWidget);
+    expect(find.text('1 268 km + 1 trip'), findsOneWidget, reason: 'one of Kevin\'s trips has no distance');
     expect(find.text('Unknown'), findsOneWidget, reason: 'trips, and a distance for none of them');
-    expect(find.textContaining('Kilometres leave out trips'), findsOneWidget);
+    expect(find.text('1 344 km + 4 trips'), findsOneWidget, reason: 'the total');
+    expect(find.textContaining('counts trips without a distance: open the employee'), findsOneWidget);
+  });
 
-    await tester.tap(find.textContaining('Kevin De Vos'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kilometres'), findsNWidgets(2));
-    expect(find.text('1 268 km'), findsNWidgets(2));
-    await tester.tap(find.text('Close'));
+  testWidgets('an employee who travelled: Days and Trips; a trip says its kilometres or why it has none, and a place without a location opens Locations (Figma 1727:234)', (tester) async {
+    final day = DateTime.utc(2026, 10, 20);
+    api.employees = [
+      reportEmployee(
+        1,
+        'Bram',
+        'Goossens',
+        'BGO',
+        trips: 4,
+        metres: 38000,
+        unknownTrips: 3,
+        days: [HoursReportDay(date: day, status: TimeRecordStatus.complete, start: '07:30', finish: '16:00', registeredMinutes: 480)],
+        tripList: [
+          ReportTrip(date: day, fromName: 'Workshop', toName: 'Mouscron site', missing: TripDistanceMissing.noLocation, placeName: 'Mouscron site'),
+          ReportTrip(date: day, fromName: 'Workshop', toName: 'Engis', metres: 38000),
+          ReportTrip(date: day, fromName: 'Engis', missing: TripDistanceMissing.unknownPlace),
+          ReportTrip(date: day, fromName: 'Engis', toName: 'Island', missing: TripDistanceMissing.noRoute),
+        ],
+      ),
+    ];
+    await pump(tester);
+    await tester.tap(find.textContaining('Bram Goossens'));
     await tester.pumpAndSettle();
 
+    expect(find.text('38 km + 3 trips'), findsNWidgets(3), reason: 'the total, the row and the panel');
+    expect(find.text('07:30 – 16:00'), findsOneWidget, reason: 'Days comes first');
+    await tester.tap(find.text('Trips'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('07:30 – 16:00'), findsNothing);
+    expect(find.text('Workshop → Engis'), findsOneWidget);
+    expect(find.text('38 km'), findsOneWidget);
+    expect(find.text('Engis → Unknown place'), findsOneWidget);
+    expect(find.text('Place not known'), findsOneWidget);
+    expect(find.text('Route not found'), findsOneWidget);
+    expect(navigated, isEmpty);
+
+    await tester.tap(find.text('Mouscron site has no location'));
+    await tester.pumpAndSettle();
+    expect(navigated, ['/locations']);
+    expect(find.text('Trips'), findsNothing, reason: 'the panel closed');
+  });
+
+  testWidgets('an employee without trips has no tabs', (tester) async {
+    await pump(tester);
     await tester.tap(find.textContaining('Fabian Peeters'));
     await tester.pumpAndSettle();
-    expect(find.text('Unknown'), findsNWidgets(2), reason: 'in the row and in the panel');
+    expect(find.text('Trips'), findsNothing);
+    expect(find.text('Missing finish'), findsOneWidget);
   });
 
   testWidgets('someone who never registered anything: grey, "No registrations yet", and not in the totals', (tester) async {

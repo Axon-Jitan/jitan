@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-/// One number of a report: its label, its value, its colour, and where a tap
-/// on it leads (`null`: nowhere).
-typedef ReportNumber = (String label, String value, Color color, VoidCallback? onTap);
+/// One number of a report: its label, its value, its colour, where a tap on
+/// it leads (`null`: nowhere), and what follows the value in grey ("+ 4
+/// trips"; `null`: nothing).
+typedef ReportNumber = (String label, String value, Color color, VoidCallback? onTap, String? more);
 
 /// One quiet card with a report's numbers side by side (Figma `1571:2`,
 /// `1571:390`); two per row on a phone. A number that leads somewhere shows
@@ -18,7 +19,7 @@ class ReportNumbersCard extends StatelessWidget {
     // Smaller on a phone, two to a row, so a long number still fits.
     final size = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint ? 22.0 : 26.0;
     Widget item(ReportNumber value) {
-      final (label, text, color, onTap) = value;
+      final (label, text, color, onTap, more) = value;
       final content = Padding(
         padding: EdgeInsets.symmetric(horizontal: size == 26 ? 24 : 20),
         child: Column(
@@ -30,7 +31,17 @@ class ReportNumbersCard extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: JitanTextStyles.pageTitle.copyWith(fontSize: size, color: color))),
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(
+                      text: text,
+                      children: [if (more != null) TextSpan(text: ' $more', style: const TextStyle(color: JitanColors.inkMuted))],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: JitanTextStyles.pageTitle.copyWith(fontSize: size, color: color),
+                  ),
+                ),
                 if (onTap != null) Icon(Icons.chevron_right_rounded, size: 24, color: color),
               ],
             ),

@@ -120,7 +120,8 @@ void main() {
     expect(find.textContaining('Hanne Claes'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('96h'), findsOneWidget);
-    expect(find.text('5h 10m'), findsOneWidget);
+    expect(find.text('5h 10m'), findsNothing, reason: 'travel shows as trips and kilometres, never as hours');
+    expect(find.text('Travel'), findsNothing);
   });
 
   testWidgets('a new period reloads both reports', (tester) async {
