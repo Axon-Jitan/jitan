@@ -8,7 +8,7 @@ import '../widgets/terminal_styles.dart';
 import 'message_screen.dart';
 import 'project_text.dart';
 
-/// Figma `1747:17` Checked in, `1749:16` Checked out and `1749:38` Already
+/// Figma `1747:17` Checked in (`1751:2` with no project yet), `1749:16` Checked out and `1749:38` Already
 /// checked in: the screen goes dark, and goes back to the camera by itself, so
 /// there is no Done.
 class RegisteredScreen extends StatelessWidget {
@@ -39,7 +39,8 @@ class RegisteredScreen extends StatelessWidget {
     return name == null ? context.t(TerminalTextKeys.hello) : context.t(part, args: {'name': name});
   }
 
-  Widget _project(BuildContext context, MyProject project) => Container(
+  /// The project they are on with Change, or "No project yet" with Choose.
+  Widget _band(BuildContext context, MyProject? project) => Container(
     width: 760,
     padding: const EdgeInsets.fromLTRB(36, 24, 24, 24),
     decoration: BoxDecoration(color: JitanColors.surface.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(28)),
@@ -52,25 +53,27 @@ class RegisteredScreen extends StatelessWidget {
             spacing: 4,
             children: [
               Text(
-                project.name,
+                project?.name ?? context.t(TerminalTextKeys.noProject),
                 overflow: TextOverflow.ellipsis,
                 style: TerminalStyles.rowTitle.copyWith(color: JitanColors.surface),
               ),
-              Text(
-                ProjectText.detail(context, project),
-                overflow: TextOverflow.ellipsis,
-                style: TerminalStyles.rowDetail.copyWith(color: JitanColors.surface.withValues(alpha: 0.78)),
-              ),
+              if (project != null)
+                Text(
+                  ProjectText.detail(context, project),
+                  overflow: TextOverflow.ellipsis,
+                  style: TerminalStyles.rowDetail.copyWith(color: JitanColors.surface.withValues(alpha: 0.78)),
+                ),
             ],
           ),
         ),
-        _change(context),
+        TerminalButton(
+          kind: TerminalButtonKind.onDark,
+          label: context.t(project == null ? TerminalTextKeys.choose : TerminalTextKeys.change),
+          onPressed: onChange,
+        ),
       ],
     ),
   );
-
-  Widget _change(BuildContext context) =>
-      TerminalButton(kind: TerminalButtonKind.onDark, label: context.t(TerminalTextKeys.change), onPressed: onChange);
 
   @override
   Widget build(BuildContext context) {
@@ -84,10 +87,10 @@ class RegisteredScreen extends StatelessWidget {
         title: _greeting(context),
         text: context.t(TerminalTextKeys.checkedInAt, args: time),
         below: [
-          // Nothing to change without a project to change from or to.
-          if (project != null || result.projects.isNotEmpty) ...[
+          // Nothing to choose where projects aren't used at all.
+          if (project != null || result.projects.isNotEmpty || result.canChoose) ...[
             const SizedBox(height: 56),
-            if (project != null) _project(context, project) else _change(context),
+            _band(context, project),
           ],
         ],
       ),

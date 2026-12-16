@@ -36,6 +36,9 @@ class TerminalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    // The screen is scaled as a whole: the keyboard takes room inside it
+    // instead of shrinking everything.
+    resizeToAvoidBottomInset: false,
     body: AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       color: dark ? JitanColors.ink : JitanColors.warmWhite,
@@ -70,7 +73,12 @@ class TerminalPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Expanded(child: child),
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom / scale),
+                        child: child,
+                      ),
+                    ),
                   ],
                 ),
               ),

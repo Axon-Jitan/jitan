@@ -34,6 +34,13 @@ class TerminalController extends ChangeNotifier {
   static const readyFor = Duration(seconds: 3);
   static const noteFor = Duration(seconds: 4);
 
+  /// The search goes back to the camera after this long with nothing typed,
+  /// so a shared tablet isn't left on someone's name.
+  static const searchIdleFor = Duration(seconds: 30);
+
+  /// A search starts when the typing pauses.
+  static const searchAfter = Duration(milliseconds: 300);
+
   /// How often HR hears this tablet is alive.
   static const checkInEvery = Duration(minutes: 1);
 
@@ -48,6 +55,8 @@ class TerminalController extends ChangeNotifier {
 
   Timer? _back;
   Timer? _checkIn;
+  Timer? _search;
+  int _searchRun = 0;
   bool _busy = false;
   bool _disposed = false;
   String? _lastCode;
@@ -189,18 +198,66 @@ class TerminalController extends ChangeNotifier {
     _show(ChoosingProject(view.result, view.qrCode));
   }
 
-  Future<void> switchTo(ActivityKind kind, {int? projectId}) async {
+  /// "Another project": every active project, the first of them at once.
+  void anotherProject() {
     final view = _view;
     if (view is! ChoosingProject) return;
+    _show(FindingProject(view.result, view.qrCode));
+    _returnIn(searchIdleFor);
+    unawaited(_find(''));
+  }
+
+  /// Each letter typed; the search itself waits for a pause.
+  void searchProjects(String text) {
+    if (_view is! FindingProject) return;
+    _returnIn(searchIdleFor);
+    _search?.cancel();
+    _search = Timer(searchAfter, () => unawaited(_find(text)));
+  }
+
+  Future<void> _find(String text) async {
+    final view = _view;
+    if (view is! FindingProject) return;
+    final run = ++_searchRun;
+    // An answer that comes after a newer search, or after leaving, is dropped.
+    bool current() => run == _searchRun && _view is FindingProject;
+    try {
+      final found = await _api.projects(
+        TerminalProjectsRequest(qrCode: view.qrCode, at: _clock().toUtc(), search: text.trim()),
+      );
+      if (current()) _show(FindingProject(view.result, view.qrCode, matches: found.projects));
+    } on ApiClientException catch (e) {
+      if (e.statusCode == 401) return await _disconnected();
+      if (current()) _show(FindingProject(view.result, view.qrCode, matches: const [], failed: true));
+    }
+  }
+
+  /// Back from the search to their own projects.
+  void backToChoices() {
+    final view = _view;
+    if (view is! FindingProject) return;
+    _back?.cancel();
+    _search?.cancel();
+    _show(ChoosingProject(view.result, view.qrCode));
+  }
+
+  Future<void> switchTo(ActivityKind kind, {int? projectId}) async {
+    final (result, qrCode) = switch (_view) {
+      ChoosingProject(:final result, :final qrCode) || FindingProject(:final result, :final qrCode) => (result, qrCode),
+      _ => (null, null),
+    };
+    if (result == null || qrCode == null) return;
+    _back?.cancel();
+    _search?.cancel();
     _setBusy(true);
     try {
       await _api.switchTo(
-        TerminalSwitchRequest(qrCode: view.qrCode, kind: kind, at: _clock().toUtc(), projectId: projectId),
+        TerminalSwitchRequest(qrCode: qrCode, kind: kind, at: _clock().toUtc(), projectId: projectId),
       );
       _show(const Scanning());
     } on ApiClientException catch (e) {
       if (e.statusCode == 401) return await _disconnected();
-      _show(ChoosingProject(view.result, view.qrCode, failed: true));
+      _show(ChoosingProject(result, qrCode, failed: true));
     } finally {
       _setBusy(false);
     }
@@ -209,6 +266,7 @@ class TerminalController extends ChangeNotifier {
   /// Back to the camera, now.
   void backToCamera() {
     _back?.cancel();
+    _search?.cancel();
     _show(const Scanning());
   }
 
@@ -235,6 +293,7 @@ class TerminalController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _back?.cancel();
+    _search?.cancel();
     _checkIn?.cancel();
     super.dispose();
   }

@@ -7,8 +7,8 @@ import '../widgets/terminal_button.dart';
 import '../widgets/terminal_styles.dart';
 import 'project_text.dart';
 
-/// Figma `1747:39`: their projects and Transport as large cards, the one they
-/// are on marked. A tap switches.
+/// Figma `1751:24`: their recent projects, Transport and "Another project" as
+/// large cards, the one they are on marked. A tap switches.
 class ChooseProjectScreen extends StatelessWidget {
   const ChooseProjectScreen({
     super.key,
@@ -17,6 +17,7 @@ class ChooseProjectScreen extends StatelessWidget {
     required this.failed,
     required this.onChoose,
     required this.onKeep,
+    required this.onOther,
   });
 
   final TerminalScanResult result;
@@ -25,7 +26,12 @@ class ChooseProjectScreen extends StatelessWidget {
   final void Function(ActivityKind kind, int? projectId) onChoose;
   final VoidCallback onKeep;
 
-  static const _gap = 32.0;
+  /// "Another project": the search of every active project.
+  final VoidCallback onOther;
+
+  /// Their most recent projects; the others are found by searching.
+  static const recentShown = 5;
+  static const _gap = 24.0;
 
   Widget _card(
     BuildContext context, {
@@ -34,33 +40,40 @@ class ChooseProjectScreen extends StatelessWidget {
     required String detail,
     required bool selected,
     required VoidCallback? onTap,
+    bool other = false,
   }) => SizedBox(
     width: width,
-    height: 300,
+    height: 190,
     child: Material(
-      color: JitanColors.surface,
+      // "Another project" is a different kind of choice: an outline, no card.
+      color: other ? Colors.transparent : JitanColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(32),
-        side: selected ? const BorderSide(color: JitanColors.ink, width: 3) : BorderSide.none,
+        borderRadius: BorderRadius.circular(28),
+        side: selected
+            ? const BorderSide(color: JitanColors.ink, width: 3)
+            : other
+            ? const BorderSide(color: Color(0xFFD9D6CF), width: 2)
+            : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (selected)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(color: JitanColors.ink, borderRadius: BorderRadius.circular(14)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  decoration: BoxDecoration(color: JitanColors.ink, borderRadius: BorderRadius.circular(12)),
                   child: Text(context.t(TerminalTextKeys.chooseNow), style: TerminalStyles.tag.copyWith(color: JitanColors.surface)),
                 ),
               const Spacer(),
-              Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: TerminalStyles.cardTitle),
-              const SizedBox(height: 10),
-              Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: TerminalStyles.rowDetail),
+              Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TerminalStyles.cardTitle),
+              const SizedBox(height: 8),
+              // The tag takes a line of the card it is on.
+              Text(detail, maxLines: selected ? 1 : 2, overflow: TextOverflow.ellipsis, style: TerminalStyles.rowDetail),
             ],
           ),
         ),
@@ -73,23 +86,24 @@ class ChooseProjectScreen extends StatelessWidget {
     final current = result.current;
     final keep = current?.project;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(56, 40, 56, 40),
+      padding: const EdgeInsets.fromLTRB(56, 28, 56, 40),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Three across, as drawn; a fourth starts the next row.
-          final width = ((constraints.maxWidth - 2 * _gap) / 3).floorToDouble();
+          // Four across, so their recent projects, Transport and "Another
+          // project" fit in two rows without scrolling.
+          final width = ((constraints.maxWidth - 3 * _gap) / 4).floorToDouble();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(context.t(TerminalTextKeys.chooseTitle), style: TerminalStyles.heading),
               const SizedBox(height: 8),
               if (result.firstName case final name?) Text(name, style: TerminalStyles.hint.copyWith(fontSize: 28)),
-              const SizedBox(height: 48),
+              const SizedBox(height: 32),
               Wrap(
                 spacing: _gap,
                 runSpacing: _gap,
                 children: [
-                  for (final project in result.projects)
+                  for (final project in result.projects.take(recentShown))
                     _card(
                       context,
                       width: width,
@@ -106,13 +120,23 @@ class ChooseProjectScreen extends StatelessWidget {
                     selected: current?.kind == ActivityKind.transport,
                     onTap: busy ? null : () => onChoose(ActivityKind.transport, null),
                   ),
+                  if (result.canChoose)
+                    _card(
+                      context,
+                      width: width,
+                      title: context.t(TerminalTextKeys.chooseAnother),
+                      detail: context.t(TerminalTextKeys.chooseAnotherHint),
+                      selected: false,
+                      other: true,
+                      onTap: busy ? null : onOther,
+                    ),
                 ],
               ),
               if (failed) ...[
                 const SizedBox(height: 20),
                 Text(context.t(TerminalTextKeys.chooseFailed), style: TerminalStyles.hint.copyWith(color: JitanColors.warning)),
               ],
-              const SizedBox(height: 40),
+              const SizedBox(height: 36),
               TerminalButton(
                 label: keep == null
                     ? context.t(TerminalTextKeys.keepCurrent)

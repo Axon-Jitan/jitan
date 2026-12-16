@@ -17,6 +17,8 @@ import 'terminal_repository.dart';
 /// - `GET /terminal/me`: the tablet's regular check-in.
 /// - `POST /terminal/scan` (`TerminalScanRequest`).
 /// - `POST /terminal/switch` (`TerminalSwitchRequest`).
+/// - `POST /terminal/projects` (`TerminalProjectsRequest`): the active
+///   projects that match a search, for the employee whose QR it carries.
 ///
 /// Every answer is `no-store`.
 class TerminalDeviceRoutes {
@@ -28,7 +30,8 @@ class TerminalDeviceRoutes {
     ..post('/terminal/pair', _pair)
     ..get('/terminal/me', _me)
     ..post('/terminal/scan', _scan)
-    ..post('/terminal/switch', _switch);
+    ..post('/terminal/switch', _switch)
+    ..post('/terminal/projects', _projects);
 
   Future<Response> _pair(Request request) async {
     final body = await _read(request, TerminalPairRequest.fromJson);
@@ -45,6 +48,11 @@ class TerminalDeviceRoutes {
   Future<Response> _switch(Request request) async {
     final terminal = await _terminal(request);
     return _answer((await _service.switchTo(terminal, await _read(request, TerminalSwitchRequest.fromJson))).toJson());
+  }
+
+  Future<Response> _projects(Request request) async {
+    final terminal = await _terminal(request);
+    return _answer((await _service.findProjects(terminal, await _read(request, TerminalProjectsRequest.fromJson))).toJson());
   }
 
   Future<TerminalRow> _terminal(Request request) {

@@ -35,6 +35,16 @@ class TerminalDeviceApi {
   Future<TerminalScanResult> switchTo(TerminalSwitchRequest request) async =>
       _result(await _transport.postJson('terminal/switch', request.toJson()));
 
+  /// "Another project": the active projects that match [request]'s search.
+  Future<TerminalProjectList> projects(TerminalProjectsRequest request) async {
+    final json = await _transport.postJson('terminal/projects', request.toJson());
+    try {
+      return TerminalProjectList.fromJson(json);
+    } on FormatException catch (e) {
+      throw ApiClientException.invalidResponse(200, 'Projects: ${e.message}');
+    }
+  }
+
   static TerminalScanResult _result(Map<String, Object?> json) {
     try {
       return TerminalScanResult.fromJson(json);

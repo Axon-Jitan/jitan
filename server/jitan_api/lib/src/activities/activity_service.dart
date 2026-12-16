@@ -287,6 +287,9 @@ class ActivityService {
   }
 
   /// Every active project, the ones [userId] used last first.
+  /// Every active project, the ones [userId] used most recently first.
+  Future<List<MyProject>> projects(int userId) => _projectsOf(_executor, userId);
+
   Future<List<MyProject>> _projectsOf(SqlExecutor executor, int userId) async {
     final workshops = {
       for (final w in await _locations.all(executor, withProjects: false)) ?ProjectRepository.coordinatesOf(w.point): w.name,

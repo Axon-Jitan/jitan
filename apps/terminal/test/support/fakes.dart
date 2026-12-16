@@ -11,14 +11,20 @@ const info = TerminalInfo(id: 1, name: 'Almeco Reception', canScan: true);
 const towers = MyProject(id: 1, name: 'Cooling towers', isClient: true, placeName: 'Engis');
 const workshop = MyProject(id: 2, name: 'Clean the workshop', isClient: false, placeName: 'Almeco');
 
-TerminalScanResult scanResult(TerminalScanOutcome outcome, {MyProject? project = towers, String? name = 'Disan'}) => TerminalScanResult(
+TerminalScanResult scanResult(
+  TerminalScanOutcome outcome, {
+  MyProject? project = towers,
+  String? name = 'Disan',
+  List<MyProject> projects = const [towers, workshop],
+}) => TerminalScanResult(
   outcome: outcome,
   timeLocal: '09:42',
   firstName: name,
   current: project == null
       ? null
       : CurrentActivity(kind: ActivityKind.clientOnSite, since: DateTime.utc(2026, 11, 2, 8), project: project),
-  projects: const [towers, workshop],
+  projects: projects,
+  canChoose: true,
 );
 
 ApiClientException refused(int status, String code) =>
@@ -55,6 +61,9 @@ class FakeDeviceApi implements TerminalDeviceApi {
   final scans = <TerminalScanRequest>[];
   final switches = <TerminalSwitchRequest>[];
   final pairs = <TerminalPairRequest>[];
+  final searches = <TerminalProjectsRequest>[];
+  List<MyProject> found = const [towers, workshop];
+  ApiClientException? failProjects;
 
   @override
   Future<TerminalInfo> me() async {
@@ -88,6 +97,13 @@ class FakeDeviceApi implements TerminalDeviceApi {
     switches.add(request);
     if (failSwitch case final failure?) throw failure;
     return result;
+  }
+
+  @override
+  Future<TerminalProjectList> projects(TerminalProjectsRequest request) async {
+    searches.add(request);
+    if (failProjects case final failure?) throw failure;
+    return TerminalProjectList(projects: found);
   }
 }
 

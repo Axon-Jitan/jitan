@@ -307,6 +307,125 @@ void main() {
     });
   });
 
+  group('another project', () {
+    const roof = MyProject(id: 7, name: 'P-1050 Roof repairs', isClient: true, placeName: 'Mouscron');
+
+    Future<Harness> newcomer(WidgetTester tester) async {
+      final h = await open(tester);
+      h.api.result = scanResult(TerminalScanOutcome.checkedIn, project: null, projects: const []);
+      h.api.found = const [roof];
+      await scan(tester, h);
+      return h;
+    }
+
+    testWidgets('someone with no project yet is offered Choose, then Transport and Another project (Figma 1751:2)', (tester) async {
+      final h = await newcomer(tester);
+
+      expect(find.text('No project yet'), findsOneWidget);
+      expect(find.text('Change'), findsNothing);
+      await tester.tap(find.text('Choose'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('What are you working on?'), findsOneWidget);
+      expect(find.text('Transport'), findsOneWidget);
+      expect(find.text('Another project'), findsOneWidget);
+      expect(find.text('Search all projects'), findsOneWidget);
+      expect(find.text('Now'), findsNothing);
+      expect(find.text('Keep it as it is'), findsOneWidget);
+      expect(h.api.searches, isEmpty, reason: 'nothing is searched until they ask');
+      await leave(tester);
+    });
+
+    testWidgets('only their five most recent are cards; the others are found by searching', (tester) async {
+      final h = await open(tester);
+      h.api.result = scanResult(
+        TerminalScanOutcome.checkedIn,
+        projects: [towers, for (var i = 0; i < 6; i++) MyProject(id: 20 + i, name: 'Site $i', isClient: true)],
+      );
+      await scan(tester, h);
+      await tester.tap(find.text('Change'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.textContaining('Site '), findsNWidgets(4));
+      expect(find.text('Cooling towers'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('the search lists projects at once, searches when the typing pauses, and a tap switches with the QR (Figma 1751:71)', (tester) async {
+      final h = await newcomer(tester);
+      await tester.tap(find.text('Choose'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Another project'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Search by name or number'), findsOneWidget);
+      expect(h.api.searches.single.search, '');
+      expect(h.api.searches.single.qrCode, 'employee-qr');
+      expect(find.text('P-1050 Roof repairs'), findsOneWidget);
+      expect(find.text('Client site · Mouscron'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'ro');
+      await tester.enterText(find.byType(TextField), ' roof ');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(h.api.searches, hasLength(1), reason: 'not on every letter');
+      await tester.pump(TerminalController.searchAfter);
+      await tester.pump();
+      expect(h.api.searches.last.search, 'roof');
+      expect(h.api.searches, hasLength(2));
+
+      await tester.tap(find.text('P-1050 Roof repairs'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(h.api.switches.single.projectId, 7);
+      expect(h.api.switches.single.kind, ActivityKind.clientOnSite);
+      expect(h.api.switches.single.qrCode, 'employee-qr');
+      expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('nothing found and a failed search say so; Back returns to their own projects', (tester) async {
+      final h = await newcomer(tester);
+      await tester.tap(find.text('Choose'));
+      await tester.pump(const Duration(milliseconds: 300));
+      h.api.found = const [];
+      await tester.tap(find.text('Another project'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('No project found'), findsOneWidget);
+
+      h.api.failProjects = const ApiClientException.network('offline');
+      await tester.enterText(find.byType(TextField), 'x');
+      await tester.pump(TerminalController.searchAfter);
+      await tester.pump();
+      expect(find.text('That could not be loaded. Try again.'), findsOneWidget);
+
+      await tester.tap(find.text('Back'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('What are you working on?'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('a search left alone goes back to the camera, so no name stays on a shared tablet', (tester) async {
+      final h = await newcomer(tester);
+      await tester.tap(find.text('Choose'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Another project'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 20));
+      await tester.enterText(find.byType(TextField), 'r');
+      await tester.pump(const Duration(seconds: 20));
+      expect(find.text('Search by name or number'), findsOneWidget, reason: 'typing starts the wait again');
+
+      await tester.pump(TerminalController.searchIdleFor);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
+      expect(h.api.switches, isEmpty);
+      await leave(tester);
+    });
+  });
+
   group('fits the tablet', () {
     for (final size in [const Size(1024, 768), const Size(1280, 800), const Size(800, 600), const Size(1920, 1200), const Size(800, 1280)]) {
       testWidgets('every screen at ${size.width.toInt()}×${size.height.toInt()}', (tester) async {
@@ -326,6 +445,16 @@ void main() {
         await tester.tap(find.text('Change'));
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull, reason: 'choose');
+
+        await tester.tap(find.text('Another project'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull, reason: 'search');
+        tester.view.viewInsets = FakeViewPadding(bottom: size.height * 0.42);
+        await tester.pump();
+        expect(tester.takeException(), isNull, reason: 'search with the keyboard up');
+        expect(find.text('Back').hitTestable(), findsOneWidget, reason: 'Back stays above the keyboard');
+        tester.view.resetViewInsets();
         await leave(tester);
 
         final connecting = Harness();

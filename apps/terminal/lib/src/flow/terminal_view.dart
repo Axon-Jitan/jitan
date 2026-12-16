@@ -53,6 +53,17 @@ class ChoosingProject extends TerminalView {
   final bool failed;
 }
 
+/// "Another project" (Figma `1751:71`): every active project, searched.
+/// [matches] is `null` while the first ones are on their way.
+class FindingProject extends TerminalView {
+  const FindingProject(this.result, this.qrCode, {this.matches, this.failed = false});
+
+  final TerminalScanResult result;
+  final String qrCode;
+  final List<MyProject>? matches;
+  final bool failed;
+}
+
 /// Ask HR (Figma `1489:77`). [outsideHours]: the scan was outside
 /// 05:00–19:00, which Jitan doesn't register (D52).
 class SeeHr extends TerminalView {

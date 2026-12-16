@@ -8,6 +8,7 @@ import '../flow/terminal_view.dart';
 import '../l10n/terminal_text_keys.dart';
 import '../screens/choose_project_screen.dart';
 import '../screens/connect_screen.dart';
+import '../screens/find_project_screen.dart';
 import '../screens/message_screen.dart';
 import '../screens/registered_screen.dart';
 import '../screens/scan_home_screen.dart';
@@ -127,6 +128,15 @@ class _TerminalAppState extends State<TerminalApp> {
         failed: failed,
         onChoose: (kind, projectId) => controller.switchTo(kind, projectId: projectId),
         onKeep: controller.backToCamera,
+        onOther: controller.anotherProject,
+      ),
+      FindingProject(:final matches, :final failed) => FindProjectScreen(
+        matches: matches,
+        failed: failed,
+        busy: controller.busy,
+        onSearch: controller.searchProjects,
+        onChoose: (kind, projectId) => controller.switchTo(kind, projectId: projectId),
+        onBack: controller.backToChoices,
       ),
       SeeHr(:final outsideHours) => MessageScreen(
         tone: MessageTone.attention,

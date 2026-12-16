@@ -477,5 +477,38 @@ void main() {
 
       expect(moved.current?.kind, ActivityKind.transport);
     });
+
+    test('someone with no project yet can still choose: every active project is searched for them, never by a stranger', () async {
+      if (!activitiesHere) return markTestSkipped('The proposed activity tables are not here.');
+      final terminal = await tablet();
+      final (_, qr) = await newEmployee();
+      final scanned = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(10)));
+      expect(scanned.projects, isEmpty, reason: 'nothing worked on before');
+      expect(scanned.canChoose, isTrue);
+
+      final all = await device.findProjects(terminal, TerminalProjectsRequest(qrCode: qr, at: moment(5)));
+      expect(all.projects.length, lessThanOrEqualTo(TerminalProjectList.limit));
+
+      final none = await device.findProjects(
+        terminal,
+        TerminalProjectsRequest(qrCode: qr, at: moment(5), search: "zz-no-such-project' OR 1=1 --"),
+      );
+      expect(none.projects, isEmpty, reason: 'the words are matched as text, never as SQL');
+
+      for (final project in all.projects.take(1)) {
+        final word = project.name.split(' ').last.toUpperCase();
+        final found = await device.findProjects(terminal, TerminalProjectsRequest(qrCode: qr, at: moment(5), search: word));
+        expect(found.projects.map((p) => p.id), contains(project.id), reason: 'capitals don’t matter');
+      }
+
+      await expectLater(
+        device.findProjects(terminal, TerminalProjectsRequest(qrCode: 'not-a-jitan-qr', at: moment(5))),
+        refusedWith(400, 'qr_not_recognised'),
+      );
+      await expectLater(
+        device.findProjects(terminal, TerminalProjectsRequest(qrCode: qr, at: moment(5), search: 'x' * 101)),
+        refusedWith(400, 'validation_failed'),
+      );
+    });
   });
 }

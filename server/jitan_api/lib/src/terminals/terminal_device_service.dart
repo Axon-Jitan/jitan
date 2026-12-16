@@ -143,6 +143,27 @@ class TerminalDeviceService {
         for (final project in mine.projects)
           if (project.isRecent) project,
       ],
+      canChoose: mine.enabled,
+    );
+  }
+
+  /// "Another project": the active projects whose number, name or place has
+  /// every word of the search, for the employee whose QR it is. Matched here,
+  /// not in SQL: the words never reach a statement.
+  Future<TerminalProjectList> findProjects(TerminalRow terminal, TerminalProjectsRequest request) async {
+    if (request.search.length > TerminalProjectsRequest.maxSearchLength) {
+      throw const ApiException.validation(TerminalProjectsRequest.fieldSearch, 'That search is too long.');
+    }
+    final owner = await _ownerAt(terminal, request.qrCode, _toSecond(request.at));
+    final activities = _activities ?? (throw const ApiException.notFound('Projects are not available.'));
+    final words = request.search.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    bool has(MyProject p) {
+      final text = '${p.name} ${p.placeName ?? ''}'.toLowerCase();
+      return words.every(text.contains);
+    }
+
+    return TerminalProjectList(
+      projects: (await activities.projects(owner.id)).where(has).take(TerminalProjectList.limit).toList(),
     );
   }
 

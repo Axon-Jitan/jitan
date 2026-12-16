@@ -253,6 +253,7 @@ class TerminalScanResult {
     required this.projects,
     this.firstName,
     this.current,
+    this.canChoose = false,
   });
 
   factory TerminalScanResult.fromJson(Map<String, Object?> json) => TerminalScanResult(
@@ -261,6 +262,7 @@ class TerminalScanResult {
     firstName: json.readOptionalString('firstName'),
     current: json['current'] == null ? null : CurrentActivity.fromJson(json.readObject('current')),
     projects: json.readObjectList('projects').map(MyProject.fromJson).toList(),
+    canChoose: json['canChoose'] == true,
   );
 
   final TerminalScanOutcome outcome;
@@ -270,8 +272,12 @@ class TerminalScanResult {
   final String? firstName;
   final CurrentActivity? current;
 
-  /// What they can change to: their current projects.
+  /// The projects they worked on before, the most recent first.
   final List<MyProject> projects;
+
+  /// Projects can be chosen here: also by someone with none yet, who finds
+  /// one with `POST /terminal/projects`.
+  final bool canChoose;
 
   Map<String, Object?> toJson() => {
     'outcome': outcome.wireName,
@@ -279,6 +285,7 @@ class TerminalScanResult {
     'firstName': firstName,
     'current': current?.toJson(),
     'projects': [for (final project in projects) project.toJson()],
+    'canChoose': canChoose,
   };
 }
 
@@ -308,6 +315,53 @@ class TerminalSwitchRequest {
 
   @override
   String toString() => 'TerminalSwitchRequest(<redacted>)';
+}
+
+/// Body of `POST /terminal/projects`: "Another project", the search of every
+/// active project. The Terminal QR proves who is choosing, as the scan did.
+class TerminalProjectsRequest {
+  const TerminalProjectsRequest({required this.qrCode, required this.at, this.search = ''});
+
+  factory TerminalProjectsRequest.fromJson(Map<String, Object?> json) => TerminalProjectsRequest(
+    qrCode: json.readString('qrCode'),
+    at: _moment(json, TerminalScanRequest.fieldAt),
+    search: json.readOptionalString(fieldSearch) ?? '',
+  );
+
+  static const fieldSearch = 'search';
+  static const maxSearchLength = 100;
+
+  final String qrCode;
+  final DateTime at;
+
+  /// Part of a project's number or name; empty for the first of them all.
+  final String search;
+
+  Map<String, Object?> toJson() => {
+    'qrCode': qrCode,
+    TerminalScanRequest.fieldAt: at.toUtc().toIso8601String(),
+    fieldSearch: search,
+  };
+
+  @override
+  String toString() => 'TerminalProjectsRequest(<redacted>)';
+}
+
+/// Response of `POST /terminal/projects`: at most [TerminalProjectList.limit]
+/// active projects, the ones they used most recently first.
+class TerminalProjectList {
+  const TerminalProjectList({required this.projects});
+
+  factory TerminalProjectList.fromJson(Map<String, Object?> json) =>
+      TerminalProjectList(projects: json.readObjectList('projects').map(MyProject.fromJson).toList());
+
+  static const limit = 20;
+
+  final List<MyProject> projects;
+
+  Map<String, Object?> toJson() => {
+    'projects': [for (final project in projects) project.toJson()],
+  };
 }
 
 /// A moment, not a wall-clock time: it must say its offset.

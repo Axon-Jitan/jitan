@@ -586,6 +586,16 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   large cards, three across, the current one outlined and tagged "Now"; a fourth starts
   a second row. Buttons are 72 high. The flow, the texts and the server are unchanged.
   Not checked on a real tablet yet. Visitors are drawn as a proposal only (`1746:2`).
+- 2026-12-16, **Anyone can choose a project at the tablet** (product owner; Figma
+  `1751:2` no project yet, `1751:24` the cards, `1751:71` the search). Before, the
+  tablet offered only projects someone had worked on, so a new employee could choose
+  nothing there. Now: someone with no project sees "No project yet" and Choose; the
+  cards are four across, their five most recent projects, Transport and "Another
+  project"; that opens a search of every active project by part of its number or name
+  (`POST /terminal/projects`, proven by the employee's QR like a switch, matched in the
+  server and never in SQL, at most 20). A project chosen once is among their cards from
+  then on. The search goes back to the camera after 30 quiet seconds. `canChoose` in
+  the scan answer says whether projects are used at all. No database change.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
