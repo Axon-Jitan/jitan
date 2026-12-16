@@ -293,6 +293,8 @@ class TimeRecordDay {
     this.trips = 0,
     this.distanceMetres = 0,
     this.tripsWithoutDistance = 0,
+    this.plannedStart,
+    this.plannedFinish,
   });
 
   factory TimeRecordDay.fromJson(Map<String, Object?> json) => TimeRecordDay(
@@ -318,6 +320,8 @@ class TimeRecordDay {
     trips: json.readOptionalInt('trips') ?? 0,
     distanceMetres: json.readOptionalInt('distanceMetres') ?? 0,
     tripsWithoutDistance: json.readOptionalInt('tripsWithoutDistance') ?? 0,
+    plannedStart: json.readOptionalString('plannedStart'),
+    plannedFinish: json.readOptionalString('plannedFinish'),
   );
 
   final int employeeId;
@@ -365,6 +369,12 @@ class TimeRecordDay {
   final int distanceMetres;
   final int tripsWithoutDistance;
 
+  /// The work hours of the employee's schedule on this weekday (`HH:mm`,
+  /// workplace-local), in HR's Time records only; `null` without a schedule
+  /// that day. Shown beside a correction, never used to calculate.
+  final String? plannedStart;
+  final String? plannedFinish;
+
   /// This day with [pending] and the trips replaced; everything else kept.
   TimeRecordDay copyWith({
     List<TimeRecordPending>? pending,
@@ -372,6 +382,8 @@ class TimeRecordDay {
     int? distanceMetres,
     int? tripsWithoutDistance,
     DayAttendance? attendance,
+    String? plannedStart,
+    String? plannedFinish,
   }) => TimeRecordDay(
     employeeId: employeeId,
     employeeCode: employeeCode,
@@ -392,6 +404,8 @@ class TimeRecordDay {
     trips: trips ?? this.trips,
     distanceMetres: distanceMetres ?? this.distanceMetres,
     tripsWithoutDistance: tripsWithoutDistance ?? this.tripsWithoutDistance,
+    plannedStart: plannedStart ?? this.plannedStart,
+    plannedFinish: plannedFinish ?? this.plannedFinish,
   );
 
   Map<String, Object?> toJson() => {
@@ -414,6 +428,8 @@ class TimeRecordDay {
     if (trips > 0) 'trips': trips,
     if (distanceMetres > 0) 'distanceMetres': distanceMetres,
     if (tripsWithoutDistance > 0) 'tripsWithoutDistance': tripsWithoutDistance,
+    'plannedStart': ?plannedStart,
+    'plannedFinish': ?plannedFinish,
   };
 
   /// A `yyyy-MM-dd` date as a UTC-flagged calendar day (no time zone meant).

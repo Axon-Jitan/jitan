@@ -90,6 +90,8 @@ TimeRecordDay recordDay(
   List<TimeRecordEvent> events = const [],
   String? nonWorkReason,
   List<int> companyIds = const [7],
+  String? plannedStart,
+  String? plannedFinish,
 }) => TimeRecordDay(
   employeeId: employeeId,
   firstName: first,
@@ -103,4 +105,6 @@ TimeRecordDay recordDay(
   events: events,
   nonWorkReason: nonWorkReason,
   companyIds: companyIds,
+  plannedStart: plannedStart,
+  plannedFinish: plannedFinish,
 );

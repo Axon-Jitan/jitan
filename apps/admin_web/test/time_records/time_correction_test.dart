@@ -23,6 +23,8 @@ final _complete = recordDay(
   TimeRecordStatus.complete,
   start: recordTime('07:58', rounded: '08:00'),
   finish: recordTime('16:31', rounded: '16:30'),
+  plannedStart: '08:00',
+  plannedFinish: '16:30',
   events: const [
     TimeRecordEvent(atLocal: '07:58', boundary: RegistrationBoundary.start, kind: TimeRecordEventKind.registered, active: true, method: TimeRecordMethod.qr),
     TimeRecordEvent(atLocal: '16:31', boundary: RegistrationBoundary.finish, kind: TimeRecordEventKind.registered, active: true, method: TimeRecordMethod.qr),
@@ -86,6 +88,15 @@ Future<void> _open(WidgetTester tester, String name) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
 }
+
+/// A time typed in Correct time's Start or Finish field.
+Future<void> _field(WidgetTester tester, String label, String text) async {
+  await tester.enterText(find.descendant(of: find.widgetWithText(JitanTextField, label), matching: find.byType(TextField)), text);
+  await tester.pump();
+  await tester.pump();
+}
+
+bool _saveEnabled(WidgetTester tester) => tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Save')).onPressed != null;
 
 /// The time in the card's [index]th input (0: the first row's).
 Future<void> _time(WidgetTester tester, int index, String text) async {
@@ -221,7 +232,7 @@ void main() {
     expect(find.text('Correction rejected for Thomas Vermeulen.'), findsOneWidget);
   });
 
-  testWidgets('a day → Correct time, the same size: only the changed time is saved; a refused time shows under the card', (tester) async {
+  testWidgets('a day → Correct time, the same size: Save waits for a change and a reason; only the changed time is saved; a refused time shows under its field (Figma 1715:284)', (tester) async {
     final (api, _) = await _pump(tester, [_complete]);
     await _open(tester, 'Disan Ssebowa');
     final size = _popupSize(tester);
@@ -238,12 +249,21 @@ void main() {
     expect(find.text('Correct time'), findsOneWidget);
     expect(_popupSize(tester), size, reason: 'from the day to its correction, nothing jumps');
 
-    await _reason(tester, 'Left later');
-    await tester.tap(find.text('Save'));
-    await tester.pump();
-    expect(find.text('Change a time first.'), findsOneWidget);
+    expect(find.text('Schedule 08:00 – 16:30', findRichText: true), findsOneWidget);
+    expect(find.text('Use these times'), findsNothing, reason: 'only on a day with nothing registered');
+    expect(find.text('Counts as 08:00', findRichText: true), findsOneWidget);
+    expect(find.text('Counts as 16:30', findRichText: true), findsOneWidget);
 
-    await _time(tester, 1, '1645');
+    await _reason(tester, 'Left later');
+    expect(_saveEnabled(tester), isFalse, reason: 'no time changed yet');
+
+    api.previewAnswer = '16:45';
+    await _field(tester, 'Finish', '1645');
+    expect(find.text('Counts as 16:45 · was 16:31', findRichText: true), findsOneWidget);
+    expect(_saveEnabled(tester), isTrue);
+    await _field(tester, 'Finish', '1631');
+    expect(_saveEnabled(tester), isFalse, reason: 'put back');
+    await _field(tester, 'Finish', '1645');
     await tester.tap(find.text('Save'));
     await tester.pump();
     expect(api.writes, ['correct 7/1 2026-10-21 finish 16:45 Left later']);
@@ -253,13 +273,41 @@ void main() {
     await tester.pump();
     expect(find.text('This time is not possible: it is in the future or not on this day.'), findsOneWidget);
 
-    await _time(tester, 1, '1640');
+    await _field(tester, 'Finish', '1640');
     await tester.tap(find.text('Save'));
     await tester.pump();
     api.writeSucceeds();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Time corrected for Disan Ssebowa.'), findsOneWidget);
+  });
+
+  testWidgets('a day with nothing registered → Add time: the schedule fills both fields in one click (Figma 1715:2)', (tester) async {
+    final empty = recordDay(1, 'Disan', 'Ssebowa', 'SBW', DateTime.utc(2026, 10, 21), TimeRecordStatus.noRegistration,
+        plannedStart: '08:00', plannedFinish: '16:30');
+    final (api, _) = await _pump(tester, [empty]);
+    await _open(tester, 'Disan Ssebowa');
+    if (find.text('Add time').evaluate().isEmpty) {
+      await tester.tap(find.text('Correct time'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(find.text('Add time'), findsOneWidget);
+    expect(find.textContaining('Counts as', findRichText: true), findsNothing);
+
+    await tester.tap(find.text('Use these times'));
+    await tester.pump();
+    await tester.pump();
+    expect(api.previews, ['start 08:00', 'finish 16:30']);
+    expect(_saveEnabled(tester), isFalse, reason: 'a reason is still needed');
+
+    await _reason(tester, 'Phone was broken');
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(api.writes, ['correct 7/1 2026-10-21 start 08:00 Phone was broken']);
+    api.writeSucceeds();
+    await tester.pump();
+    expect(api.writes.last, 'correct 7/1 2026-10-21 finish 16:30 Phone was broken');
   });
 
   testWidgets('a correction is made in the filtered company when the employee belongs to it', (tester) async {

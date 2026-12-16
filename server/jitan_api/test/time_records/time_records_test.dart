@@ -194,6 +194,7 @@ void main() {
       final days = await _days(app, 'from=2026-10-21&to=2026-10-21&company=7');
 
       expect({for (final d in days) d.employeeCode: d.attendance}, {'SBW': DayAttendance.onTime, 'KDV': DayAttendance.late});
+      expect([for (final d in days) '${d.plannedStart} – ${d.plannedFinish}'], everyElement('08:00 – 16:30'), reason: 'the schedule HR sees beside a correction');
     });
 
     test('today: someone scheduled without a registration is "Not started"; someone working is not', () async {
@@ -206,6 +207,7 @@ void main() {
       final days = await _days(app, 'from=2026-10-22&to=2026-10-22&company=7');
 
       expect({for (final d in days) d.employeeCode: d.status}, {'SBW': TimeRecordStatus.working, 'KDV': TimeRecordStatus.notStarted});
+      expect({for (final d in days) d.plannedStart}, {'08:00'});
     });
 
     test('an earlier period has no "Not started"', () async {

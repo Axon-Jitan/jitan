@@ -8,6 +8,7 @@ import 'package:jitan_models/jitan_models.dart';
 class RoundedTimeController extends ChangeNotifier {
   RoundedTimeController({required this._preview, String? initial, String? initialRounded})
     : _counted = initial ?? '',
+      opened = initial,
       rounded = initialRounded,
       text = TextEditingController(text: initial ?? '') {
     _last = value;
@@ -16,6 +17,9 @@ class RoundedTimeController extends ChangeNotifier {
 
   final Future<String> Function(String time) _preview;
   final TextEditingController text;
+
+  /// The time that counted when the panel opened; `null` when there was none.
+  final String? opened;
 
   /// The time as the server counts it now; `null` while unknown.
   String? rounded;

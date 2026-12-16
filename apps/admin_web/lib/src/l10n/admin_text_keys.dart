@@ -312,11 +312,15 @@ abstract final class AdminTextKeys {
   static const timeRecordBoundaryStart = 'timeRecord.boundary.start';
   static const timeRecordBoundaryFinish = 'timeRecord.boundary.finish';
   static const timeCorrectTitle = 'timeCorrect.title';
+  static const timeCorrectAddTitle = 'timeCorrect.addTitle';
+  static const timeCorrectSchedule = 'timeCorrect.schedule';
+  static const timeCorrectUseSchedule = 'timeCorrect.useSchedule';
+  static const timeCorrectCountsAs = 'timeCorrect.countsAs';
+  static const timeCorrectWas = 'timeCorrect.was';
   static const timeCorrectTimeHint = 'timeCorrect.timeHint';
   static const timeCorrectTimeInvalid = 'timeCorrect.timeInvalid';
   static const timeCorrectTimeRejected = 'timeCorrect.timeRejected';
   static const timeCorrectNoRounding = 'timeCorrect.noRounding';
-  static const timeCorrectNothingChanged = 'timeCorrect.nothingChanged';
   static const timeCorrectReason = 'timeCorrect.reason';
   static const timeCorrectReasonHint = 'timeCorrect.reasonHint';
   static const timeCorrectReasonRequired = 'timeCorrect.reasonRequired';

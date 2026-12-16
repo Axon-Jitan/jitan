@@ -13,11 +13,14 @@ import 'time_record_card.dart';
 import 'time_record_popup.dart';
 import 'time_record_text.dart';
 
-/// Figma `HR / Time records V2 — correct time` (`1566:788`), as
-/// TIME_ENGINE_ANALYSIS D7: HR types the **actual** start and finish; the
-/// **rounded** times are what the server's rounding makes of them, shown
-/// beside them. Only the times HR changed are saved, each as a
-/// "… – corrected" row with the reason (D4, D8: the original stays).
+/// Figma `HR / Time records V4 — add time` (`1715:2`) and `— correct time`
+/// (`1715:284`), as TIME_ENGINE_ANALYSIS D7: HR types the **actual** start
+/// and finish in two normal fields; under each, what the server's rounding
+/// makes of it ("Counts as 08:30"). The day's schedule is on top and, on a
+/// day with nothing registered ("Add time"), one click fills it in. Only
+/// the times HR changed are saved, each as a "… – corrected" row with the
+/// reason (D4, D8: the original stays). Save waits for a changed time and a
+/// reason.
 class CorrectTimeDialog extends StatefulWidget {
   const CorrectTimeDialog({super.key, required this.api, required this.day, required this.companyId});
 
@@ -48,6 +51,27 @@ class _CorrectTimeDialogState extends State<CorrectTimeDialog> {
   TimeRecordTime? _side(RegistrationBoundary boundary) =>
       boundary == RegistrationBoundary.start ? widget.day.start : widget.day.finish;
 
+  /// Nothing registered that day: the panel adds a time.
+  bool get _adding => widget.day.start == null && widget.day.finish == null;
+
+  bool get _canSave => _times.values.any((t) => t.isChanged) && _reason.text.trim().isNotEmpty;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final time in _times.values) {
+      time.addListener(_typed);
+    }
+    _reason.addListener(_typed);
+  }
+
+  void _typed() => setState(() {});
+
+  void _useSchedule(String start, String finish) {
+    _times[RegistrationBoundary.start]!.text.text = start;
+    _times[RegistrationBoundary.finish]!.text.text = finish;
+  }
+
   @override
   void dispose() {
     for (final time in _times.values) {
@@ -68,10 +92,9 @@ class _CorrectTimeDialogState extends State<CorrectTimeDialog> {
           for (final b in changed)
             if (!_times[b]!.isValid) b: AdminTextKeys.timeCorrectTimeInvalid,
         });
-      _reasonError = reason.isEmpty ? AdminTextKeys.timeCorrectReasonRequired : null;
-      if (changed.isEmpty) _failure = const MessageFailure(AdminTextKeys.timeCorrectNothingChanged);
+      _reasonError = null;
     });
-    if (changed.isEmpty || _timeErrors.isNotEmpty || _reasonError != null) return;
+    if (changed.isEmpty || reason.isEmpty || _timeErrors.isNotEmpty) return;
 
     setState(() => _busy = true);
     for (final boundary in changed) {
@@ -108,28 +131,33 @@ class _CorrectTimeDialogState extends State<CorrectTimeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    TimeRecordCardRow row(RegistrationBoundary boundary) {
-      final label = TimeRecordText.boundary(context, boundary);
-      return TimeRecordCardRow(
-        label: label,
-        values: [
-          TimeCardInput(time: _times[boundary]!, semanticLabel: label, failed: _timeErrors[boundary] != null, enabled: !_busy),
-          RoundedTimeValue(time: _times[boundary]!),
-        ],
-      );
-    }
+    Widget field(RegistrationBoundary boundary) => Expanded(
+      child: TimeCorrectionField(
+        label: TimeRecordText.boundary(context, boundary),
+        time: _times[boundary]!,
+        errorText: switch (_timeErrors[boundary]) {
+          final String key => context.t(key),
+          null => null,
+        },
+        enabled: !_busy,
+      ),
+    );
 
-    final timeError = _timeErrors.values.firstOrNull;
+    final day = widget.day;
     return TimeRecordPopup(
-      title: context.t(AdminTextKeys.timeCorrectTitle),
+      title: context.t(_adding ? AdminTextKeys.timeCorrectAddTitle : AdminTextKeys.timeCorrectTitle),
       subtitle: '${TimeRecordText.name(widget.day)} · ${TimeRecordText.dayDate(context, widget.day.date)}',
       body: [
-        TimeRecordCard(
-          widths: const [120, 110],
-          headings: [context.t(AdminTextKeys.timeRecordCardActual), context.t(AdminTextKeys.timeRecordCardRounded)],
-          rows: [row(RegistrationBoundary.start), row(RegistrationBoundary.finish)],
+        if ((day.plannedStart, day.plannedFinish) case (final start?, final finish?))
+          ScheduleHoursLine(
+            start: start,
+            finish: finish,
+            onUse: _adding && !_busy ? () => _useSchedule(start, finish) : null,
+          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [field(RegistrationBoundary.start), const SizedBox(width: 16), field(RegistrationBoundary.finish)],
         ),
-        if (timeError != null) TimeCardError(context.t(timeError)),
         NoRoundingHint(times: _times.values.toList()),
         const SizedBox(height: 16),
         JitanTextField(
@@ -144,7 +172,7 @@ class _CorrectTimeDialogState extends State<CorrectTimeDialog> {
       bottom: TimeRecordNote(context.t(AdminTextKeys.timeCorrectAuditText)),
       actions: [
         JitanSecondaryButton(label: context.t(CommonTextKeys.cancel), onPressed: _busy ? null : _close),
-        JitanPrimaryButton(label: context.t(AdminTextKeys.timeCorrectSave), busy: _busy, onPressed: _save),
+        JitanPrimaryButton(label: context.t(AdminTextKeys.timeCorrectSave), busy: _busy, onPressed: _canSave ? _save : null),
       ],
     );
   }

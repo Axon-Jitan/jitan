@@ -91,11 +91,7 @@ class TimeRecordService {
     final local = _clock.wallClockOf(_now().toUtc());
     final today = DateTime.utc(local.year, local.month, local.day);
     final result = [
-      for (final day in days)
-        switch (DayAttendances.of(day, plans[day.employeeId]?[day.date.weekday], _clock)) {
-          final DayAttendance attendance => day.copyWith(attendance: attendance),
-          null => day,
-        },
+      for (final day in days) _withPlan(day, plans[day.employeeId]?[day.date.weekday]),
     ];
     if (today.isBefore(first) || today.isAfter(last)) return result;
     final hasToday = {
@@ -114,6 +110,8 @@ class TimeRecordService {
           date: today,
           status: TimeRecordStatus.notStarted,
           companyIds: employee.companyIds,
+          plannedStart: plans[employee.id]?[today.weekday]?.start,
+          plannedFinish: plans[employee.id]?[today.weekday]?.finish,
         ),
       );
     }
@@ -123,6 +121,14 @@ class TimeRecordService {
       return byDate != 0 ? byDate : name(a).compareTo(name(b));
     });
   }
+
+  /// [day] with its attendance against [plan] and the plan's work hours, which
+  /// HR sees beside a correction.
+  TimeRecordDay _withPlan(TimeRecordDay day, DayPlan? plan) => day.copyWith(
+    attendance: DayAttendances.of(day, plan, _clock),
+    plannedStart: plan?.start,
+    plannedFinish: plan?.finish,
+  );
 
   /// The days of [employees] from [first] to [last] (local dates), with each
   /// pending correction's rounded time.
