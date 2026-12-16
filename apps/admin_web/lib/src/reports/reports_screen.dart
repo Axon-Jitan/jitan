@@ -232,6 +232,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             context.tPlural(AdminTextKeys.reportEmployees, employees.length),
             if (employees.where((e) => !e.everRegistered).length case final n when n > 0)
               context.tPlural(AdminTextKeys.reportNotInTotals, n),
+            if (employees.any((e) => e.tripsWithoutDistance > 0)) context.t(AdminTextKeys.reportUnknownDistance),
           ]),
         ],
       ),

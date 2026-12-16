@@ -84,9 +84,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('four totals; no kilometres and no dashes in the table: kilometres are in the employee\'s panel (Figma 1722:234, 1723:158)', (tester) async {
+  testWidgets('four totals; kilometres per employee and in their panel; no dashes; an unknown distance in words (Figma 1722:234, 1723:158)', (tester) async {
     await pump(tester);
-    expect(find.text('Kilometres'), findsNothing);
+    expect(find.text('Kilometres'), findsOneWidget, reason: 'the column');
+    expect(find.textContaining('Kilometres leave out'), findsNothing);
     expect(find.text('—'), findsNothing, reason: 'a cell with nothing to say stays empty');
     expect(find.text('Difference'), findsOneWidget, reason: 'the column; no longer a total');
 
@@ -95,18 +96,20 @@ void main() {
       reportEmployee(2, 'Fabian', 'Peeters', 'FPT', trips: 3, unknownTrips: 3, travel: 90),
     ];
     await pickLastMonth(tester);
-    expect(find.text('1 268 km'), findsNothing);
+    expect(find.text('1 268 km'), findsOneWidget);
+    expect(find.text('Unknown'), findsOneWidget, reason: 'trips, and a distance for none of them');
+    expect(find.textContaining('Kilometres leave out trips'), findsOneWidget);
 
     await tester.tap(find.textContaining('Kevin De Vos'));
     await tester.pumpAndSettle();
-    expect(find.text('Kilometres'), findsOneWidget);
-    expect(find.text('1 268 km'), findsOneWidget);
+    expect(find.text('Kilometres'), findsNWidgets(2));
+    expect(find.text('1 268 km'), findsNWidgets(2));
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.textContaining('Fabian Peeters'));
     await tester.pumpAndSettle();
-    expect(find.text('Unknown'), findsOneWidget, reason: 'trips, and a distance for none of them');
+    expect(find.text('Unknown'), findsNWidgets(2), reason: 'in the row and in the panel');
   });
 
   testWidgets('someone who never registered anything: grey, "No registrations yet", and not in the totals', (tester) async {
