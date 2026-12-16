@@ -3,7 +3,7 @@ import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 
 import '../l10n/admin_text_keys.dart';
-import 'schedule_rows.dart';
+import 'schedule_kind.dart';
 
 /// The schedule form's choices from `GET /schedules/options`.
 sealed class ScheduleOptionsState {

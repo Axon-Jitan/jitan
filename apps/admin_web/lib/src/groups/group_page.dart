@@ -9,6 +9,7 @@ import '../app/admin_routes.dart';
 import '../common/api_failure_text.dart';
 import '../l10n/admin_text_keys.dart';
 import '../schedules/schedule_dialog.dart';
+import '../schedules/schedule_kind.dart';
 import '../schedules/schedule_summary_text.dart';
 import 'add_employees_dialog.dart';
 import 'choose_hours_source_dialog.dart';
@@ -19,14 +20,16 @@ import 'group_members_card.dart';
 import 'group_page_controller.dart';
 import 'group_state_text.dart';
 import 'remove_member_dialog.dart';
+import 'remove_schedule_dialog.dart';
 import 'rename_group_dialog.dart';
 
-/// One group's page (Figma `HR / Groups V2 — a group` `1554:101`; needs a
-/// choice `1556:761`, no hours yet `1556:937`, inactive `1558:409`), opened
-/// from its row on the Groups list: the employees from every company with
-/// where their work hours come from, and the work hours and break, set with
-/// the schedule wizard. Employees in several groups without hours are
-/// pointed out, and HR chooses their group here.
+/// One group's page (Figma `HR / Groups V4 — a group, only the exceptions
+/// said` `1735:96`; no hours yet `1556:937`, inactive `1558:409`), opened
+/// from its row on the Groups list: the employees from every company, and
+/// the work hours and break, the one place they are set, changed and
+/// removed. Only the exceptions are said on an employee's line: one in
+/// several groups without hours ("Choose their hours", chosen here), and one
+/// who works another group's hours.
 class GroupPage extends StatefulWidget {
   const GroupPage({
     super.key,
@@ -122,7 +125,21 @@ class _GroupPageState extends State<GroupPage> {
     await _controller.load();
   }
 
-  /// "Needs a choice": which group [member]'s hours come from.
+  /// Asks first; the toast follows the server's answer, never before it.
+  Future<void> _removeSchedule(GroupOverview group, ScheduleKind kind) async {
+    final sure = await confirmScheduleRemove(context, groupName: group.name, kind: kind);
+    if (!sure || !mounted) return;
+    final failure = await _controller.removeSchedule(kind);
+    if (!mounted) return;
+    if (failure == null) {
+      final done = kind == ScheduleKind.workHours ? AdminTextKeys.scheduleRemovedHours : AdminTextKeys.scheduleRemovedBreak;
+      _say(context.t(done, args: {'group': group.name}));
+    } else {
+      _say(context.t(AdminTextKeys.scheduleChangeFailed), failed: true);
+    }
+  }
+
+  /// "Choose their hours": which group [member]'s hours come from.
   Future<void> _choose(GroupOverview group, GroupMember member) async {
     final chosen = await showChooseHoursSourceDialog(
       context,
@@ -186,26 +203,22 @@ class _GroupPageState extends State<GroupPage> {
       for (final m in members)
         if (GroupMemberHours.of(m, group.id, groupHasHours: hasHours) == GroupMemberHours.needsChoice) m,
     ];
-    final companies = {for (final m in members) ...m.companyIds};
     final status = context.t(group.isActive ? CommonTextKeys.statusActive : CommonTextKeys.statusInactive);
-    final subtitle = context.t(
+    // "Active · 21 employees · 1 to look at": the last part only when HR must act.
+    final line = context.t(
       AdminTextKeys.groupDetailStatusLine,
       args: {
         'status': status,
         'people': members.isEmpty
             ? context.t(AdminTextKeys.groupDetailNoEmployees)
-            : context.t(
-                AdminTextKeys.groupDetailPeople,
-                args: {
-                  'employees': context.tPlural(AdminTextKeys.groupDetailEmployeeCount, members.length),
-                  'companies': context.tPlural(AdminTextKeys.groupDetailCompanyCount, companies.length),
-                },
-              ),
+            : context.tPlural(AdminTextKeys.groupDetailEmployeeCount, members.length),
       },
     );
+    final subtitle = needChoice.isEmpty || !group.isActive
+        ? line
+        : context.t(AdminTextKeys.groupDetailToLookAt, args: {'line': line, 'n': needChoice.length});
     final membersCard = GroupMembersCard(
       groupId: group.id,
-      groupName: group.name,
       members: members,
       groupHasHours: hasHours,
       onAdd: group.isActive ? () => _addEmployees(group) : null,
@@ -216,6 +229,7 @@ class _GroupPageState extends State<GroupPage> {
       schedule: loaded.schedule,
       hasMembers: members.isNotEmpty,
       onEdit: group.isActive ? () => _setHours(loaded) : null,
+      onRemove: group.isActive ? (kind) => _removeSchedule(group, kind) : null,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,17 +237,7 @@ class _GroupPageState extends State<GroupPage> {
         _header(context, group, subtitle),
         if (!group.isActive) ...[
           const SizedBox(height: 22),
-          _note(context, context.t(AdminTextKeys.groupDetailInactiveText), warning: false),
-        ] else if (needChoice.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          _note(
-            context,
-            needChoice.length == 1
-                ? context.t(AdminTextKeys.groupDetailNoticeOne, args: {'name': needChoice.single.displayName})
-                : context.t(AdminTextKeys.groupDetailNoticeMany, args: {'n': needChoice.length}),
-            action: context.t(AdminTextKeys.groupDetailNoticeAction),
-            onAction: () => _choose(group, needChoice.first),
-          ),
+          _note(context, context.t(AdminTextKeys.groupDetailInactiveText)),
         ],
         const SizedBox(height: 22),
         LayoutBuilder(
@@ -291,30 +295,10 @@ class _GroupPageState extends State<GroupPage> {
     );
   }
 
-  /// The soft amber note ("Jonas Claes has no work hours … Choose group →"),
-  /// or the grey one of an inactive group.
-  Widget _note(BuildContext context, String text, {String? action, VoidCallback? onAction, bool warning = true}) {
-    final words = Text(text, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.ink));
-    final link = action == null
-        ? null
-        : TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 28)),
-            child: Text('$action →', style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500, color: JitanColors.vermilion)),
-          );
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-      decoration: BoxDecoration(
-        color: warning ? JitanColors.warningSurface : JitanColors.noteSurface,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => link == null
-            ? words
-            : constraints.maxWidth >= 560
-            ? Row(children: [Expanded(child: words), const SizedBox(width: 12), link])
-            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [words, const SizedBox(height: 4), link]),
-      ),
-    );
-  }
+  /// The grey note of an inactive group.
+  Widget _note(BuildContext context, String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+    decoration: BoxDecoration(color: JitanColors.noteSurface, borderRadius: BorderRadius.circular(12)),
+    child: Text(text, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.ink)),
+  );
 }

@@ -56,6 +56,19 @@ Future<void> _tapPrimary(WidgetTester tester, String label) async {
 /// The text fields of the open dialog: the name first, then the search.
 Finder _dialogField(int index) => find.descendant(of: find.byWidgetPredicate((w) => w is Dialog || w is JitanSidePanel), matching: find.byType(TextField)).at(index);
 
+/// Create group lists nobody until HR searches: finds [term], ticks [line],
+/// and clears the search again, back to the chosen employees.
+Future<void> _pick(WidgetTester tester, String term, String line) async {
+  await tester.enterText(_dialogField(1), term);
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(line));
+  await tester.pump();
+  await tester.enterText(_dialogField(1), '');
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.pumpAndSettle();
+}
+
 /// Chooses the working days by their round buttons.
 Future<void> _days(WidgetTester tester, List<String> names) async {
   for (final name in names) {
@@ -73,7 +86,7 @@ Future<void> _hoursFrom(WidgetTester tester, String option) async {
 }
 
 void main() {
-  testWidgets('the list (1685:2): name, employees, schedule; tabs with counts; search', (tester) async {
+  testWidgets('the list (1735:2): name, employees, work hours, break; tabs with counts; search', (tester) async {
     final fakes = _fakes();
     await _pump(tester, fakes, '/groups');
 
@@ -83,8 +96,12 @@ void main() {
     expect(find.text('Blue collar'), findsOneWidget);
     expect(find.text('64 employees'), findsOneWidget);
     expect(find.text('Mon–Fri 08:00–16:30'), findsOneWidget);
-    expect(find.text('No schedule yet'), findsNWidgets(2), reason: 'White collar, and Old (deactivated)');
-    expect(find.text('No schedule of its own'), findsOneWidget, reason: 'Drivers: nobody only in it');
+    for (final header in ['Group', 'Employees', 'Work hours', 'Break']) {
+      expect(find.text(header), findsWidgets, reason: header);
+    }
+    expect(find.text('30 min'), findsOneWidget, reason: 'the break of Blue collar');
+    expect(find.text('No work hours yet'), findsNWidgets(3), reason: 'White collar, Drivers, and Old (deactivated)');
+    expect(find.text('Different hours'), findsNothing);
     expect(find.byTooltip('Group actions'), findsNothing, reason: 'a row opens the page, which holds the actions');
 
     await tester.tap(find.text('Inactive').first);
@@ -127,11 +144,17 @@ void main() {
     expect(_primary(tester, 'Create group').onPressed, isNull, reason: 'no name yet');
     await tester.enterText(_dialogField(0), '  Van drivers ');
     await tester.pump();
-    expect(fakes.groupMembers.calls, contains('candidates new'), reason: 'the group does not exist yet');
+    expect(fakes.groupMembers.calls, isEmpty, reason: 'nobody is listed until HR searches');
+    expect(find.text('Fabian Peeters · FPT'), findsNothing);
     expect(_primary(tester, 'Create group').onPressed, isNotNull, reason: 'a name is enough: employees and hours are optional');
 
-    await tester.tap(find.text('Fabian Peeters · FPT'));
-    await tester.pump();
+    await tester.enterText(_dialogField(1), 'fab');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    expect(fakes.groupMembers.calls, contains('candidates new fab'), reason: 'the group does not exist yet');
+    expect(find.text('Kevin De Vos · KDV'), findsNothing, reason: 'only the matches');
+    await _pick(tester, 'fab', 'Fabian Peeters · FPT');
+    expect(find.text('Fabian Peeters · FPT'), findsOneWidget, reason: 'at rest, the chosen employees');
     expect(find.text('Also in White collar'), findsOneWidget);
     expect(
       find.text('Everyone keeps their current hours. Set the hours of Van drivers below, or leave them empty for later.'),
@@ -139,8 +162,7 @@ void main() {
       reason: 'Fabian keeps White collar hours by default',
     );
     expect(find.text('Hours: White collar'), findsOneWidget, reason: 'his choice, on his line');
-    await tester.tap(find.text('Kevin De Vos · KDV'));
-    await tester.pump();
+    await _pick(tester, 'kev', 'Kevin De Vos · KDV');
     expect(find.text('2 chosen'), findsOneWidget);
     await _hoursFrom(tester, 'Hours: Van drivers');
 
@@ -200,8 +222,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(_dialogField(0), 'Blue collar');
     await tester.pump();
-    await tester.tap(find.text('Kevin De Vos · KDV'));
-    await tester.pump();
+    await _pick(tester, 'kev', 'Kevin De Vos · KDV');
     await _days(tester, ['Mon']);
     final times = tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList();
     times[0].onChanged!('08:00');
@@ -246,10 +267,10 @@ void main() {
     await _pump(tester, fakes, '/groups/3');
 
     expect(find.text('Drivers'), findsWidgets);
-    expect(find.text('Active · 1 employee in 1 company'), findsOneWidget);
+    expect(find.text('Active · 1 employee'), findsOneWidget);
     expect(find.text('Fabian Peeters'), findsOneWidget);
     expect(find.text('FPT'), findsOneWidget);
-    expect(find.text('White collar'), findsWidgets, reason: 'the other group');
+    expect(find.text('Other groups'), findsNothing, reason: 'only the exceptions are said');
     expect(find.text('Every employee here is also in another group, so this group has no work hours of its own yet.'), findsOneWidget);
 
     // Remove shows while the row is hovered.
@@ -302,7 +323,66 @@ void main() {
     expect(find.text('Edit'), findsOneWidget);
   });
 
-  testWidgets('the group page (1556:761): where each member works from; someone in two groups without hours is chosen here', (tester) async {
+  testWidgets('the group page is where hours are removed: Remove break asks, sends, and a toast follows', (tester) async {
+    final fakes = _fakes();
+    await _pump(tester, fakes, '/groups/1');
+
+    expect(find.text('Remove hours'), findsOneWidget);
+    await tester.tap(find.text('Remove break'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove the break of Blue collar?'), findsOneWidget);
+    expect(fakes.schedules.writes, isEmpty, reason: 'asked first');
+
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Remove break'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(fakes.schedules.writes.single.$1, 'removeBreaks');
+    expect(fakes.schedules.writes.single.$2, 1);
+    fakes.schedules.succeedList([groupSchedule(1, 'Blue collar', work: workDays([1, 2, 3, 4, 5], '08:00', '16:30')), _white, _drivers]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Break removed from Blue collar.'), findsOneWidget);
+    expect(find.text('No break'), findsOneWidget);
+    expect(find.text('Remove break'), findsNothing, reason: 'nothing left to remove');
+    expect(find.text('Remove hours'), findsOneWidget);
+  });
+
+  testWidgets('a group without hours, and an inactive one, offer nothing to remove', (tester) async {
+    final fakes = _fakes();
+    await _pump(tester, fakes, '/groups/2');
+
+    expect(find.text('Set work hours'), findsOneWidget);
+    expect(find.text('Remove hours'), findsNothing);
+    expect(find.text('Remove break'), findsNothing);
+  });
+
+  testWidgets('the list tags a group whose employees have different hours', (tester) async {
+    final fakes = _fakes();
+    await tester.pumpWidget(TranslationScope(
+      translations: Translations.english(),
+      child: AdminApp(services: fakes.services, initialLocation: '/groups'),
+    ));
+    await tester.pump();
+    fakes.schedules.succeedList([
+      groupSchedule(
+        1,
+        'Blue collar',
+        status: GroupScheduleStatus.employeesDiffer,
+        variants: [
+          ScheduleVariant(employeeCount: 2, workDays: workDays([1], '08:00', '16:00'), breaks: const []),
+          ScheduleVariant(employeeCount: 1, workDays: workDays([1], '09:00', '17:00'), breaks: const []),
+        ],
+      ),
+      _white,
+      _drivers,
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Different hours'), findsOneWidget, reason: 'a tag after the name');
+  });
+
+  testWidgets('the group page (1735:96): only the exceptions are said; someone in two groups without hours is chosen here', (tester) async {
     final fakes = _fakes();
     fakes.groupMembers.byGroup[1] = [
       member(11, 'Fabian', 'Peeters', 'FPT', groups: ['Blue collar', 'White collar']),
@@ -319,15 +399,16 @@ void main() {
     fakes.schedules.succeedList([_blue, _white, _drivers]);
     await tester.pumpAndSettle();
 
-    expect(find.text('Active · 3 employees in 1 company'), findsOneWidget);
-    expect(find.text('This group'), findsOneWidget, reason: 'Kevin');
-    expect(find.text('Needs a choice'), findsOneWidget, reason: 'Fabian');
-    expect(
-      find.text('Fabian Peeters has no work hours. They are also in another group; choose which group the hours come from.'),
-      findsOneWidget,
-    );
+    expect(find.text('Active · 3 employees · 1 to look at'), findsOneWidget);
+    expect(find.text('This group'), findsNothing, reason: 'Kevin: nothing to say');
+    expect(find.text('Drivers’s hours'), findsOneWidget, reason: 'Ann works another group’s hours');
+    for (final header in ['Employee', 'Company']) {
+      expect(find.text(header), findsOneWidget, reason: header);
+    }
+    expect(find.text('Work hours'), findsNothing, reason: 'no column of its own');
+    expect(find.textContaining('has no work hours'), findsNothing, reason: 'no band; it is said on the line');
 
-    await tester.tap(find.text('Choose group →'));
+    await tester.tap(find.text('Choose their hours'));
     await tester.pumpAndSettle();
     expect(find.text('Where do Fabian Peeters’s hours come from?'), findsOneWidget);
     expect(find.text('Mon–Fri 08:00–16:30'), findsOneWidget, reason: 'Blue collar, with its hours');
@@ -345,23 +426,6 @@ void main() {
     await tester.pump();
     expect(find.text('Fabian Peeters'), findsNothing);
     expect(find.text('Kevin De Vos'), findsOneWidget);
-  });
-
-  testWidgets('Schedules: a schedule’s Open group opens the group page, where its hours are managed', (tester) async {
-    final fakes = _fakes();
-    await _pump(tester, fakes, '/schedules');
-
-    expect(find.text('Mon–Fri 08:00–16:30'), findsWidgets);
-    await tester.tap(find.text('Blue collar').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open group'));
-    await tester.pump();
-    await tester.pump();
-    fakes.schedules.succeedList([_blue, _white, _drivers]);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Work hours & break'), findsOneWidget, reason: 'the group page');
-    expect(find.text('Edit'), findsOneWidget);
   });
 
   testWidgets('an empty group asks to confirm; an inactive group says so and offers Reactivate (1558:409)', (tester) async {
@@ -419,8 +483,7 @@ void main() {
     await _tapPrimary(tester, 'Add group');
     await tester.enterText(_dialogField(0), 'Drivers');
     await tester.pump();
-    await tester.tap(find.text('Kevin De Vos · KDV'));
-    await tester.pump();
+    await _pick(tester, 'kev', 'Kevin De Vos · KDV');
 
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
@@ -436,8 +499,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(_dialogField(0), 'Testing');
     await tester.pump();
-    await tester.tap(find.text('Fabian Peeters · FPT'));
-    await tester.pump();
+    await _pick(tester, 'fab', 'Fabian Peeters · FPT');
     expect(find.text('Hours: White collar'), findsOneWidget);
     expect(find.text('Work days'), findsOneWidget, reason: 'the hours on the same page');
 
@@ -459,8 +521,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(_dialogField(0), 'Testing');
     await tester.pump();
-    await tester.tap(find.text('Fabian Peeters \u00b7 FPT'));
-    await tester.pump();
+    await _pick(tester, 'fab', 'Fabian Peeters · FPT');
     await _days(tester, ['Mon']);
     final times = tester.widgetList<ScheduleTimeField>(find.byType(ScheduleTimeField)).toList();
     times[0].onChanged!('08:00');

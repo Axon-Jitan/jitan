@@ -19,7 +19,6 @@ import '../lists/lists_screen.dart';
 import '../projects/projects_screen.dart';
 import '../terminals/terminals_screen.dart';
 import '../reports/reports_screen.dart';
-import '../schedules/schedules_screen.dart';
 import '../time_records/time_record_status_filter.dart';
 import '../time_records/time_records_screen.dart';
 import 'admin_routes.dart';
@@ -183,10 +182,6 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
                 startAdding: state.uri.queryParameters['add'] == 'new',
               ),
             ),
-          ),
-          GoRoute(
-            path: AdminRoutes.schedules,
-            pageBuilder: (context, state) => NoTransitionPage(child: SchedulesScreen(api: services.schedulesApi)),
           ),
           GoRoute(
             path: AdminRoutes.groups,

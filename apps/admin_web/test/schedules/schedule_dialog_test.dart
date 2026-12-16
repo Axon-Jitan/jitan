@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:admin_web/src/schedules/schedule_dialog.dart';
 import 'package:admin_web/src/schedules/schedule_form_fields.dart';
-import 'package:admin_web/src/schedules/schedules_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
@@ -20,15 +18,8 @@ final _blue = groupSchedule(
 );
 final _white = groupSchedule(2, 'White collar', status: GroupScheduleStatus.noSchedule);
 final _mixed = groupSchedule(3, 'Mixed', status: GroupScheduleStatus.noSingleGroupEmployees);
-final _differ = groupSchedule(
-  4,
-  'Apprentices',
-  status: GroupScheduleStatus.employeesDiffer,
-  variants: [
-    ScheduleVariant(employeeCount: 2, workDays: workDays([1], '08:00', '16:00'), breaks: const []),
-    ScheduleVariant(employeeCount: 1, workDays: workDays([1], '09:00', '17:00'), breaks: const []),
-  ],
-);
+/// The page the wizard opens over; it is opened from a group's page.
+const _host = ValueKey('host');
 
 Future<FakeSchedulesApi> _pump(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1440, 1400);
@@ -40,21 +31,16 @@ Future<FakeSchedulesApi> _pump(WidgetTester tester) async {
       translations: Translations.english(),
       child: MaterialApp(
         theme: JitanTheme.light(),
-        home: Scaffold(body: SchedulesScreen(api: api)),
+        home: const Scaffold(body: SizedBox(key: _host)),
       ),
     ),
   );
   return api;
 }
 
-Future<void> _loaded(WidgetTester tester, FakeSchedulesApi api, [List<GroupSchedule>? groups]) async {
-  api.succeedList(groups ?? [_blue, _white, _mixed]);
-  await tester.pump();
-}
-
 /// The schedule wizard on its own, for every group.
 Future<void> _openAdd(WidgetTester tester, FakeSchedulesApi api) async {
-  unawaited(showScheduleDialog(tester.element(find.byType(SchedulesScreen)), api: api, groups: [_blue, _white, _mixed]));
+  unawaited(showScheduleDialog(tester.element(find.byKey(_host)), api: api, groups: [_blue, _white, _mixed]));
   await tester.pump();
   api.succeedOptions();
   await tester.pumpAndSettle();
@@ -97,60 +83,10 @@ Future<void> _fillHours(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('loading, then one row per group (1547:2): days and hours and break; the counts on the tabs', (tester) async {
+  testWidgets('Hours and Rules on one page; one save closes it with what was saved', (tester) async {
     final api = await _pump(tester);
-    expect(find.text('Loading schedules…'), findsOneWidget);
-
-    await _loaded(tester, api, [_blue, _white, _mixed, _differ]);
-
-    expect(find.text('Status'), findsNothing, reason: 'only the exception is tagged');
-    for (final header in ['Group', 'Days & hours', 'Break']) {
-      expect(find.text(header), findsWidgets, reason: header);
-    }
-    expect(find.text('Rounding'), findsNothing, reason: 'in the pop-up, not the table');
-    expect(find.text('Mon–Fri 08:00–16:30'), findsOneWidget);
-    expect(find.text('30 min'), findsOneWidget);
-    expect(find.text('2 groups'), findsNothing, reason: 'the counts are on the tabs');
-    expect(find.text('2'), findsOneWidget, reason: 'All 2: White collar and Mixed have none, no row');
-    expect(find.text('1'), findsNWidgets(2), reason: 'Active 1, Different hours 1');
-    expect(find.text('Different hours'), findsNWidgets(2), reason: 'the tab and the tag after Apprentices');
-  });
-
-  testWidgets('nothing yet: a calm page with Add schedule (1548:618)', (tester) async {
-    final api = await _pump(tester);
-    await _loaded(tester, api, [_white]);
-
-    expect(find.text('No schedules yet'), findsOneWidget);
-    expect(find.text('Give an employee group its work days, hours and break.'), findsOneWidget);
-    expect(find.widgetWithText(JitanPrimaryButton, 'Add schedule'), findsOneWidget, reason: 'one button, not two');
-    expect(find.byType(JitanSearchField), findsNothing);
-  });
-
-  testWidgets('error with retry; then a search or a status that shows nothing says so', (tester) async {
-    final api = await _pump(tester);
-    api.failList(const ApiClientException.network('offline'));
-    await tester.pump();
-
-    await tester.tap(find.text('Unable to load schedules. Try again →'));
-    await tester.pump();
-    expect(api.listCalls, 2);
-    await _loaded(tester, api);
-
-    await tester.tap(find.text('Different hours').first);
-    await tester.pump();
-    expect(find.text('No groups with different hours'), findsOneWidget);
-
-    await tester.tap(find.text('All'));
-    await tester.enterText(find.byType(TextField).first, 'nobody');
-    await tester.pump();
-    expect(find.text('No matching groups'), findsOneWidget);
-    expect(find.text('Try another name.'), findsOneWidget);
-  });
-
-  testWidgets('Add schedule: Hours and Rules on one page; one save, then a toast and the list reloads', (tester) async {
-    final api = await _pump(tester);
-    await _loaded(tester, api);
-    await tester.tap(find.text('Add schedule'));
+    GroupSchedule? saved;
+    unawaited(showScheduleDialog(tester.element(find.byKey(_host)), api: api, groups: [_blue, _white, _mixed]).then((s) => saved = s));
     await tester.pump();
     api.succeedOptions();
     await tester.pumpAndSettle();
@@ -169,9 +105,6 @@ void main() {
 
     api.writeResult = groupSchedule(2, 'White collar', work: workDays([1], '08:00', '16:30'), breakDays: breaks([1], '12:00', 30));
     await tester.tap(find.text('Save schedule'));
-    await tester.pump();
-    await tester.pump();
-    await _loaded(tester, api, [_blue, api.writeResult!, _mixed]);
     await tester.pumpAndSettle();
 
     final (method, groupId, request as SetGroupScheduleRequest) = api.writes.single;
@@ -179,12 +112,11 @@ void main() {
     expect([for (final d in request.workHours.days) (d.dayId, d.start, d.finish)], [(11, '08:00', '16:30')]);
     expect(request.breakMinutes, 30);
     expect(find.text('Create schedule'), findsNothing);
-    expect(find.text('Schedule saved for White collar.'), findsOneWidget);
+    expect(saved?.group.name, 'White collar', reason: 'the page that opened it says so and reloads');
   });
 
   testWidgets('the explanations are behind an ⓘ on each line', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
     List<String> infos() => [for (final i in tester.widgetList<JitanInfoIcon>(find.byType(JitanInfoIcon))) i.message];
 
@@ -198,7 +130,6 @@ void main() {
 
   testWidgets('times are typed in and tidied: "730" becomes "07:30"', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
     await _chooseGroup(tester, 'White collar');
 
@@ -213,7 +144,6 @@ void main() {
 
   testWidgets('finish before start: Save stops, and the finish is marked', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
     await _chooseGroup(tester, 'White collar');
     await _tapDay(tester, 'Mon');
@@ -230,7 +160,6 @@ void main() {
 
   testWidgets('"Set hours per day": a line per chosen day with its own times; and back', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
     await _chooseGroup(tester, 'White collar');
     for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']) {
@@ -257,7 +186,6 @@ void main() {
 
   testWidgets('the panel keeps one size when hours per day open and close', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
     Size size() => tester.getSize(find.byType(JitanSidePanel));
 
@@ -275,7 +203,6 @@ void main() {
 
   testWidgets('choosing a group that has a schedule opens it to edit, filled in (Figma 1707:191)', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
 
     await _chooseGroup(tester, 'Blue collar');
@@ -297,7 +224,6 @@ void main() {
 
   testWidgets('the Group list says which groups have a schedule (Figma 1707:2)', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
 
     await tester.tap(find.text('Choose a group'));
@@ -307,7 +233,6 @@ void main() {
 
   testWidgets('round day buttons: chosen days are dark', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
     await _chooseGroup(tester, 'White collar');
 
@@ -325,7 +250,6 @@ void main() {
 
   testWidgets('a group nobody is only in is blocked', (tester) async {
     final api = await _pump(tester);
-    await _loaded(tester, api);
     await _openAdd(tester, api);
 
     await _chooseGroup(tester, 'Mixed');
@@ -334,57 +258,4 @@ void main() {
     expect(_button(tester, 'Save schedule'), isNull);
   });
 
-  testWidgets('a row opens its pop-up (1552:386); Remove break asks, sends, and a toast follows', (tester) async {
-    final api = await _pump(tester);
-    await _loaded(tester, api);
-
-    await tester.tap(find.text('Blue collar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Active · 3 employees'), findsOneWidget);
-    for (final text in ['Mon–Fri', '08:00 – 16:30', '30 min', '5 min arriving · 5 min leaving', 'Start up, finish down · 15 min']) {
-      expect(find.text(text), findsWidgets, reason: text);
-    }
-    expect(find.text('Open group'), findsOneWidget);
-    expect(find.text('Remove hours'), findsOneWidget);
-    await tester.tap(find.text('Remove break'));
-    await tester.pumpAndSettle();
-    expect(find.text('Remove the break of Blue collar?'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Remove break'));
-    await tester.pump();
-    expect(api.writes.single.$1, 'removeBreaks');
-    await _loaded(tester, api, [_white]);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Remove the break of Blue collar?'), findsNothing);
-    expect(find.text('Break removed from Blue collar.'), findsOneWidget);
-  });
-
-  testWidgets('a group whose employees differ says so in its pop-up', (tester) async {
-    final api = await _pump(tester);
-    await _loaded(tester, api, [_differ]);
-
-    await tester.tap(find.text('Apprentices'));
-    await tester.pumpAndSettle();
-    expect(find.text('Different hours · 3 employees'), findsOneWidget);
-    expect(find.text('Employees have different hours'), findsOneWidget);
-    expect(find.text('Edit gives all of them the same schedule.'), findsOneWidget);
-  });
-
-  testWidgets('the pop-up → Edit opens the wizard filled in, the group under the title', (tester) async {
-    final api = await _pump(tester);
-    await _loaded(tester, api);
-
-    await tester.tap(find.text('Blue collar'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Edit'));
-    await tester.pump();
-    api.succeedOptions();
-    await tester.pumpAndSettle();
-
-    expect(find.text('Edit schedule'), findsOneWidget);
-    expect(find.text('Blue collar'), findsWidgets);
-    expect(find.byType(JitanInlineSelect<int>), findsOneWidget, reason: 'only the break; the group is fixed');
-    expect(find.text('08:00'), findsOneWidget);
-  });
 }

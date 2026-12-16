@@ -32,7 +32,6 @@ abstract final class AdminTextKeys {
 
   static const navCompanies = 'nav.companies';
   static const navEmployees = 'nav.employees';
-  static const navSchedules = 'nav.schedules';
   static const navGroups = 'nav.groups';
   static const navTimeRecords = 'nav.timeRecords';
 
@@ -102,11 +101,11 @@ abstract final class AdminTextKeys {
 
 
   static const employeeNoMatchTitle = 'employee.noMatch.title';
-
-  /// Argument: `{search}`.
   static const employeeNoMatchMessage = 'employee.noMatch.message';
   static const employeeNoCompanyTitle = 'employee.noCompany.title';
   static const employeeNoCompanyMessage = 'employee.noCompany.message';
+
+  /// Argument: `{search}`.
 
   // Import employees (Figma 1419:2 … 1419:404)
   static const employeeImportAction = 'employee.import.action';
@@ -491,16 +490,7 @@ abstract final class AdminTextKeys {
   static const assignmentsTabAccess = 'employee.assignments.tab.access';
 
   // Schedules (Figma HR / Schedules 1317:2 to 1333:196)
-  static const scheduleTitle = 'schedule.title';
-  static const scheduleListLoadFailed = 'schedule.list.loadFailed';
   static const scheduleInfoHours = 'schedule.info.hours';
-  static const scheduleFilterAll = 'schedule.filter.all';
-  static const scheduleNoDifferTitle = 'schedule.noDiffer.title';
-  static const scheduleNoDifferText = 'schedule.noDiffer.text';
-  static const scheduleNoActiveTitle = 'schedule.noActive.title';
-  static const scheduleNoActiveText = 'schedule.noActive.text';
-  static const scheduleEmployees = 'schedule.employees';
-  static const scheduleStatusLine = 'schedule.statusLine';
   static const scheduleRowWorkDays = 'schedule.row.workDays';
   static const scheduleRowHours = 'schedule.row.hours';
   static const scheduleRowBreak = 'schedule.row.break';
@@ -516,8 +506,6 @@ abstract final class AdminTextKeys {
   static const scheduleRoundingSame = 'schedule.rounding.same';
   static const scheduleRoundingWordUp = 'schedule.rounding.word.up';
   static const scheduleRoundingWordDown = 'schedule.rounding.word.down';
-  static const scheduleDifferTitle = 'schedule.differ.title';
-  static const scheduleDifferNote = 'schedule.differ.note';
   static const scheduleRemoveHours = 'schedule.remove.hours';
   static const scheduleRemoveBreak = 'schedule.remove.break';
   static const scheduleRemoveHoursTitle = 'schedule.remove.hours.title';
@@ -527,8 +515,6 @@ abstract final class AdminTextKeys {
   static const scheduleRemovedHours = 'schedule.removed.hours';
   static const scheduleRemovedBreak = 'schedule.removed.break';
   static const scheduleChangeFailed = 'schedule.changeFailed';
-  static const scheduleEdit = 'schedule.edit';
-  static const scheduleOpenGroup = 'schedule.openGroup';
   static const scheduleStepHours = 'schedule.step.hours';
   static const scheduleStepRules = 'schedule.step.rules';
   static const scheduleFormPerDay = 'schedule.form.perDay';
@@ -541,16 +527,6 @@ abstract final class AdminTextKeys {
   static const scheduleDayLetter5 = 'schedule.day.letter.5';
   static const scheduleDayLetter6 = 'schedule.day.letter.6';
   static const scheduleDayLetter7 = 'schedule.day.letter.7';
-  static const scheduleAddAction = 'schedule.add.action';
-  static const scheduleListSubtitle = 'schedule.list.subtitle';
-  static const scheduleSearch = 'schedule.search';
-  static const scheduleListLoading = 'schedule.list.loading';
-  static const scheduleColumnName = 'schedule.column.name';
-  static const scheduleStatusDiffer = 'schedule.status.differ';
-  static const scheduleEmptyTitle = 'schedule.empty.title';
-  static const scheduleEmptyMessage = 'schedule.empty.message';
-  static const scheduleNoMatchTitle = 'schedule.noMatch.title';
-  static const scheduleNoMatchMessage = 'schedule.noMatch.message';
   static const scheduleSaved = 'schedule.saved';
   static const scheduleDayShort1 = 'schedule.day.short.1';
   static const scheduleDayShort2 = 'schedule.day.short.2';
@@ -587,8 +563,6 @@ abstract final class AdminTextKeys {
   static const scheduleErrorDays = 'schedule.error.days';
   static const scheduleFormTimeHint = 'schedule.form.timeHint';
   static const scheduleFormMinutesUnit = 'schedule.form.minutesUnit';
-  static const scheduleColumnDaysHours = 'schedule.column.daysHours';
-  static const scheduleColumnBreak = 'schedule.column.break';
   static const scheduleBreakMinutes = 'schedule.breakMinutes';
   static const scheduleFormConflict = 'schedule.form.conflict';
   static const scheduleErrorBreakIncomplete = 'schedule.error.breakIncomplete';
@@ -624,11 +598,12 @@ abstract final class AdminTextKeys {
   static const groupsFilterAll = 'groups.filter.all';
   static const groupsColumnName = 'groups.column.name';
   static const groupsColumnEmployees = 'groups.column.employees';
-  static const groupsColumnSchedule = 'groups.column.schedule';
+  static const groupsColumnHours = 'groups.column.hours';
+  static const groupsColumnBreak = 'groups.column.break';
+  static const groupsHoursNoneShort = 'groups.hours.noneShort';
   static const groupsNoEmployees = 'groups.noEmployees';
   static const groupsScheduleNone = 'groups.schedule.none';
   static const groupsScheduleDiffer = 'groups.schedule.differ';
-  static const groupsScheduleNoOwn = 'groups.schedule.noOwn';
   static const groupsLoading = 'groups.loading';
   static const groupsEmptyMessage = 'groups.empty.message';
   static const groupsNoMatchMessage = 'groups.noMatch.message';
@@ -672,22 +647,16 @@ abstract final class AdminTextKeys {
   // Group page (Figma 1455:2)
   static const groupDetailBack = 'group.detail.back';
   static const groupDetailEmployeeCount = 'group.detail.employeeCount';
-  static const groupDetailCompanyCount = 'group.detail.companyCount';
   static const groupDetailInactiveText = 'group.detail.inactiveText';
   static const groupDetailNoBreak = 'group.detail.noBreak';
-  static const groupDetailNoticeOne = 'group.detail.notice.single';
-  static const groupDetailNoticeMany = 'group.detail.notice.several';
-  static const groupDetailNoticeAction = 'group.detail.notice.action';
   static const groupDetailEmployees = 'group.detail.employees';
   static const groupDetailSearch = 'group.detail.search';
   static const groupDetailAddEmployees = 'group.detail.addEmployees';
   static const groupDetailColumnEmployee = 'group.detail.column.employee';
-  static const groupDetailColumnCompanies = 'group.detail.column.companies';
-  static const groupDetailColumnOtherGroups = 'group.detail.column.otherGroups';
-  static const groupDetailColumnHours = 'group.detail.column.hours';
-  static const groupDetailHoursThisGroup = 'group.detail.hours.thisGroup';
+  static const groupDetailColumnCompany = 'group.detail.column.company';
+  static const groupDetailHoursOther = 'group.detail.hours.fromGroup';
+  static const groupDetailToLookAt = 'group.detail.toLookAt';
   static const groupDetailHoursNeedsChoice = 'group.detail.hours.needsChoice';
-  static const groupDetailHoursNone = 'group.detail.hours.none';
   static const groupDetailRemove = 'group.detail.remove';
   static const groupDetailEmployeesNone = 'group.detail.employeesNone';
   static const groupDetailEmployeesNoneText = 'group.detail.employeesNoneText';
@@ -708,7 +677,6 @@ abstract final class AdminTextKeys {
   static const groupPageLoadFailed = 'group.page.loadFailed';
   static const groupDetailStatusLine = 'group.detail.statusLine';
   static const groupDetailNoEmployees = 'group.detail.noEmployees';
-  static const groupDetailPeople = 'group.detail.people';
   static const groupDetailEdit = 'group.detail.edit';
   static const groupDetailHoursAll = 'group.detail.hoursAll';
   static const groupsCannotDeactivateOk = 'groups.cannotDeactivate.ok';

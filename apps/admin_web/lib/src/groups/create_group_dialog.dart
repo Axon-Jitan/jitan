@@ -169,6 +169,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       const SizedBox(height: 8),
       EmployeePicker(
         enabled: !c.submitting,
+        listAll: false,
         load: (search) => widget.membersApi.candidates(null, search: search),
         selected: c.selected,
         onChanged: c.setSelected,
@@ -184,7 +185,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       if (c.everyoneKeepsHours) ...[
         const SizedBox(height: 12),
         Text(
-          context.t(AdminTextKeys.groupsEmployeesAllKeep, args: {'group': name}),
+          context.t(AdminTextKeys.groupsEmployeesAllKeep, args: {'group': name.isEmpty ? context.t(AdminTextKeys.groupsThisGroup) : name}),
           style: JitanTextStyles.stateMessage.copyWith(fontSize: 13),
         ),
       ],

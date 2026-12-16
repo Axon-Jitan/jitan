@@ -15,6 +15,11 @@ import 'group_state_text.dart';
 /// already in ("Also in White collar"), so HR sees who will have this as
 /// their only group. A ticked employee can carry a small choice on the
 /// right ([trailing], e.g. whose hours they work).
+///
+/// Add employees lists everyone to choose from. Create group
+/// ([listAll] off; Figma `HR / Groups V4 — create group` `1736:2`, searching
+/// `1736:312`) stays short: at rest only the ticked employees, and while HR
+/// searches, the matches.
 class EmployeePicker extends StatefulWidget {
   const EmployeePicker({
     super.key,
@@ -24,6 +29,7 @@ class EmployeePicker extends StatefulWidget {
     this.enabled = true,
     this.trailing,
     this.listHeight = 280,
+    this.listAll = true,
   });
 
   /// The employees matching a search (`null`: no search).
@@ -41,6 +47,11 @@ class EmployeePicker extends StatefulWidget {
   /// scrolls inside the card. A side panel passes what it has room for.
   final double listHeight;
 
+  /// Whether every employee is listed before a search. Off, the list shows
+  /// the ticked employees until HR searches, and is only as tall as its
+  /// lines (up to [listHeight]).
+  final bool listAll;
+
   @override
   State<EmployeePicker> createState() => _EmployeePickerState();
 }
@@ -57,7 +68,7 @@ class _EmployeePickerState extends State<EmployeePicker> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.listAll) _load();
   }
 
   @override
@@ -84,6 +95,15 @@ class _EmployeePickerState extends State<EmployeePicker> {
     _timer?.cancel();
     _timer = Timer(_searchDelay, () {
       _search = text.trim().isEmpty ? null : text.trim();
+      if (_search == null && !widget.listAll) {
+        // Back to the ticked employees; a search still on its way is dropped.
+        _latest++;
+        setState(() {
+          _employees = null;
+          _failure = null;
+        });
+        return;
+      }
       _load();
     });
   }
@@ -112,7 +132,9 @@ class _EmployeePickerState extends State<EmployeePicker> {
   );
 
   Widget _list(BuildContext context) {
-    final employees = _employees;
+    final chosenOnly = !widget.listAll && _search == null;
+    if (chosenOnly && widget.selected.isEmpty) return const SizedBox.shrink();
+    final employees = chosenOnly ? widget.selected.values.toList() : _employees;
     final Widget? state = _failure != null
         ? GroupStateText(
             context.t(AdminTextKeys.groupsPickerLoadFailed),
@@ -126,7 +148,7 @@ class _EmployeePickerState extends State<EmployeePicker> {
     // One height whether loading, empty or full, so the pop-up never jumps.
     if (state != null) {
       return SizedBox(
-        height: widget.listHeight,
+        height: widget.listAll ? widget.listHeight : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: state,
@@ -134,7 +156,8 @@ class _EmployeePickerState extends State<EmployeePicker> {
       );
     }
     return Container(
-      height: widget.listHeight,
+      height: widget.listAll ? widget.listHeight : null,
+      constraints: widget.listAll ? null : BoxConstraints(maxHeight: widget.listHeight),
       decoration: BoxDecoration(
         color: JitanColors.surface,
         borderRadius: BorderRadius.circular(14),

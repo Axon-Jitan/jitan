@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 
+import '../schedules/schedule_kind.dart';
+
 /// What a group's page is showing.
 sealed class GroupPageState {
   const GroupPageState();
@@ -70,6 +72,23 @@ class GroupPageController extends ChangeNotifier {
   Future<ApiClientException?> remove(GroupMember member) async {
     try {
       await membersApi.remove(groupId, member.id);
+    } on ApiClientException catch (failure) {
+      return failure;
+    }
+    await load();
+    return null;
+  }
+
+  /// Removes the group's work hours or break ([kind]); the failure, or
+  /// `null` once the server confirmed (the page then reloads).
+  Future<ApiClientException?> removeSchedule(ScheduleKind kind) async {
+    try {
+      switch (kind) {
+        case ScheduleKind.workHours:
+          await schedulesApi.removeWorkHours(groupId);
+        case ScheduleKind.breaks:
+          await schedulesApi.removeBreaks(groupId);
+      }
     } on ApiClientException catch (failure) {
       return failure;
     }

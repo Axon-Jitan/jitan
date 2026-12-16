@@ -4,23 +4,35 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
+import '../schedules/schedule_kind.dart';
 import '../schedules/schedule_summary_text.dart';
 
 /// The group's one schedule, when its employees agree on one.
 ScheduleVariant? configuredVariant(GroupSchedule? schedule) =>
     schedule?.status == GroupScheduleStatus.configured && schedule!.variants.length == 1 ? schedule.variants.single : null;
 
-/// "Work hours & break" on the group page (Figma `HR / Groups V2 — a group`
-/// `1554:101`, no hours yet `1556:937`): the grouped card of Schedules with
-/// a small Edit, or one sentence and Set work hours while it has none.
+/// "Work hours & break" on the group page (Figma `HR / Groups V4 — a group`
+/// `1735:96`, no hours yet `1556:937`): the one place a group's days, hours,
+/// break, tolerance and rounding are seen and changed. The grouped card with
+/// a small Edit, or one sentence and Set work hours while it has none; under
+/// it Remove hours and Remove break, quiet and red.
 class GroupHoursPanel extends StatelessWidget {
-  const GroupHoursPanel({super.key, required this.schedule, required this.hasMembers, required this.onEdit});
+  const GroupHoursPanel({
+    super.key,
+    required this.schedule,
+    required this.hasMembers,
+    required this.onEdit,
+    required this.onRemove,
+  });
 
   final GroupSchedule? schedule;
   final bool hasMembers;
 
   /// `null` while the group is inactive.
   final VoidCallback? onEdit;
+
+  /// Remove the work hours or the break; `null` while the group is inactive.
+  final ValueChanged<ScheduleKind>? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -68,8 +80,36 @@ class GroupHoursPanel extends StatelessWidget {
                 ),
               ),
           ],
+          ?_removals(context),
         ],
       ),
+    );
+  }
+
+  /// Remove hours and Remove break, for what the group has.
+  Widget? _removals(BuildContext context) {
+    final remove = onRemove;
+    final group = schedule;
+    if (remove == null || group == null) return null;
+    final kinds = [for (final kind in ScheduleKind.values) if (hasSchedule(group, kind)) kind];
+    if (kinds.isEmpty) return null;
+    return Wrap(
+      spacing: 14,
+      children: [
+        for (final kind in kinds)
+          TextButton(
+            onPressed: () => remove(kind),
+            style: TextButton.styleFrom(
+              foregroundColor: JitanColors.errorStrong,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              minimumSize: Size.zero,
+            ),
+            child: Text(
+              context.t(kind == ScheduleKind.workHours ? AdminTextKeys.scheduleRemoveHours : AdminTextKeys.scheduleRemoveBreak),
+              style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 13, color: JitanColors.errorStrong),
+            ),
+          ),
+      ],
     );
   }
 

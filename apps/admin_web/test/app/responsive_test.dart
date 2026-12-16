@@ -18,7 +18,6 @@ import 'package:admin_web/src/terminals/terminals_screen.dart';
 import 'package:admin_web/src/reports/reports_screen.dart';
 import 'package:admin_web/src/schedules/schedule_form_fields.dart';
 import 'package:admin_web/src/schedules/schedule_dialog.dart';
-import 'package:admin_web/src/schedules/schedules_screen.dart';
 import 'package:admin_web/src/time_records/time_records_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -353,16 +352,6 @@ void main() {
       _fitsTheWindow(tester, width, 'empty Locations');
     });
 
-    testWidgets('Schedules page at $width px', (tester) async {
-      final api = FakeSchedulesApi();
-      await _pump(tester, width, SchedulesScreen(api: api));
-      api.succeedList([blue, white]);
-      await tester.pump();
-
-      _fitsTheWindow(tester, width, 'Schedules');
-      expect(find.text('Blue collar'), findsWidgets);
-    });
-
     testWidgets('Companies page at $width px', (tester) async {
       final api = FakeCompaniesApi();
       final employees = FakeEmployeesApi();
@@ -423,10 +412,8 @@ void main() {
 
     testWidgets('the schedule form, one page, at $width px', (tester) async {
       final api = FakeSchedulesApi();
-      await _pump(tester, width, SchedulesScreen(api: api));
-      api.succeedList([blue, white]);
-      await tester.pump();
-      unawaited(showScheduleDialog(tester.element(find.byType(SchedulesScreen)), api: api, groups: [blue, white]));
+      await _pump(tester, width, const SizedBox.expand(key: ValueKey('page')));
+      unawaited(showScheduleDialog(tester.element(find.byKey(const ValueKey('page'))), api: api, groups: [blue, white]));
       await tester.pump();
       api.succeedOptions();
       await tester.pumpAndSettle();
@@ -467,8 +454,18 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.descendant(of: find.byType(JitanSidePanel), matching: find.byType(TextField)).first, 'Drivers');
       await tester.pump();
+      // Nobody is listed until HR searches; then the matches, then the chosen.
+      final search = find.descendant(of: find.byType(JitanSidePanel), matching: find.byType(TextField)).at(1);
+      await tester.enterText(search, 'fab');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Create group, searching');
       await tester.tap(find.text('Fabian Peeters · FPT'));
       await tester.pump();
+      await tester.enterText(search, '');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      expect(find.text('Fabian Peeters · FPT'), findsOneWidget);
       _fitsTheWindow(tester, width, 'Create group, one page');
       for (final dot in tester.widgetList<ScheduleDayDot>(find.byType(ScheduleDayDot)).take(5).toList()) {
         dot.onPressed!();
@@ -663,26 +660,24 @@ void main() {
       await open('Remove', 'Remove from group?');
     });
 
-    testWidgets('a schedule and Remove break at $width px', (tester) async {
-      final api = FakeSchedulesApi();
-      await _pump(tester, width, SchedulesScreen(api: api));
-      api.succeedList([blue, white]);
+    testWidgets('a group page: Remove hours and Remove break at $width px', (tester) async {
+      final groups = FakeGroupManagementApi([groupOverview(1, 'Blue collar', employees: 1)]);
+      final members = FakeGroupMembersApi()..byGroup[1] = [member(11, 'Fabian', 'Peeters', 'FPT')];
+      final schedules = FakeSchedulesApi();
+      await _pump(tester, width, GroupPage(groupId: 1, groupsApi: groups, membersApi: members, schedulesApi: schedules, scheduleSourceApi: FakeScheduleSourceApi()));
       await tester.pump();
-
-      await tester.tap(find.text('Blue collar').first);
-      await tester.pumpAndSettle();
-      _fitsTheWindow(tester, width, 'a schedule');
-      await tester.tap(find.text('Remove break'));
-      await tester.pumpAndSettle();
-      _fitsTheWindow(tester, width, 'Remove break?');
-    });
-
-    testWidgets('Schedules with nothing to show at $width px', (tester) async {
-      final api = FakeSchedulesApi();
-      await _pump(tester, width, SchedulesScreen(api: api));
-      api.succeedList([white]);
       await tester.pump();
-      _fitsTheWindow(tester, width, 'No schedules yet');
+      schedules.succeedList([blue, white]);
+      await tester.pumpAndSettle();
+
+      for (final label in ['Remove hours', 'Remove break']) {
+        await tester.ensureVisible(find.text(label));
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        _fitsTheWindow(tester, width, '$label?');
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+      }
     });
   }
 

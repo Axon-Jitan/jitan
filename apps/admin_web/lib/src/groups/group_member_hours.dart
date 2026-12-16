@@ -28,8 +28,10 @@ enum GroupMemberHours {
   };
 }
 
-/// A member's [GroupMemberHours] as plain text: "This group" in ink, the
-/// other group muted, "Needs a choice" in amber (Figma `1556:761`).
+/// What the group page says about a member's hours (Figma `HR / Groups V4 —
+/// a group` `1735:96`): only the exceptions. "Choose their hours" in amber
+/// when HR must act, the other group's hours in grey ("White collar’s
+/// hours"), and nothing for someone who simply works this group's hours.
 class GroupMemberHoursText extends StatelessWidget {
   const GroupMemberHoursText({super.key, required this.member, required this.hours});
 
@@ -39,10 +41,12 @@ class GroupMemberHoursText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (text, color) = switch (hours) {
-      GroupMemberHours.thisGroup => (context.t(AdminTextKeys.groupDetailHoursThisGroup), JitanColors.ink),
-      GroupMemberHours.otherGroup => (member.hoursFromGroup ?? '', JitanColors.inkMuted),
       GroupMemberHours.needsChoice => (context.t(AdminTextKeys.groupDetailHoursNeedsChoice), JitanColors.warning),
-      GroupMemberHours.none => (context.t(AdminTextKeys.groupDetailHoursNone), JitanColors.inkMuted),
+      GroupMemberHours.otherGroup => (
+        context.t(AdminTextKeys.groupDetailHoursOther, args: {'group': member.hoursFromGroup ?? ''}),
+        JitanColors.inkMuted,
+      ),
+      GroupMemberHours.thisGroup || GroupMemberHours.none => ('', JitanColors.inkMuted),
     };
     return Text(text, overflow: TextOverflow.ellipsis, style: JitanTextStyles.tableCell.copyWith(color: color));
   }

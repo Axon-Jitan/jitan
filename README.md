@@ -124,8 +124,8 @@ dart run bin/server.dart
   schedule form's days, rounding intervals, tolerances and break lengths.
   `PUT`/`DELETE /schedules/groups/{groupId}/work-hours` and `…/breaks`: set or remove a
   group's work hours and breaks (fresh rows for the group's employees, old rows switched
-  off, audited; saving the same values changes nothing). Staged for the HR Schedules
-  screens. An employee's schedule follows their groups automatically;
+  off, audited; saving the same values changes nothing). Used by the group's page in
+  the HR website (there is no Schedules page: work hours are set on Groups). An employee's schedule follows their groups automatically;
   `GET`/`PUT …/employees/{userId}/assignments/schedule-source` reads or sets which group
   it comes from for employees in several groups
 

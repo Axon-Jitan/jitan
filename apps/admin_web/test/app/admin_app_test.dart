@@ -27,7 +27,7 @@ void main() {
 
     expect(find.text('jitan.'), findsOneWidget);
     final items = tester.widgetList<JitanNavItem>(find.byType(JitanNavItem)).toList();
-    expect(items.map((i) => (i.label, i.selected)), [('Dashboard', true), ('Companies', false), ('Employees', false), ('Locations', false), ('Terminals', false), ('Schedules', false), ('Groups', false), ('Projects', false), ('Time records', false), ('Reports', false)]);
+    expect(items.map((i) => (i.label, i.selected)), [('Dashboard', true), ('Companies', false), ('Employees', false), ('Locations', false), ('Terminals', false), ('Groups', false), ('Projects', false), ('Time records', false), ('Reports', false)]);
     expect(fakes.dashboard.calls, hasLength(1), reason: 'the page loads on open');
   });
 
@@ -37,24 +37,19 @@ void main() {
     await tester.pumpWidget(app(TestServices()));
     await tester.pump();
 
-    expect(find.byType(JitanNavItem), findsNWidgets(10));
+    expect(find.byType(JitanNavItem), findsNWidgets(9));
     for (final unbuilt in ['Exceptions', 'Visitors']) {
       expect(find.text(unbuilt), findsNothing, reason: unbuilt);
     }
   });
 
-  testWidgets('navigates to Schedules from the sidebar', (tester) async {
+  testWidgets('there is no Schedules page: work hours are set on a group (product owner, 2026-12-16)', (tester) async {
     useDesktopSize(tester);
 
-    final services = TestServices();
-    await tester.pumpWidget(app(services));
-    await tester.pump();
-    await tester.tap(find.widgetWithText(JitanNavItem, 'Schedules'));
-    await tester.pump();
+    await tester.pumpWidget(app(TestServices()));
     await tester.pump();
 
-    expect(find.text('Work hours, breaks and rounding of every employee group.'), findsOneWidget);
-    expect(services.schedules.listCalls, 1);
+    expect(find.widgetWithText(JitanNavItem, 'Schedules'), findsNothing);
   });
 
   testWidgets('navigates to Employees from the sidebar', (tester) async {
@@ -102,6 +97,6 @@ void main() {
     await tester.tap(find.byTooltip('Open navigation menu'));
     // Not pumpAndSettle: the page's loading spinner animates indefinitely.
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.byType(JitanNavItem), findsNWidgets(10));
+    expect(find.byType(JitanNavItem), findsNWidgets(9));
   });
 }

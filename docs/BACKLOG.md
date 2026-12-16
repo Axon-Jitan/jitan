@@ -542,6 +542,21 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   All, the × in the search and All companies undo each filter. Reports: Employees / Projects
   are plain tabs, the table rows sit on thin lines. Every panel of both pages has its times
   on thin lines instead of a grey card, and a thin line above the note and buttons.
+- 2026-12-16, **Work hours live in one place: Groups; the Schedules page is gone** (product
+  owner; Figma `HR / Groups V4`: the list `1735:2`, a group `1735:96`, create group
+  `1736:2`, searching `1736:312`, phone `1736:920`). Schedules itself is unchanged in the
+  server and the database; only its own page, menu item and `/schedules` route in the HR
+  website are removed. The Groups list shows Group, Employees, Work hours and Break (a
+  phone: Group and the hours); "No work hours yet" in grey, and a group whose employees
+  have different hours is tagged after its name. The group page says only the exceptions
+  on an employee's line: "Choose their hours" in amber when HR must act (counted in the
+  title, "1 to look at"), the other group's hours in grey, nothing for the rest; the
+  columns are Employee and Company, and the amber band is gone. Work hours & break on that
+  page is the one place to set, change and remove them: Remove hours and Remove break
+  moved there from the Schedules panel. Create group lists only the chosen employees, and
+  the matches while HR searches. Add employees is unchanged. Left to tidy: the schedule
+  panel can still pick a group (`ScheduleFormController.selectGroup`), which nothing in
+  the website opens any more.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

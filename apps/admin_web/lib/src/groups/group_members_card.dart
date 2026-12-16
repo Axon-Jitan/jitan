@@ -8,14 +8,13 @@ import 'group_member_hours.dart';
 
 /// "Employees" on the group page (Figma `HR / Groups V2 — a group`
 /// `1554:101`): a count, a search, Add employees, and one calm row per
-/// member with their companies, other groups and where their work hours
-/// come from; Remove shows while a row is hovered. On a narrow window each
+/// member with their company and, only for the exceptions, what to know
+/// about their hours (Figma `1735:96`); Remove shows while a row is hovered. On a narrow window each
 /// member becomes a small block, with Remove always there.
 class GroupMembersCard extends StatefulWidget {
   const GroupMembersCard({
     super.key,
     required this.groupId,
-    required this.groupName,
     required this.members,
     required this.groupHasHours,
     required this.onAdd,
@@ -24,7 +23,6 @@ class GroupMembersCard extends StatefulWidget {
   });
 
   final int groupId;
-  final String groupName;
   final List<GroupMember> members;
   final bool groupHasHours;
 
@@ -43,8 +41,8 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
   final _search = TextEditingController();
   String _term = '';
 
-  /// Proportional to Figma (230 / 120 / 120 / 150 / 70).
-  static const _flex = [230, 120, 120, 150, 70];
+  /// Proportional to Figma (242 / 182 / 200 / 77).
+  static const _flex = [242, 182, 200, 77];
 
   bool get _active => widget.onAdd != null;
 
@@ -151,17 +149,13 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
       children: [
         for (final (i, key) in [
           AdminTextKeys.groupDetailColumnEmployee,
-          AdminTextKeys.groupDetailColumnCompanies,
-          AdminTextKeys.groupDetailColumnOtherGroups,
-          AdminTextKeys.groupDetailColumnHours,
+          AdminTextKeys.groupDetailColumnCompany,
         ].indexed)
           Expanded(flex: _flex[i], child: Text(context.t(key), style: JitanTextStyles.tableHeader)),
-        Expanded(flex: _flex[4], child: const SizedBox()),
+        Expanded(flex: _flex[2] + _flex[3], child: const SizedBox()),
       ],
     ),
   );
-
-  List<String> _otherGroups(GroupMember member) => [for (final g in member.groups) if (g != widget.groupName) g];
 
   Widget _hours(GroupMember member) {
     final hours = GroupMemberHours.of(member, widget.groupId, groupHasHours: widget.groupHasHours);
@@ -184,35 +178,31 @@ class _GroupMembersCardState extends State<GroupMembersCard> {
 
   /// The row's cells (wide), or its block (narrow), without Remove.
   List<Widget> _cells(BuildContext context, GroupMember member, bool wide) {
-    final others = _otherGroups(member);
+    final hours = GroupMemberHours.of(member, widget.groupId, groupHasHours: widget.groupHasHours);
+    final said = hours == GroupMemberHours.needsChoice || hours == GroupMemberHours.otherGroup;
     if (!wide) {
-      final detail = [member.companies.join(', '), if (others.isNotEmpty) others.join(', ')].where((s) => s.isNotEmpty).join(' · ');
+      final detail = member.companies.join(', ');
       return [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _name(member),
             if (detail.isNotEmpty) ...[const SizedBox(height: 4), Text(detail, style: JitanTextStyles.stateMessage.copyWith(fontSize: 12))],
-            const SizedBox(height: 6),
-            _hours(member),
+            if (said) ...[const SizedBox(height: 6), _hours(member)],
           ],
         ),
       ];
     }
-    Widget text(String value, {bool muted = false}) => Padding(
-      padding: const EdgeInsets.only(right: 12),
-      child: Text(
-        value,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: JitanTextStyles.tableCell.copyWith(color: muted ? JitanColors.inkMuted : null),
-      ),
-    );
     return [
       Expanded(flex: _flex[0], child: _name(member)),
-      Expanded(flex: _flex[1], child: text(member.companies.join(', '))),
-      Expanded(flex: _flex[2], child: text(others.isEmpty ? '—' : others.join(', '), muted: others.isEmpty)),
-      Expanded(flex: _flex[3], child: Align(alignment: Alignment.centerLeft, child: _hours(member))),
+      Expanded(
+        flex: _flex[1],
+        child: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: Text(member.companies.join(', '), maxLines: 1, overflow: TextOverflow.ellipsis, style: JitanTextStyles.tableCell),
+        ),
+      ),
+      Expanded(flex: _flex[2], child: Align(alignment: Alignment.centerLeft, child: _hours(member))),
     ];
   }
 
@@ -263,7 +253,7 @@ class _MemberRowState extends State<_MemberRow> {
             if (widget.wide) ...widget.cells else Expanded(child: widget.cells.single),
             if (widget.wide)
               Expanded(
-                flex: _GroupMembersCardState._flex[4],
+                flex: _GroupMembersCardState._flex[3],
                 // Kept in place while hidden, so rows don't shift on hover.
                 child: Align(alignment: Alignment.centerRight, child: Visibility.maintain(visible: showRemove, child: link)),
               )
