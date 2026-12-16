@@ -25,6 +25,8 @@
 // store it: employees, groups, schedules, places and projects through the API
 // (audited), and four weeks of starts, finishes, project switches and trips
 // through the same services the phone uses (actual and rounded rows, audit).
+// A trip goes from the employee's workplace to a client site and back, so
+// Reports have kilometres.
 
 import 'dart:convert';
 import 'dart:io';
@@ -407,6 +409,13 @@ Future<void> _registrations(
     await activities.switchTo(user, SwitchActivityRequest(kind: kind, at: moment, projectId: project));
   }
 
+  /// A trip as the phone registers one on Automatic (D40): left one place,
+  /// arrived at the other.
+  Future<void> trip(int user, int from, int to, DateTime left, DateTime arrived) async {
+    _now = arrived.add(const Duration(minutes: 1));
+    await activities.registerTrip(user, TripRequest(fromAddressId: from, toAddressId: to, leftAt: left, arrivedAt: arrived));
+  }
+
   if (thisMorning) {
     final realNow = DateTime.now().toUtc();
     var arrived = 0;
@@ -418,9 +427,10 @@ Future<void> _registrations(
         // On the road to a client site; one has arrived already.
         final site = clientSites[i % clientSites.length];
         final leaves = arrives.add(Duration(minutes: 8 + _random.nextInt(8)));
-        await switchTo(w.id, ActivityKind.transport, leaves, site);
         if (i % 2 == 0 && leaves.add(const Duration(minutes: 20)).isBefore(realNow)) {
-          await switchTo(w.id, ActivityKind.clientOnSite, leaves.add(const Duration(minutes: 20)), site);
+          await trip(w.id, w.home, site, leaves, leaves.add(const Duration(minutes: 20)));
+        } else {
+          await switchTo(w.id, ActivityKind.transport, leaves, null);
         }
       }
       arrived++;
@@ -444,15 +454,15 @@ Future<void> _registrations(
       await register(w.id, RegistrationBoundary.start, arrives, place: geofence ? w.home : null);
 
       if (w.blue) {
-        // Most days on a client project: drive there, work, drive back.
+        // Most days on a client project: drive there from the workplace,
+        // work, drive back.
         final site = clientSites[(i + back ~/ 5) % clientSites.length];
         if (_random.nextInt(100) < 80) {
           final leaves = arrives.add(Duration(minutes: 10 + _random.nextInt(15)));
-          await switchTo(w.id, ActivityKind.transport, leaves, site);
-          final there = leaves.add(Duration(minutes: 25 + _random.nextInt(35)));
-          await switchTo(w.id, ActivityKind.clientOnSite, there, site);
-          final home = at(day, finish - 40 - _random.nextInt(20));
-          await switchTo(w.id, ActivityKind.transport, home, site);
+          final drive = Duration(minutes: 25 + _random.nextInt(35));
+          await trip(w.id, w.home, site, leaves, leaves.add(drive));
+          final back = at(day, finish - 30 - _random.nextInt(10));
+          await trip(w.id, site, w.home, back.subtract(drive), back);
         } else {
           await switchTo(w.id, ActivityKind.internal, arrives.add(const Duration(minutes: 5)), internal);
         }
