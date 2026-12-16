@@ -136,15 +136,15 @@ void main() {
   final white = groupSchedule(2, 'White collar', status: GroupScheduleStatus.noSchedule);
 
   for (final width in _widths) {
-    testWidgets('Projects and Add project at $width px', (tester) async {
+    testWidgets('Projects and a project at $width px', (tester) async {
       final api = FakeProjectsApi()..projects = [projectDetails(), projectDetails(id: 4, name: 'A project with a really rather long name indeed')];
       await _pump(tester, width, ProjectsScreen(api: api, locationsApi: FakeLocationsApi(), maps: null));
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Projects');
 
-      await tester.tap(find.text('Add project'));
+      await tester.tap(find.text('P-1042 Office refurbishment'));
       await _settle(tester);
-      _fitsTheWindow(tester, width, 'Add project');
+      _fitsTheWindow(tester, width, 'A project');
     });
 
     testWidgets('Lists and one list at $width px', (tester) async {

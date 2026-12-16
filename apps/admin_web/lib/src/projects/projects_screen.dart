@@ -11,10 +11,11 @@ import 'project_dialog.dart';
 import 'projects_controller.dart';
 import 'projects_table.dart';
 
-/// HR/Admin "Projects" (Figma `HR / Projects V3` `1705:2`, D43, D44):
-/// what employees can choose to work on, added by HR until SAP is
-/// connected. A row opens the project; nothing yet, no match, loading and
-/// error as on the other lists.
+/// HR/Admin "Projects" (Figma `HR / Projects V4` `1731:2`, nothing yet
+/// `1731:95`; D43, D44): what employees can choose to work on. Nothing is
+/// added here (product owner, 2026-12-16): a row opens the project to change
+/// it or switch it off; nothing yet, no match, loading and error as on the
+/// other lists.
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({super.key, required this.api, required this.locationsApi, required this.maps, this.clock});
 
@@ -41,13 +42,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   /// The pop-up says what was saved itself; the list reloads after.
-  Future<void> _open([ProjectSummary? project]) async {
+  Future<void> _open(ProjectSummary project) async {
     final changed = await showProjectDialog(
       context,
       api: widget.api,
       locationsApi: widget.locationsApi,
       maps: widget.maps,
-      projectId: project?.id,
+      project: project,
     );
     if (changed) await _controller.load();
   }
@@ -64,7 +65,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // With projects to show, the toolbar says it all: the counts are on the tabs, Add is beside them.
+          // With projects to show, the toolbar says it all: the counts are on the tabs.
           JitanPageHeader(
             title: context.t(AdminTextKeys.projectsTitle),
             subtitle: _hasRecords ? null : context.t(AdminTextKeys.projectsSubtitle),
@@ -76,9 +77,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// One line, all one height (Figma `1705:2`), as on Companies: at the left
-  /// what is shown, plain tabs with their counts; at the right search and
-  /// Add. Narrower, the tabs go above the other two.
+  /// One line, all one height (Figma `1731:2`): at the left what is shown,
+  /// plain tabs with their counts; at the right the search. Narrower, the
+  /// tabs go above it.
   Widget _toolbar(BuildContext context) {
     final state = _controller.state;
     final projects = state is ProjectsLoaded ? state.projects : const <ProjectSummary>[];
@@ -106,32 +107,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       value: _controller.status,
       onChanged: _controller.updateStatus,
     );
-    final add = JitanPrimaryButton(
-      label: context.t(AdminTextKeys.projectAdd),
-      icon: Icons.add,
-      height: JitanDimensions.controlHeight,
-      onPressed: _open,
-    );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < JitanDimensions.phoneBreakpoint) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search, add]);
-        }
         if (constraints.maxWidth < _oneLineFrom) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 12,
-            children: [
-              tabs,
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(child: search),
-                  add,
-                ],
-              ),
-            ],
-          );
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [tabs, search]);
         }
         return Row(
           spacing: 12,
@@ -140,15 +119,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               child: Align(alignment: Alignment.centerLeft, child: tabs),
             ),
             SizedBox(width: 260, child: search),
-            add,
           ],
         );
       },
     );
   }
 
-  /// From this width the tabs, the search and Add fit on one line.
-  static const _oneLineFrom = 860.0;
+  /// From this width the tabs and the search fit on one line.
+  static const _oneLineFrom = 720.0;
 
   Widget _content(BuildContext context) => switch (_controller.state) {
     ProjectsLoading() => _line(GroupStateText(context.t(AdminTextKeys.projectsLoading))),
@@ -157,8 +135,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       child: JitanEmptyPage(
         title: context.t(AdminTextKeys.projectsEmptyTitle),
         message: context.t(AdminTextKeys.projectsEmpty),
-        actionLabel: context.t(AdminTextKeys.projectAdd),
-        onAction: _open,
       ),
     ),
     ProjectsLoaded() => switch (_controller.visible) {

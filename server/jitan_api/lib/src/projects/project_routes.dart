@@ -14,7 +14,11 @@ import 'project_service.dart';
 /// `1512:2` …). A project belongs to no company in Jitan (SAP knows it), so
 /// these paths have none: the permission is checked without one.
 ///
-/// - `GET /projects` and `POST /projects` (`ProjectRequest`, 201).
+/// - `GET /projects`.
+/// - `POST /projects` (`ProjectRequest`, 201). No screen calls it since HR
+///   stopped adding projects (2026-12-16); it stays as the one safe way to
+///   add one, for the local sample data today and a SAP connection later
+///   (CLARIFY-17).
 /// - `GET` and `PUT /projects/{id}`.
 /// - `POST /projects/{id}/deactivate` and `/reactivate`.
 class ProjectRoutes {

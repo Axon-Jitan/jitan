@@ -22,8 +22,6 @@ class ProjectsApi {
 
   Future<ProjectDetails> find(int projectId) async => _details(await _transport.getJson('projects/$projectId'));
 
-  Future<ProjectDetails> create(ProjectRequest request) async => _details(await _transport.postJson('projects', request.toJson()));
-
   Future<ProjectDetails> update(int projectId, ProjectRequest request) async =>
       _details(await _transport.putJson('projects/$projectId', request.toJson()));
 

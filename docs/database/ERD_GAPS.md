@@ -608,3 +608,21 @@ Jitan handles it itself, without asking IT, and works with either collation:
    existing names the same way and returns a clear "already exists" error.
 Before going live on IT's database: check for existing lower-case codes and ask IT to
 change them once.
+
+## CLARIFY-17: Who puts projects into Jitan · `OPEN` · IT CLARIFICATION (product owner, 2026-12-16)
+HR no longer adds projects: Add project is gone from HR's Projects page (Figma `1731:2`,
+`1731:95`). HR still changes a project's address and pin and switches it off. Until
+something adds them, **no new project can appear in Jitan**.
+A project is not one row. Whoever adds one must write what `ProjectService.create` writes:
+1. a `tblAddress` row with `addressLogicalName` = `<SAP project number> <project name>`
+   (unique, at most 100 characters), active and not marked for deletion; for a client
+   project the site's address and `addressCoordinates`, for an internal project the
+   coordinates of its workshop;
+2. a `tblAddressLocationType` link to the location type "Project location";
+3. for a client project only, its `tblGeofence` row and the `tblGeofenceAddress` link, so
+   arriving there is recognised.
+The safe way is `POST /projects` (`ProjectRequest`), which does all of it in one
+transaction with its audit row. It stays in the API for that: today its only caller is
+the local sample data (`tool/sample_data.dart`), and a SAP connection is its intended one.
+**To ask IT:** will projects come from SAP automatically, or will IT add them, and through
+the API or straight in the database?

@@ -35,7 +35,6 @@ void main() {
 
     expect((await api.list()).single.fullName, 'P-1057 Cooling towers');
     expect((await api.find(3)).summary.placeName, 'Engis');
-    await api.create(request);
     await api.update(3, request);
     await api.deactivate(3);
     await api.reactivate(3);
@@ -43,7 +42,6 @@ void main() {
     expect(requests.map((r) => '${r.method} ${r.url.path}'), [
       'GET /projects',
       'GET /projects/3',
-      'POST /projects',
       'PUT /projects/3',
       'POST /projects/3/deactivate',
       'POST /projects/3/reactivate',

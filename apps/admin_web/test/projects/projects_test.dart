@@ -79,7 +79,8 @@ void main() {
     api.projects = [];
     await pump(tester);
     expect(find.text('No projects yet'), findsOneWidget);
-    expect(find.widgetWithText(JitanPrimaryButton, 'Add project'), findsOneWidget, reason: 'one button, not two');
+    expect(find.text('Projects appear here once they are in Jitan. They are not added on this page.'), findsOneWidget);
+    expect(find.byType(JitanPrimaryButton), findsNothing, reason: 'nothing is added here');
   });
 
   testWidgets('a failure, with a retry', (tester) async {
@@ -88,50 +89,28 @@ void main() {
     expect(find.text('Unable to load projects. Try again →'), findsOneWidget);
   });
 
-  testWidgets('Add project at our workshop: Project number, name and workshop, then it is saved (Figma 1512:305)', (tester) async {
+  testWidgets('nothing is added here: no Add project, on the page or in a project (1731:2)', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Add project'));
-    await tester.pumpAndSettle();
-    expect(find.text('A client site: arriving there starts work on this project.'), findsOneWidget);
+    expect(find.text('Add project'), findsNothing);
 
-    await tester.tap(find.text('Our workshop'));
+    await tester.tap(find.text('P-1042 Office refurbishment'));
     await tester.pumpAndSettle();
-    expect(find.text('Workshop'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(1), 'P-1100');
-    await tester.enterText(find.byType(TextField).at(2), 'Painting');
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add project').last);
-    await tester.pumpAndSettle();
-
-    expect(api.calls, ['create']);
-    expect((api.saved.single.sapNumber, api.saved.single.name, api.saved.single.workshopId), ('P-1100', 'Painting', 1));
-    expect(find.text('P-1100 Painting'), findsWidgets, reason: 'in the list, and in the toast');
-    expect(find.text('P-1100 Painting added.'), findsOneWidget);
+    expect(find.text('Add project'), findsNothing);
+    expect(find.byType(JitanSegmentedSwitch<bool>), findsNothing, reason: 'the kind is not chosen here');
   });
 
-  testWidgets('switching to our workshop keeps the panel one size (1562:350)', (tester) async {
+  testWidgets('a project is changed and saved: its number and name', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Add project'));
-    await tester.pumpAndSettle();
-    final popup = find.byType(JitanSidePanel);
-    final first = tester.getSize(popup);
-    await tester.tap(find.text('Our workshop'));
-    await tester.pumpAndSettle();
-    expect(tester.getSize(popup), first);
-    expect(find.text('Almeco workshop · its own area'), findsOneWidget, reason: 'the only workshop, already chosen, on the map');
-  });
-
-  testWidgets('a client site can’t be saved before it has a street and a pin', (tester) async {
-    await pump(tester);
-    await tester.tap(find.text('Add project'));
+    await tester.tap(find.text('P-0990 Cleaning the workshop'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(1), 'P-1200');
-    await tester.enterText(find.byType(TextField).at(2), 'Roof');
+    await tester.enterText(find.widgetWithText(TextField, 'Cleaning the workshop'), 'Painting');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Save'));
     await tester.pumpAndSettle();
 
-    final add = tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Add project').last);
-    expect(add.onPressed, isNull);
+    expect(api.calls, ['update 4']);
+    expect((api.saved.single.sapNumber, api.saved.single.name, api.saved.single.workshopId), ('P-0990', 'Painting', 1));
   });
 
   testWidgets('a row opens its project by name (1562:101); it keeps its kind; Save waits for a change; Deactivate asks first', (tester) async {
@@ -169,7 +148,7 @@ void main() {
     expect(find.text('P-0871 Customer installation reactivated.'), findsOneWidget);
   });
 
-  testWidgets('Add project at a client site: Search an address fills the address and moves to the number (1706:180)', (tester) async {
+  testWidgets('a project at a client site: Search an address fills the address (1706:2)', (tester) async {
     final geocoder = FakeGeocoder()
       ..suggestions = [
         const AddressSuggestion(
@@ -183,7 +162,7 @@ void main() {
         ),
       ];
     await pump(tester, maps: fakeLocationMaps(geocoder: geocoder));
-    await tester.tap(find.text('Add project'));
+    await tester.tap(find.text('P-1042 Office refurbishment'));
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -196,9 +175,12 @@ void main() {
 
     expect(find.widgetWithText(TextField, 'Industriepark'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Waregem'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('Our workshop'));
+  testWidgets('a project at our workshop has no address of its own', (tester) async {
+    await pump(tester, maps: fakeLocationMaps(geocoder: FakeGeocoder()));
+    await tester.tap(find.text('P-0990 Cleaning the workshop'));
     await tester.pumpAndSettle();
-    expect(find.byType(AddressSearchField), findsNothing, reason: 'a workshop project has no address of its own');
+    expect(find.byType(AddressSearchField), findsNothing);
   });
 }

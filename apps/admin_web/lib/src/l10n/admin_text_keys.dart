@@ -843,7 +843,6 @@ abstract final class AdminTextKeys {
   static const projectStatusInactiveLine = 'project.form.statusInactive';
   static const projectInactiveTitle = 'project.inactive.title';
   static const projectInactiveNote = 'project.inactive.note';
-  static const projectAdded = 'project.added';
   static const projectSaved = 'project.saved';
   static const projectDeactivated = 'project.deactivated';
   static const projectReactivated = 'project.reactivated';
@@ -857,7 +856,6 @@ abstract final class AdminTextKeys {
   static const projectsLoadFailed = 'project.list.loadFailed';
   static const projectsEmpty = 'project.list.empty';
   static const projectsNoMatch = 'project.list.noMatch';
-  static const projectAdd = 'project.add';
   static const projectColumnProject = 'project.column.project';
   static const projectColumnPlace = 'project.column.place';
   static const projectColumnLastUsed = 'project.column.lastUsed';
@@ -866,10 +864,7 @@ abstract final class AdminTextKeys {
   static const projectPlaceWorkshop = 'project.place.workshop';
   static const projectPlaceWorkshopOnly = 'project.place.workshopOnly';
   static const projectNeverUsed = 'project.neverUsed';
-  static const projectAddTitle = 'project.form.addTitle';
   static const projectEditTitle = 'project.form.editTitle';
-  static const projectClientText = 'project.form.clientText';
-  static const projectWorkshopText = 'project.form.workshopText';
   static const projectKindClient = 'project.form.kindClient';
   static const projectKindWorkshop = 'project.form.kindWorkshop';
   static const projectSapNumber = 'project.form.sapNumber';
@@ -877,7 +872,6 @@ abstract final class AdminTextKeys {
   static const projectWorkshop = 'project.form.workshop';
   static const projectWorkshopHint = 'project.form.workshopHint';
   static const projectChoose = 'project.form.choose';
-  static const projectCreate = 'project.form.create';
   static const projectSave = 'project.form.save';
   static const projectDeactivate = 'project.form.deactivate';
   static const projectReactivate = 'project.form.reactivate';

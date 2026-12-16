@@ -14,36 +14,37 @@ import '../locations/location_map.dart';
 import '../locations/location_map_panel.dart';
 import 'project_workshop_map.dart';
 
-/// Opens Add project, or Edit project for [projectId]. Returns `true` when
+/// Opens [project] to change it or switch it off. Returns `true` when
 /// something was saved.
 Future<bool> showProjectDialog(
   BuildContext context, {
   required ProjectsApi api,
   required LocationsApi locationsApi,
   required LocationMaps? maps,
-  int? projectId,
+  required ProjectSummary project,
 }) async =>
     await showJitanSidePanel<bool>(
       context,
       barrierDismissible: false,
-      builder: (_) => ProjectDialog(api: api, locationsApi: locationsApi, maps: maps, projectId: projectId),
+      builder: (_) => ProjectDialog(api: api, locationsApi: locationsApi, maps: maps, project: project),
     ) ??
     false;
 
-/// Figma `HR / Projects V3`: a project at a client site (`1706:2`), Add
-/// project (`1706:180`), inactive (`1706:365`). The kind is chosen when
-/// adding and said under the name after that. A client site has the address
+/// Figma `HR / Projects V3`: a project at a client site (`1706:2`), inactive
+/// (`1706:365`). Projects are not added in Jitan (product owner,
+/// 2026-12-16); the kind is said under the name. A client site has the address
 /// search, the map with its pin and area, and the address; our workshop has
 /// the workshop on the map and its choice. Save waits for a change;
 /// Deactivate asks first (`1562:605`); an inactive project says so in a band
 /// with Reactivate, which does not ask.
 class ProjectDialog extends StatefulWidget {
-  const ProjectDialog({super.key, required this.api, required this.locationsApi, required this.maps, this.projectId});
+  const ProjectDialog({super.key, required this.api, required this.locationsApi, required this.maps, required this.project});
 
   final ProjectsApi api;
   final LocationsApi locationsApi;
   final LocationMaps? maps;
-  final int? projectId;
+  /// The project as the list has it: its name is the title while it loads.
+  final ProjectSummary project;
 
   @override
   State<ProjectDialog> createState() => _ProjectDialogState();
@@ -58,19 +59,19 @@ class _ProjectDialogState extends State<ProjectDialog> {
   /// What a client site's panel holds besides its map: the title, the area,
   /// the fields and the buttons; then what only some panels have.
   static const _restHeight = 579.0;
-  static const _kindHeight = 58.0;
   static const _searchHeight = 60.0;
   static const _inactiveBandHeight = 84.0;
 
   final _sapFocus = FocusNode();
 
-  bool get _inactive => _details?.summary.isActive == false;
+  ProjectSummary get _summary => _details?.summary ?? widget.project;
+
+  bool get _inactive => !_summary.isActive;
 
   /// A client site's map takes the height the window has left.
   double _siteMapHeight(BuildContext context) {
     final rest =
         _restHeight +
-        (_editing ? 0 : _kindHeight) +
         ((_site?.canSearch ?? false) ? _searchHeight : 0) +
         (_inactive ? _inactiveBandHeight : 0);
     return (MediaQuery.sizeOf(context).height - rest).clamp(_mapMinHeight, _mapMaxHeight);
@@ -81,7 +82,7 @@ class _ProjectDialogState extends State<ProjectDialog> {
   LocationFormController? _site;
   ProjectDetails? _details;
   List<Location> _workshops = const [];
-  bool _clientSite = true;
+  late bool _clientSite = widget.project.isClientSite;
   int? _workshopId;
   bool _loading = true;
   bool _busy = false;
@@ -90,8 +91,6 @@ class _ProjectDialogState extends State<ProjectDialog> {
   bool _saved = false;
   ApiClientException? _failure;
   final _errors = <String, String>{};
-
-  bool get _editing => widget.projectId != null;
 
   @override
   void initState() {
@@ -116,19 +115,18 @@ class _ProjectDialogState extends State<ProjectDialog> {
         for (final l in await widget.locationsApi.list())
           if (l.isActive && l.point != null) l,
       ];
-      final id = widget.projectId;
-      final details = id == null ? null : await widget.api.find(id);
+      final details = await widget.api.find(widget.project.id);
       if (!mounted) return;
       setState(() {
         _workshops = workshops;
         _details = details;
-        _sap.text = details?.summary.sapNumber ?? '';
-        _name.text = details?.summary.name ?? '';
-        _clientSite = details?.summary.isClientSite ?? true;
-        _workshopId = details?.workshopId ?? (workshops.length == 1 ? workshops.single.id : null);
+        _sap.text = details.summary.sapNumber;
+        _name.text = details.summary.name;
+        _clientSite = details.summary.isClientSite;
+        _workshopId = details.workshopId;
         _site = LocationFormController(
           api: widget.locationsApi,
-          location: details?.site,
+          location: details.site,
           geocoder: widget.maps?.geocoder,
         )..addListener(_refresh);
         _loading = false;
@@ -152,10 +150,10 @@ class _ProjectDialogState extends State<ProjectDialog> {
     return _clientSite ? _site?.hasPlace ?? false : _workshopId != null;
   }
 
-  /// Something differs from the stored project (always true when adding).
+  /// Something differs from the stored project.
   bool get _changed {
     final details = _details;
-    if (details == null) return true;
+    if (details == null) return false;
     if (_sap.text.trim() != details.summary.sapNumber.trim() || _name.text.trim() != details.summary.name.trim()) return true;
     return _clientSite ? _site?.changed ?? false : _workshopId != details.workshopId;
   }
@@ -177,16 +175,9 @@ class _ProjectDialogState extends State<ProjectDialog> {
       _errors.clear();
     });
     try {
-      final id = widget.projectId;
-      final saved = id == null ? await widget.api.create(request) : await widget.api.update(id, request);
+      final saved = await widget.api.update(widget.project.id, request);
       if (!mounted) return;
-      showJitanToast(
-        context,
-        context.t(
-          id == null ? AdminTextKeys.projectAdded : AdminTextKeys.projectSaved,
-          args: {'project': saved.summary.fullName},
-        ),
-      );
+      showJitanToast(context, context.t(AdminTextKeys.projectSaved, args: {'project': saved.summary.fullName}));
       Navigator.of(context).pop(true);
     } on ApiClientException catch (e) {
       if (!mounted) return;
@@ -245,7 +236,7 @@ class _ProjectDialogState extends State<ProjectDialog> {
   }
 
   /// The side panel (Figma "HR / Projects V2 — … — side panel", 2026-12-11):
-  /// the kind first, then the map (the client site's pin and area, or the
+  /// the map (the client site's pin and area, or the
   /// workshop's), the fields, and the buttons at the bottom.
   @override
   Widget build(BuildContext context) {
@@ -283,18 +274,6 @@ class _ProjectDialogState extends State<ProjectDialog> {
                   ),
                   const SizedBox(height: 20),
                 ],
-                // The kind is chosen once: after that the line under the name says it.
-                if (!_editing) ...[
-                  JitanSegmentedSwitch<bool>(
-                    options: [
-                      (true, context.t(AdminTextKeys.projectKindClient)),
-                      (false, context.t(AdminTextKeys.projectKindWorkshop)),
-                    ],
-                    value: _clientSite,
-                    onChanged: enabled ? (client) => setState(() => _clientSite = client) : null,
-                  ),
-                  const SizedBox(height: 16),
-                ],
                 if (searching) ...[
                   AddressSearchField(
                     form: site,
@@ -324,19 +303,11 @@ class _ProjectDialogState extends State<ProjectDialog> {
     );
   }
 
-  /// "P-1063 Warehouse upgrade" and its status when editing; the kind's
-  /// sentence when adding.
+  /// "P-1063 Warehouse upgrade", its kind and its status.
   (String, String) _heading(BuildContext context) {
-    final details = _details;
-    if (details == null) {
-      return (
-        context.t(AdminTextKeys.projectAddTitle),
-        context.t(_clientSite ? AdminTextKeys.projectClientText : AdminTextKeys.projectWorkshopText),
-      );
-    }
-    final active = details.summary.isActive;
+    final active = _summary.isActive;
     return (
-      details.summary.fullName,
+      _summary.fullName,
       context.t(
         active ? AdminTextKeys.projectStatusActiveLine : AdminTextKeys.projectStatusInactiveLine,
         args: {'kind': context.t(_clientSite ? AdminTextKeys.projectKindClient : AdminTextKeys.projectKindWorkshop)},
@@ -363,7 +334,6 @@ class _ProjectDialogState extends State<ProjectDialog> {
                     controller: _sap,
                     enabled: enabled,
                     focusNode: _sapFocus,
-                    autofocus: !_editing,
                     maxLength: ProjectRequest.maxSapNumberLength,
                     errorText: _error(ProjectRequest.fieldSapNumber),
                     inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
@@ -499,7 +469,7 @@ class _ProjectDialogState extends State<ProjectDialog> {
       onPressed: idle ? () => Navigator.of(context).pop(_saved) : null,
     ),
     JitanPrimaryButton(
-      label: context.t(_editing ? AdminTextKeys.projectSave : AdminTextKeys.projectCreate),
+      label: context.t(AdminTextKeys.projectSave),
       busy: _busy,
       onPressed: _canSave && _changed && idle ? _save : null,
     ),

@@ -82,7 +82,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(JitanEmptyPage), findsOneWidget);
-      expect(find.byType(JitanPrimaryButton), findsOneWidget);
+      // Nothing is added on Projects (2026-12-16): its empty page has no button.
+      expect(find.byType(JitanPrimaryButton), name == 'Projects' ? findsNothing : findsOneWidget);
       expect(find.byType(JitanSearchField), findsNothing);
       expect(tester.getRect(find.byType(JitanPageHeader)), header);
     });

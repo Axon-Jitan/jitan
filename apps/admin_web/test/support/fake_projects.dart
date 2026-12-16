@@ -43,15 +43,6 @@ class FakeProjectsApi implements ProjectsApi {
   Future<ProjectDetails> find(int projectId) async => projects.firstWhere((p) => p.summary.id == projectId);
 
   @override
-  Future<ProjectDetails> create(ProjectRequest request) async {
-    calls.add('create');
-    saved.add(request);
-    final created = projectDetails(id: 9, sapNumber: request.sapNumber, name: request.name, workshopId: request.workshopId);
-    projects = [...projects, created];
-    return created;
-  }
-
-  @override
   Future<ProjectDetails> update(int projectId, ProjectRequest request) async {
     calls.add('update $projectId');
     saved.add(request);
