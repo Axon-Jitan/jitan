@@ -567,6 +567,13 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   the left and Edit at the right. Deactivate and Rename are at the bottom; an inactive
   group says so and offers Reactivate. What changes in the panel shows in the list behind
   it. The group page and its `/groups/{id}` address are gone.
+- 2026-12-16, **Time records shows five employees on every day** (product owner; Figma
+  `HR / Time records V6` `1743:2`). A day with more than five people shows five and one
+  line for the rest ("3 more not started", "3 more with no registration", "3 more
+  finished on time", or "3 more" when they are not alike), with Show and Hide. The five
+  are those HR should see first: a day to fix or look at, then the other days, then
+  finished on time, not started, no registration. A day with five or fewer shows
+  everyone. A search or a status filter shows every match. The heading counts everyone.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

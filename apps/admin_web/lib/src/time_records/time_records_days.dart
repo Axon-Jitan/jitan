@@ -31,6 +31,14 @@ import 'time_record_text.dart';
 /// day's panel. Only a status HR must act on is amber. A day's many rows that
 /// finished on time fold into one line too ("30 finished on time", Show), so
 /// what is left is what HR should look at.
+///
+/// Figma `HR / Time records V6 — five employees a day` (`1743:2`; product
+/// owner, 2026-12-16): every day shows the same number of people,
+/// [TimeRecordsDays.shownPerDay], so no day shrinks to one name. Those HR
+/// must act on come first, then those working or finished with something to
+/// notice, then on time, not started and no registration. One line stands
+/// for the others and says what they are ("25 more not started", Show); a
+/// day with that many people or fewer shows everyone.
 class TimeRecordsDays extends StatefulWidget {
   const TimeRecordsDays({
     super.key,
@@ -53,31 +61,16 @@ class TimeRecordsDays extends StatefulWidget {
   /// matches is then shown.
   final bool foldNotStarted;
 
-  /// From this many, a day's "Not started" rows fold into one line.
-  static const foldFrom = 2;
-
-  /// From this many, a day's "No registration" rows do: fewer are days HR
-  /// fixes one by one.
-  static const foldNoRegistrationFrom = 5;
-
-  /// From this many, a day's rows that finished on time do. Fewer are a
-  /// small team's day, which HR reads row by row.
-  static const foldOnTimeFrom = 5;
+  /// How many people every day shows before the line for the others.
+  static const shownPerDay = 5;
 
   @override
   State<TimeRecordsDays> createState() => _TimeRecordsDaysState();
 }
 
 class _TimeRecordsDaysState extends State<TimeRecordsDays> {
-  /// The folded lines HR opened.
-  final _opened = <(DateTime, _FoldKind)>{};
-
-  /// What folds, in the order the lines come, each from how many rows.
-  static const _folding = {
-    _FoldKind.onTime: TimeRecordsDays.foldOnTimeFrom,
-    _FoldKind.notStarted: TimeRecordsDays.foldFrom,
-    _FoldKind.noRegistration: TimeRecordsDays.foldNoRegistrationFrom,
-  };
+  /// The days whose line for the others HR opened.
+  final _opened = <DateTime>{};
 
   /// As Figma `1722:2` (265 / 170 / 170, the status and the action in the rest).
   static const _flex = [265, 170, 170, 385, 90];
@@ -94,28 +87,32 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
     final items = <Object>[];
     for (final MapEntry(key: date, value: rows) in groups.entries) {
       items.add((date, rows));
-      int count(_FoldKind kind) => rows.where(kind.has).length;
-      final folded = [
-        if (widget.foldNotStarted)
-          for (final MapEntry(key: kind, value: from) in _folding.entries)
-            if (count(kind) >= from) kind,
-      ];
-      final shown = <Object>[
-        for (final day in rows) if (!folded.any((kind) => kind.has(day))) day,
-        for (final kind in folded) ...[
-          (date: date, kind: kind, count: count(kind)),
-          if (_opened.contains((date, kind))) ...rows.where(kind.has),
-        ],
-      ];
+      final shown = <Object>[...rows];
+      if (widget.foldNotStarted && rows.length > TimeRecordsDays.shownPerDay) {
+        // What HR must act on first, then the rest that says something, then
+        // the quiet kinds; each part keeps the server's order.
+        final ordered = [
+          for (final day in rows) if (_FoldKind.of(day) == null && widget.actionOf(day) != null) day,
+          for (final day in rows) if (_FoldKind.of(day) == null && widget.actionOf(day) == null) day,
+          for (final kind in _FoldKind.values) ...rows.where(kind.has),
+        ];
+        final others = ordered.sublist(TimeRecordsDays.shownPerDay);
+        final kinds = {for (final day in others) _FoldKind.of(day)};
+        shown
+          ..clear()
+          ..addAll(ordered.take(TimeRecordsDays.shownPerDay))
+          ..add((date: date, kind: kinds.length == 1 ? kinds.single : null, count: others.length))
+          ..addAll(_opened.contains(date) ? others : const []);
+      }
       for (final (i, item) in shown.indexed) {
         final first = i == 0, last = i == shown.length - 1;
         items.add(switch (item) {
           final TimeRecordDay day => _Row(day, first: first, last: last),
-          (:final DateTime date, :final _FoldKind kind, :final int count) => _Fold(
+          (:final DateTime date, :final _FoldKind? kind, :final int count) => _Fold(
             date,
             kind,
             count,
-            open: _opened.contains((date, kind)),
+            open: _opened.contains(date),
             first: first,
             last: last,
           ),
@@ -251,14 +248,15 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
     );
   }
 
-  /// "30 finished on time", "29 not started" or "22 with no registration",
-  /// and Show or Hide: one line for everyone of the day it stands for.
+  /// "26 more finished on time", "25 more not started", "20 more with no
+  /// registration", or "12 more" when they are not all alike; and Show or
+  /// Hide: one line for everyone of the day beyond the first few.
   Widget _fold(BuildContext context, _Fold fold, bool phone) {
     final quiet = JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.inkMuted);
     return _line(
       first: fold.first,
       last: fold.last,
-      onTap: () => setState(() => fold.open ? _opened.remove((fold.date, fold.kind)) : _opened.add((fold.date, fold.kind))),
+      onTap: () => setState(() => fold.open ? _opened.remove(fold.date) : _opened.add(fold.date)),
       child: Semantics(
         button: true,
         expanded: fold.open,
@@ -268,9 +266,10 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
               child: Text(
                 context.t(
                   switch (fold.kind) {
-                    _FoldKind.onTime => AdminTextKeys.timeRecordsFoldOnTime,
-                    _FoldKind.notStarted => AdminTextKeys.timeRecordsSummaryNotStarted,
-                    _FoldKind.noRegistration => AdminTextKeys.timeRecordsFoldNoRegistration,
+                    _FoldKind.onTime => AdminTextKeys.timeRecordsMoreOnTime,
+                    _FoldKind.notStarted => AdminTextKeys.timeRecordsMoreNotStarted,
+                    _FoldKind.noRegistration => AdminTextKeys.timeRecordsMoreNoRegistration,
+                    null => AdminTextKeys.timeRecordsMore,
                   },
                   args: {'n': fold.count},
                 ),
@@ -320,7 +319,7 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   }
 }
 
-/// The rows of a day that can stand as one line.
+/// The quiet rows of a day, which come after the others.
 enum _FoldKind {
   onTime,
   notStarted,
@@ -333,14 +332,18 @@ enum _FoldKind {
     notStarted => day.status == TimeRecordStatus.notStarted,
     noRegistration => day.status == TimeRecordStatus.noRegistration,
   };
+
+  /// The kind [day] is, or `null` for a row that says something of its own.
+  static _FoldKind? of(TimeRecordDay day) => values.where((kind) => kind.has(day)).firstOrNull;
 }
 
-/// The line that stands for a day's people of one [kind].
+/// The line that stands for the rest of a day's people: all of one [kind],
+/// or `null` when they differ.
 class _Fold {
   const _Fold(this.date, this.kind, this.count, {required this.open, required this.first, required this.last});
 
   final DateTime date;
-  final _FoldKind kind;
+  final _FoldKind? kind;
   final int count;
   final bool open;
   final bool first;

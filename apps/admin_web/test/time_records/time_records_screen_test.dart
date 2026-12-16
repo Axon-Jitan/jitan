@@ -126,37 +126,50 @@ void main() {
     expect(find.text('View'), findsNothing);
   });
 
-  testWidgets('people who have not started fold into one line that opens; search shows them all; no rows of dashes (Figma 1717:2, 1717:230)', (tester) async {
+  testWidgets('every day shows five people, the rest behind one line that opens; search shows them all; no rows of dashes (Figma 1743:2)', (tester) async {
     TimeRecordDay waiting(int id, String first, String start) => recordDay(id, first, 'Claes', 'C$id', DateTime.utc(2026, 10, 22), TimeRecordStatus.notStarted, plannedStart: start);
+    final names = ['Hanne', 'Jonas', 'Emma', 'Tom', 'Koen', 'Femke', 'Wout'];
     final (api, _) = await _pump(tester);
-    api.succeed([waiting(10, 'Hanne', '08:30'), _working, waiting(11, 'Jonas', '07:45')]);
+    api.succeed([waiting(10, names[0], '08:30'), _working, for (final (i, name) in names.indexed.skip(1)) waiting(10 + i, name, '07:45')]);
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('1 working · 2 not started'), findsOneWidget, reason: 'the day heading');
-    expect(find.text('2 not started'), findsOneWidget, reason: 'the folded line');
-    expect(find.text('Hanne Claes'), findsNothing);
+    expect(find.text('1 working · 7 not started'), findsOneWidget, reason: 'the day heading');
+    expect(find.textContaining('Claes'), findsNWidgets(4), reason: 'five people: who is working and four who have not started');
+    expect(find.text('3 more not started'), findsOneWidget, reason: 'one line for the others');
+    expect(find.text('Wout Claes'), findsNothing);
     expect(find.text('—'), findsNothing);
-    expect(tester.getTopLeft(find.text('Fabian Peeters')).dy, lessThan(tester.getTopLeft(find.text('2 not started')).dy), reason: 'who is working comes first');
+    expect(tester.getTopLeft(find.text('Fabian Peeters')).dy, lessThan(tester.getTopLeft(find.text('Hanne Claes')).dy), reason: 'who is working comes first');
+    expect(find.text('Not started · from 08:30'), findsOneWidget);
 
     await tester.tap(find.text('Show'));
     await tester.pump();
-    expect(find.text('Hanne Claes'), findsOneWidget);
-    expect(find.text('Not started · from 08:30'), findsOneWidget);
-    expect(find.text('Not started · from 07:45'), findsOneWidget);
+    expect(find.textContaining('Claes'), findsNWidgets(7));
     expect(find.text('—'), findsNothing, reason: 'a row without times leaves the columns empty');
 
     await tester.tap(find.text('Hide'));
     await tester.pump();
-    expect(find.text('Hanne Claes'), findsNothing);
+    expect(find.text('Wout Claes'), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, 'Claes');
     await tester.pump(const Duration(milliseconds: 600));
-    api.succeed([waiting(10, 'Hanne', '08:30'), waiting(11, 'Jonas', '07:45')]);
+    api.succeed([for (final (i, name) in names.indexed) waiting(10 + i, name, '08:30')]);
     await tester.pump();
     await tester.pump();
-    expect(find.text('Hanne Claes'), findsOneWidget, reason: 'a search never hides what it found');
+    expect(find.textContaining(' Claes'), findsNWidgets(7), reason: 'a search never hides what it found (the search field holds the eighth "Claes")');
     expect(find.text('Show'), findsNothing);
+  });
+
+  testWidgets('a day with five people or fewer shows everyone, with no line for others', (tester) async {
+    TimeRecordDay waiting(int id, String first) => recordDay(id, first, 'Claes', 'C$id', DateTime.utc(2026, 10, 22), TimeRecordStatus.notStarted, plannedStart: '08:30');
+    final (api, _) = await _pump(tester);
+    api.succeed([_working, for (final (i, name) in ['Hanne', 'Jonas', 'Emma', 'Tom'].indexed) waiting(10 + i, name)]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('Claes'), findsNWidgets(4));
+    expect(find.text('Show'), findsNothing);
+    expect(find.textContaining('more'), findsNothing);
   });
 
   testWidgets('Worked: what a finished day counts as; only a status HR must act on has a dot (Figma 1722:2)', (tester) async {
@@ -175,7 +188,7 @@ void main() {
     }
   });
 
-  testWidgets('five or more who finished on time fold into one line; a late day stays a row; fewer stay rows (Figma 1722:2)', (tester) async {
+  testWidgets('a late day comes before those who finished on time, and the line says what the others are (Figma 1743:2)', (tester) async {
     List<TimeRecordDay> onTime(int n, int day) => [
       for (var i = 0; i < n; i++)
         recordDay(30 + i, 'Lars$i', 'Maes', 'L$i', DateTime.utc(2026, 10, day), TimeRecordStatus.complete, start: _complete.start, finish: _complete.finish)
@@ -184,39 +197,54 @@ void main() {
     final late = recordDay(50, 'Nora', 'Pauwels', 'NPA', DateTime.utc(2026, 10, 21), TimeRecordStatus.complete, start: _complete.start, finish: _complete.finish)
         .copyWith(attendance: DayAttendance.late);
     final (api, _) = await _pump(tester);
-    api.succeed([...onTime(5, 21), late, ...onTime(4, 20)]);
+    api.succeed([...onTime(7, 21), late, ...onTime(4, 20)]);
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('5 finished on time'), findsOneWidget, reason: 'Wednesday: five fold');
-    expect(find.text('Nora Pauwels'), findsOneWidget, reason: 'a late day is what HR should see');
-    expect(find.textContaining('Lars'), findsNWidgets(4), reason: 'Tuesday: four stay rows');
-    expect(tester.getTopLeft(find.text('Nora Pauwels')).dy, lessThan(tester.getTopLeft(find.text('5 finished on time')).dy));
+    expect(find.text('3 more finished on time'), findsOneWidget, reason: 'Wednesday: Nora and four on time, three behind the line');
+    expect(find.textContaining('Lars'), findsNWidgets(8), reason: 'four on Wednesday, and all four of Tuesday');
+    expect(tester.getTopLeft(find.text('Nora Pauwels')).dy, lessThan(tester.getTopLeft(find.text('Lars0 Maes').first).dy), reason: 'a late day is what HR should see first');
+    expect(find.text('Show'), findsOneWidget, reason: 'Tuesday has four people: no line');
 
     await tester.tap(find.text('Show'));
     await tester.pump();
-    expect(find.textContaining('Lars'), findsNWidgets(9));
+    expect(find.textContaining('Lars'), findsNWidgets(11));
     expect(find.text('Hide'), findsOneWidget);
   });
 
-  testWidgets('five or more without a registration fold into one line; fewer stay rows with Fix (Figma 1719:2)', (tester) async {
+  testWidgets('a day many have no registration on: five shown with their Fix, the others behind the line', (tester) async {
     List<TimeRecordDay> none(int n, int day) => [
       for (var i = 0; i < n; i++) recordDay(20 + i, 'Emma$i', 'Smet', 'E$i', DateTime.utc(2026, 10, day), TimeRecordStatus.noRegistration),
     ];
     final (api, _) = await _pump(tester);
-    api.succeed([_complete, ...none(5, 21), _missing, ...none(4, 20)]);
+    api.succeed([_complete, ...none(7, 21), _missing, ...none(4, 20)]);
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('5 with no registration'), findsOneWidget, reason: 'Wednesday: five fold');
-    expect(find.text('5 to review · 1 finished'), findsOneWidget, reason: 'they still count in the heading');
-    expect(find.text('Fix'), findsNWidgets(5), reason: 'Tuesday: the missing finish and four rows, not folded');
-    expect(tester.getTopLeft(find.text('Disan Ssebowa')).dy, lessThan(tester.getTopLeft(find.text('5 with no registration')).dy));
+    expect(find.text('3 more with no registration'), findsOneWidget);
+    expect(find.text('7 to review · 1 finished'), findsOneWidget, reason: 'they all count in the heading');
+    expect(find.text('Fix'), findsNWidgets(9), reason: 'four on Wednesday; Tuesday: the missing finish and four rows');
+    expect(tester.getTopLeft(find.text('Disan Ssebowa')).dy, lessThan(tester.getTopLeft(find.text('Emma0 Smet').first).dy));
 
     await tester.tap(find.text('Show'));
     await tester.pump();
-    expect(find.text('Fix'), findsNWidgets(10));
+    expect(find.text('Fix'), findsNWidgets(12));
     expect(find.text('Hide'), findsOneWidget);
+  });
+
+  testWidgets('when the others are not all alike, the line only counts them', (tester) async {
+    final late = [
+      for (var i = 0; i < 7; i++)
+        recordDay(60 + i, 'Nora$i', 'Pauwels', 'N$i', DateTime.utc(2026, 10, 21), TimeRecordStatus.complete, start: _complete.start, finish: _complete.finish)
+            .copyWith(attendance: DayAttendance.late),
+    ];
+    final (api, _) = await _pump(tester);
+    api.succeed(late);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('Nora'), findsNWidgets(5));
+    expect(find.text('2 more'), findsOneWidget);
   });
 
   testWidgets('Export: the days on the page as a file, one row per employee per day (CSV and Excel)', (tester) async {
