@@ -105,7 +105,7 @@ void main() {
     for (final tab in ['All', 'To review', 'Finished', 'More']) {
       expect(find.text(tab), findsOneWidget, reason: tab);
     }
-    for (final header in ['Employee', 'Counted', 'Actual', 'Method', 'Status']) {
+    for (final header in ['Employee', 'Counted', 'Worked', 'Status']) {
       expect(find.text(header), findsOneWidget, reason: header);
     }
     for (final heading in ['Today', 'Thursday 22 October', 'Yesterday', 'Wednesday 21 October', 'Tuesday', '20 October']) {
@@ -115,13 +115,13 @@ void main() {
     expect(find.text('1 finished'), findsOneWidget);
     expect(find.text('1 to review'), findsOneWidget);
     expect(find.text('08:00 – 16:30'), findsOneWidget);
-    expect(find.text('07:58 – 16:31'), findsOneWidget);
+    expect(find.text('07:58 – 16:31'), findsNothing, reason: 'the actual times are in the day\'s panel');
     expect(find.text('08:15 – …'), findsOneWidget, reason: 'still working');
     expect(find.text('08:15 – —'), findsOneWidget, reason: 'no finish');
     expect(find.text('Registered'), findsOneWidget);
     expect(find.text('Missing finish'), findsOneWidget);
     expect(find.text('Working'), findsOneWidget);
-    expect(find.text('Automatic'), findsOneWidget);
+    expect(find.text('Automatic'), findsNothing, reason: 'the method is in the day\'s panel');
     expect(find.text('Fix'), findsOneWidget, reason: 'only the missing finish asks HR to act');
     expect(find.text('View'), findsNothing);
   });
@@ -157,6 +157,46 @@ void main() {
     await tester.pump();
     expect(find.text('Hanne Claes'), findsOneWidget, reason: 'a search never hides what it found');
     expect(find.text('Show'), findsNothing);
+  });
+
+  testWidgets('Worked: what a finished day counts as; only a status HR must act on has a dot (Figma 1722:2)', (tester) async {
+    final (api, _) = await _pump(tester);
+    api.succeed([_working, _complete.copyWith(workedMinutes: 8 * 60), _missing]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('8h'), findsOneWidget, reason: 'only the finished day has a worked time');
+    JitanStatusLabel label(String text) => tester.widget(find.widgetWithText(JitanStatusLabel, text));
+    expect(label('Missing finish').dot, isTrue);
+    expect(label('Missing finish').color, JitanColors.warning);
+    for (final quiet in ['Registered', 'Working']) {
+      expect(label(quiet).dot, isFalse, reason: quiet);
+      expect(label(quiet).color, JitanColors.inkMuted, reason: quiet);
+    }
+  });
+
+  testWidgets('five or more who finished on time fold into one line; a late day stays a row; fewer stay rows (Figma 1722:2)', (tester) async {
+    List<TimeRecordDay> onTime(int n, int day) => [
+      for (var i = 0; i < n; i++)
+        recordDay(30 + i, 'Lars$i', 'Maes', 'L$i', DateTime.utc(2026, 10, day), TimeRecordStatus.complete, start: _complete.start, finish: _complete.finish)
+            .copyWith(attendance: DayAttendance.onTime),
+    ];
+    final late = recordDay(50, 'Nora', 'Pauwels', 'NPA', DateTime.utc(2026, 10, 21), TimeRecordStatus.complete, start: _complete.start, finish: _complete.finish)
+        .copyWith(attendance: DayAttendance.late);
+    final (api, _) = await _pump(tester);
+    api.succeed([...onTime(5, 21), late, ...onTime(4, 20)]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('5 finished on time'), findsOneWidget, reason: 'Wednesday: five fold');
+    expect(find.text('Nora Pauwels'), findsOneWidget, reason: 'a late day is what HR should see');
+    expect(find.textContaining('Lars'), findsNWidgets(4), reason: 'Tuesday: four stay rows');
+    expect(tester.getTopLeft(find.text('Nora Pauwels')).dy, lessThan(tester.getTopLeft(find.text('5 finished on time')).dy));
+
+    await tester.tap(find.text('Show'));
+    await tester.pump();
+    expect(find.textContaining('Lars'), findsNWidgets(9));
+    expect(find.text('Hide'), findsOneWidget);
   });
 
   testWidgets('five or more without a registration fold into one line; fewer stay rows with Fix (Figma 1719:2)', (tester) async {

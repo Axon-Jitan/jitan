@@ -58,6 +58,7 @@ class HoursReportEmployee {
     this.distanceMetres = 0,
     this.tripsWithoutDistance = 0,
     this.travelMinutes = 0,
+    this.everRegistered = true,
   });
 
   factory HoursReportEmployee.fromJson(Map<String, Object?> json) => HoursReportEmployee(
@@ -73,6 +74,7 @@ class HoursReportEmployee {
     distanceMetres: json.readOptionalInt('distanceMetres') ?? 0,
     tripsWithoutDistance: json.readOptionalInt('tripsWithoutDistance') ?? 0,
     travelMinutes: json.readOptionalInt('travelMinutes') ?? 0,
+    everRegistered: json['everRegistered'] != false,
   );
 
   final int employeeId;
@@ -102,6 +104,11 @@ class HoursReportEmployee {
   /// part of it (D46).
   final int travelMinutes;
 
+  /// `false` for someone who has never registered anything, in any period:
+  /// they do not use Jitan yet, so their planned hours are no shortfall and
+  /// stay out of the totals.
+  final bool everRegistered;
+
   int get differenceMinutes => registeredMinutes - plannedMinutes;
 
   Map<String, Object?> toJson() => {
@@ -117,6 +124,7 @@ class HoursReportEmployee {
     'distanceMetres': distanceMetres,
     'tripsWithoutDistance': tripsWithoutDistance,
     'travelMinutes': travelMinutes,
+    if (!everRegistered) 'everRegistered': false,
   };
 }
 

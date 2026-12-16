@@ -19,17 +19,24 @@ abstract final class TimeRecordText {
     TimeRecordStatus.missingStart => AdminTextKeys.timeRecordsStatusMissingStart,
   });
 
-  /// As Figma `1565:2`: Registered green, Corrected blue, every day HR
-  /// must fix or review amber; Working, Non-work and Not started neutral.
-  static Color statusColor(TimeRecordStatus status) => switch (status) {
-    TimeRecordStatus.complete => JitanColors.success,
-    TimeRecordStatus.corrected => JitanColors.info,
+  /// A day HR must fix or review. Only these stand out (Figma `HR / Time
+  /// records V5` `1722:2`): amber with a dot; every other status is plain
+  /// grey words.
+  static bool needsHr(TimeRecordStatus status) => switch (status) {
     TimeRecordStatus.missingFinish ||
     TimeRecordStatus.missingStart ||
     TimeRecordStatus.pendingReview ||
-    TimeRecordStatus.noRegistration => JitanColors.warning,
-    TimeRecordStatus.working || TimeRecordStatus.nonWork || TimeRecordStatus.notStarted => JitanColors.inkMuted,
+    TimeRecordStatus.noRegistration => true,
+    _ => false,
   };
+
+  /// A status as every list shows it.
+  static Widget statusLabel(String label, TimeRecordStatus status) => JitanStatusLabel(
+    label: label,
+    isPositive: false,
+    color: needsHr(status) ? JitanColors.warning : JitanColors.inkMuted,
+    dot: needsHr(status),
+  );
 
   static String method(BuildContext context, TimeRecordMethod method) => context.t(switch (method) {
     TimeRecordMethod.geofence => AdminTextKeys.timeRecordsMethodGeofence,

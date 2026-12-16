@@ -6,9 +6,11 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'report_text.dart';
 
-/// One row per employee (Figma `HR / Reports V2 — employees` `1571:2`): a
-/// row opens their period, with a › while hovered. On a phone only the name,
-/// the worked hours and a dot for days to review.
+/// One row per employee (Figma `HR / Reports V5` `1722:234`, phone
+/// `1723:890`): a row opens their period, with a › while hovered. A cell with
+/// nothing to say stays empty; kilometres are in the employee's panel. Someone
+/// who never registered anything is grey, with "No registrations yet". On a
+/// phone only the name, the worked hours and a dot for days to review.
 class ReportsTable extends StatelessWidget {
   const ReportsTable({super.key, required this.employees, required this.onOpen});
 
@@ -18,12 +20,13 @@ class ReportsTable extends StatelessWidget {
   /// Column widths proportional to Figma.
   static const _flexEmployee = 270;
   static const _flexHours = 130;
-  static const _flexTravel = 110;
-  static const _flexKilometres = 130;
+  static const _flexTravel = 240;
   static const _flexReview = 180;
-  static const _flexPhoneEmployee = 200;
-  static const _flexPhoneHours = 90;
+  static const _flexPhoneEmployee = 160;
+  static const _flexPhoneHours = 130;
   static const _flexPhoneOpen = 44;
+
+  static final _muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
 
   @override
   Widget build(BuildContext context) {
@@ -39,29 +42,29 @@ class ReportsTable extends StatelessWidget {
         JitanTableColumn(label: t.t(AdminTextKeys.reportRegistered), flex: _flexHours),
         JitanTableColumn(label: t.t(AdminTextKeys.reportDifference), flex: _flexHours),
         JitanTableColumn(label: t.t(AdminTextKeys.reportTravel), flex: _flexTravel),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportColumnKilometres), flex: _flexKilometres),
         JitanTableColumn(label: t.t(AdminTextKeys.reportColumnToReview), flex: _flexReview),
       ],
       rowCount: employees.length,
       cells: (i) {
         final e = employees[i];
+        if (!e.everRegistered) {
+          return [
+            _name(e),
+            Text(ReportText.hours(context, e.plannedMinutes), style: _muted),
+            const SizedBox.shrink(),
+            const SizedBox.shrink(),
+            const SizedBox.shrink(),
+            Text(context.t(AdminTextKeys.reportNoRegistrations), overflow: TextOverflow.ellipsis, style: _muted),
+          ];
+        }
         return [
           _name(e),
           Text(ReportText.hours(context, e.plannedMinutes), style: JitanTextStyles.tableCell),
           Text(ReportText.hours(context, e.registeredMinutes), style: JitanTextStyles.tableCellStrong),
-          Text(ReportText.difference(context, e.differenceMinutes), style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
-          Text(
-            ReportText.travel(context, e),
-            style: e.travelMinutes == 0 ? JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted) : JitanTextStyles.tableCell,
-          ),
-          Text(
-            ReportText.kilometres(context, e),
-            style: JitanTextStyles.tableCell.copyWith(
-              color: e.tripsWithoutDistance > 0 ? JitanColors.warning : JitanColors.inkMuted,
-            ),
-          ),
+          Text(ReportText.difference(context, e.differenceMinutes), style: _muted),
+          Text(ReportText.hoursOrNone(context, e.travelMinutes), style: JitanTextStyles.tableCell),
           e.daysToReview == 0
-              ? Text('—', style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted))
+              ? const SizedBox.shrink()
               : Row(
                   children: [
                     Container(
@@ -87,7 +90,10 @@ class ReportsTable extends StatelessWidget {
   Widget _name(HoursReportEmployee e) => Text.rich(
     TextSpan(
       children: [
-        TextSpan(text: ReportText.name(e), style: JitanTextStyles.tableCellStrong),
+        TextSpan(
+          text: ReportText.name(e),
+          style: e.everRegistered ? JitanTextStyles.tableCellStrong : JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.inkMuted),
+        ),
         TextSpan(text: '  ${e.code}', style: JitanTextStyles.stateMessage.copyWith(fontSize: 12)),
       ],
     ),
@@ -108,7 +114,9 @@ class ReportsTable extends StatelessWidget {
       final e = employees[i];
       return [
         _name(e),
-        Text(ReportText.hours(context, e.registeredMinutes), style: JitanTextStyles.tableCell),
+        e.everRegistered
+            ? Text(ReportText.hours(context, e.registeredMinutes), style: JitanTextStyles.tableCell)
+            : Text(context.t(AdminTextKeys.reportNoRegistrations), maxLines: 1, overflow: TextOverflow.ellipsis, style: _muted.copyWith(fontSize: 12)),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [

@@ -70,6 +70,7 @@ class ReportService {
     final employees = await _employees.listForCompanies(companyIds);
     final days = await _days.daysOf(employees, first, last);
     final plans = await _plans.of([for (final e in employees) e.id]);
+    final everRegistered = await _days.everRegistered([for (final e in employees) e.id]);
     final trips = await _kilometres?.ofUsers(
       [for (final e in employees) e.id],
       _clock.utcOf(DateTime(first.year, first.month, first.day)),
@@ -123,6 +124,7 @@ class ReportService {
           distanceMetres: travelled?.metres ?? 0,
           tripsWithoutDistance: travelled?.unknown ?? 0,
           travelMinutes: travel,
+          everRegistered: everRegistered.contains(employee.id),
         ),
       );
     }

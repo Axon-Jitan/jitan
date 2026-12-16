@@ -116,8 +116,8 @@ class _ProjectReportsViewState extends State<ProjectReportsView> {
         (context.t(AdminTextKeys.reportTravel), ReportText.hours(context, sum((p) => p.travelMinutes)), JitanColors.ink, null),
         (
           context.t(AdminTextKeys.reportColumnKilometres),
-          ReportText.distance(context, trips, metres),
-          unknown > 0 ? JitanColors.warning : JitanColors.ink,
+          trips == 0 ? context.t(AdminTextKeys.reportKilometres, args: {'km': 0}) : ReportText.distance(context, trips, metres, unknown),
+          ReportText.distanceUnknown(trips, metres, unknown) ? JitanColors.inkMuted : JitanColors.ink,
           null,
         ),
       ],

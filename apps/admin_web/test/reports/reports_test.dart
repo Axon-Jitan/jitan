@@ -84,17 +84,43 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('kilometres: a dash without trips, and the note only when a distance is short', (tester) async {
+  testWidgets('four totals; no kilometres and no dashes in the table: kilometres are in the employee\'s panel (Figma 1722:234, 1723:158)', (tester) async {
     await pump(tester);
-    expect(find.text('Kilometres'), findsOneWidget);
-    expect(find.text('—'), findsWidgets);
-    expect(find.textContaining('An amber distance'), findsNothing);
+    expect(find.text('Kilometres'), findsNothing);
+    expect(find.text('—'), findsNothing, reason: 'a cell with nothing to say stays empty');
+    expect(find.text('Difference'), findsOneWidget, reason: 'the column; no longer a total');
 
-    api.employees = [reportEmployee(1, 'Kevin', 'De Vos', 'KDV', trips: 40, metres: 1267600, unknownTrips: 1)];
+    api.employees = [
+      reportEmployee(1, 'Kevin', 'De Vos', 'KDV', trips: 40, metres: 1267600, unknownTrips: 1, travel: 600),
+      reportEmployee(2, 'Fabian', 'Peeters', 'FPT', trips: 3, unknownTrips: 3, travel: 90),
+    ];
     await pickLastMonth(tester);
+    expect(find.text('1 268 km'), findsNothing);
 
+    await tester.tap(find.textContaining('Kevin De Vos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kilometres'), findsOneWidget);
     expect(find.text('1 268 km'), findsOneWidget);
-    expect(find.textContaining('An amber distance'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.textContaining('Fabian Peeters'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unknown'), findsOneWidget, reason: 'trips, and a distance for none of them');
+  });
+
+  testWidgets('someone who never registered anything: grey, "No registrations yet", and not in the totals', (tester) async {
+    api.employees = [
+      reportEmployee(1, 'Kevin', 'De Vos', 'KDV', planned: 6000, registered: 5400),
+      HoursReportEmployee(employeeId: 3, firstName: 'Jonas', lastName: 'Claes', code: 'JCL', plannedMinutes: 4320, registeredMinutes: 0, daysToReview: 0, days: const [], everRegistered: false),
+    ];
+    await pump(tester);
+
+    expect(find.text('No registrations yet'), findsOneWidget);
+    expect(find.text('72h'), findsOneWidget, reason: 'their planned hours stay in their row');
+    expect(find.text('100h'), findsNWidgets(2), reason: 'Kevin\'s planned hours, and the total without Jonas');
+    expect(find.text('−72h'), findsNothing, reason: 'no shortfall for someone who does not use Jitan yet');
+    expect(find.textContaining('1 without registrations yet is not in the totals'), findsOneWidget);
   });
 
   testWidgets('the period: this month up to today at first, totals, one row per employee, and what to review', (tester) async {

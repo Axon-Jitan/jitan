@@ -208,6 +208,16 @@ void main() {
 
       expect({for (final d in days) d.employeeCode: d.status}, {'SBW': TimeRecordStatus.working, 'KDV': TimeRecordStatus.notStarted});
       expect({for (final d in days) d.plannedStart}, {'08:00'});
+      expect({for (final d in days) d.workedMinutes}, {null}, reason: 'nothing counts as worked before the day is finished');
+    });
+
+    test('a finished day says what it counts as worked', () async {
+      final app = scheduled();
+      app.timeRecords.rows = day(1, 21, (8, 0), (16, 30));
+
+      final days = await _days(app, 'from=2026-10-21&to=2026-10-21&company=7');
+
+      expect(days.single.workedMinutes, 8 * 60 + 30, reason: '08:00–16:30; this schedule has no break');
     });
 
     test('an earlier period has no "Not started"', () async {

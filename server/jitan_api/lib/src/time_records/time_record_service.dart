@@ -12,6 +12,7 @@ import '../time_registration/rounding/rounding_policy.dart';
 import '../time_registration/workplace_clock.dart';
 import 'time_record_days.dart';
 import 'day_attendances.dart';
+import 'my_day_service.dart';
 import 'time_record_repository.dart';
 import 'week_plans.dart';
 
@@ -122,13 +123,17 @@ class TimeRecordService {
     });
   }
 
-  /// [day] with its attendance against [plan] and the plan's work hours, which
-  /// HR sees beside a correction.
+  /// [day] with its attendance against [plan], the plan's work hours, which
+  /// HR sees beside a correction, and what the day counts as worked.
   TimeRecordDay _withPlan(TimeRecordDay day, DayPlan? plan) => day.copyWith(
     attendance: DayAttendances.of(day, plan, _clock),
     plannedStart: plan?.start,
     plannedFinish: plan?.finish,
+    workedMinutes: MyDayService.registeredMinutes(day, plan?.breakMinutes ?? 0),
   );
+
+  /// Those of [userIds] who have ever registered anything.
+  Future<Set<int>> everRegistered(List<int> userIds) async => (await _records.firstRegistrations(userIds)).keys.toSet();
 
   /// The days of [employees] from [first] to [last] (local dates), with each
   /// pending correction's rounded time.

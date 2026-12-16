@@ -248,6 +248,7 @@ abstract final class AdminTextKeys {
   static const timeRecordsSummaryWorking = 'timeRecords.summary.working';
   static const timeRecordsSummaryNotStarted = 'timeRecords.summary.notStarted';
   static const timeRecordsFoldNoRegistration = 'timeRecords.fold.noRegistration';
+  static const timeRecordsFoldOnTime = 'timeRecords.fold.onTime';
   static const timeRecordsNotStartedShow = 'timeRecords.notStarted.show';
   static const timeRecordsNotStartedHide = 'timeRecords.notStarted.hide';
   static const timeRecordsStatusNotStartedFrom = 'timeRecords.status.notStartedFrom';
@@ -278,7 +279,7 @@ abstract final class AdminTextKeys {
   static const timeRecordsStatusNoRegistration = 'timeRecords.status.noRegistration';
   static const timeRecordsColumnEmployee = 'timeRecords.column.employee';
   static const timeRecordsColumnRounded = 'timeRecords.column.rounded';
-  static const timeRecordsColumnActual = 'timeRecords.column.actual';
+  static const timeRecordsColumnWorked = 'timeRecords.column.worked';
   static const timeRecordsFileDate = 'timeRecords.file.date';
   static const timeRecordsFileCountedStart = 'timeRecords.file.countedStart';
   static const timeRecordsFileCountedFinish = 'timeRecords.file.countedFinish';
@@ -975,6 +976,9 @@ abstract final class AdminTextKeys {
   static const reportColumnToReview = 'report.column.toReview';
   static const reportKilometres = 'report.kilometres';
   static const reportUnknownDistance = 'report.unknownDistance';
+  static const reportDistanceUnknown = 'report.distanceUnknown';
+  static const reportNoRegistrations = 'report.noRegistrations';
+  static const reportNotInTotals = 'report.notInTotals';
   static const reportFileTrips = 'report.file.trips';
   static const reportFileKilometres = 'report.file.kilometres';
   static const reportFileUnknownTrips = 'report.file.unknownTrips';

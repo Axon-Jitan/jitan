@@ -71,6 +71,16 @@ void main() {
     expect(emma.differenceMinutes, -6 * 480);
   });
 
+  test('someone who never registered anything is told apart; a registration in another period is enough', () async {
+    final app = _app();
+
+    expect((await _emma(app)).everRegistered, isFalse);
+    expect((await _emma(app)).plannedMinutes, 7 * 480, reason: 'their planned hours stay; the page leaves them out of the totals');
+
+    app.timeRecords.rows = [_row('Start – actual – Manual', DateTime.utc(2026, 9, 3, 6))];
+    expect((await _emma(app)).everRegistered, isTrue);
+  });
+
   test('today, still working: worked so far counts; planned has the whole day', () async {
     // Thursday 22 October, 13:00 in Brussels; Emma started at 08:00.
     final app = _app()..now = DateTime.utc(2026, 10, 22, 11);

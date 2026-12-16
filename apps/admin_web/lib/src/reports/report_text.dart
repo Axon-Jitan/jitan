@@ -20,22 +20,21 @@ abstract final class ReportText {
   static String difference(BuildContext context, int minutes) =>
       '${minutes > 0 ? '+' : minutes < 0 ? '−' : ''}${hours(context, minutes)}';
 
-  /// "52h 15m" of travel; "—" without any (D46).
-  static String travel(BuildContext context, HoursReportEmployee e) =>
-      e.travelMinutes == 0 ? '—' : hours(context, e.travelMinutes);
-
-  /// "1 268 km"; "—" without trips.
-  static String kilometres(BuildContext context, HoursReportEmployee e) => distance(context, e.trips, e.distanceMetres);
-
-  /// "1 268 km" for [metres]; "—" without [trips].
-  static String distance(BuildContext context, int trips, int metres) {
-    if (trips == 0) return '—';
+  /// "1 268 km" for [metres]; "Unknown" when none of the [trips] has a
+  /// distance ([unknown] of them have none); nothing without trips. A cell
+  /// with nothing to say stays empty (Figma `HR / Reports V5` `1723:2`).
+  static String distance(BuildContext context, int trips, int metres, int unknown) {
+    if (trips == 0) return '';
+    if (distanceUnknown(trips, metres, unknown)) return context.t(AdminTextKeys.reportDistanceUnknown);
     final km = (metres / 1000).round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ' ');
     return context.t(AdminTextKeys.reportKilometres, args: {'km': km});
   }
 
-  /// "52h 15m"; "—" without any.
-  static String hoursOrNone(BuildContext context, int minutes) => minutes == 0 ? '—' : hours(context, minutes);
+  /// Trips were made and Jitan has a distance for none of them.
+  static bool distanceUnknown(int trips, int metres, int unknown) => trips > 0 && metres == 0 && unknown > 0;
+
+  /// "52h 15m"; nothing without any.
+  static String hoursOrNone(BuildContext context, int minutes) => minutes == 0 ? '' : hours(context, minutes);
 
   /// "Hanne Claes", or the code without a name.
   static String person(String? firstName, String? lastName, String code) {

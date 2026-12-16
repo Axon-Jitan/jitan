@@ -295,6 +295,7 @@ class TimeRecordDay {
     this.tripsWithoutDistance = 0,
     this.plannedStart,
     this.plannedFinish,
+    this.workedMinutes,
   });
 
   factory TimeRecordDay.fromJson(Map<String, Object?> json) => TimeRecordDay(
@@ -322,6 +323,7 @@ class TimeRecordDay {
     tripsWithoutDistance: json.readOptionalInt('tripsWithoutDistance') ?? 0,
     plannedStart: json.readOptionalString('plannedStart'),
     plannedFinish: json.readOptionalString('plannedFinish'),
+    workedMinutes: json.readOptionalInt('workedMinutes'),
   );
 
   final int employeeId;
@@ -375,6 +377,12 @@ class TimeRecordDay {
   final String? plannedStart;
   final String? plannedFinish;
 
+  /// What the day counts as worked, in HR's Time records only: the counted
+  /// finish less the counted start, the break (or the time away) and travel.
+  /// `null` until the day is finished and nothing waits for HR. Calculated by
+  /// the server when asked, never stored.
+  final int? workedMinutes;
+
   /// This day with [pending] and the trips replaced; everything else kept.
   TimeRecordDay copyWith({
     List<TimeRecordPending>? pending,
@@ -384,6 +392,7 @@ class TimeRecordDay {
     DayAttendance? attendance,
     String? plannedStart,
     String? plannedFinish,
+    int? workedMinutes,
   }) => TimeRecordDay(
     employeeId: employeeId,
     employeeCode: employeeCode,
@@ -406,6 +415,7 @@ class TimeRecordDay {
     tripsWithoutDistance: tripsWithoutDistance ?? this.tripsWithoutDistance,
     plannedStart: plannedStart ?? this.plannedStart,
     plannedFinish: plannedFinish ?? this.plannedFinish,
+    workedMinutes: workedMinutes ?? this.workedMinutes,
   );
 
   Map<String, Object?> toJson() => {
@@ -430,6 +440,7 @@ class TimeRecordDay {
     if (tripsWithoutDistance > 0) 'tripsWithoutDistance': tripsWithoutDistance,
     'plannedStart': ?plannedStart,
     'plannedFinish': ?plannedFinish,
+    'workedMinutes': ?workedMinutes,
   };
 
   /// A `yyyy-MM-dd` date as a UTC-flagged calendar day (no time zone meant).

@@ -6,8 +6,9 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'report_text.dart';
 
-/// One row per project (Figma `HR / Reports V2 — projects` `1571:390`): a row
-/// opens the project's period, with a › while hovered. On a phone only the
+/// One row per project (Figma `HR / Reports V5 — projects` `1723:2`): a row
+/// opens the project's period, with a › while hovered. A cell with nothing to
+/// say stays empty; a distance Jitan does not have reads "Unknown" in grey. On a phone only the
 /// project and its worked hours.
 class ProjectReportsTable extends StatelessWidget {
   const ProjectReportsTable({super.key, required this.projects, required this.onOpen});
@@ -48,13 +49,11 @@ class ProjectReportsTable extends StatelessWidget {
           _name(p),
           Text('${p.employees.length}', style: JitanTextStyles.tableCell),
           Text(ReportText.hours(context, p.workedMinutes), style: JitanTextStyles.tableCellStrong),
-          Text(ReportText.hoursOrNone(context, p.travelMinutes), style: p.travelMinutes == 0 ? _muted : JitanTextStyles.tableCell),
-          Text(p.trips == 0 ? '—' : '${p.trips}', style: p.trips == 0 ? _muted : JitanTextStyles.tableCell),
+          Text(ReportText.hoursOrNone(context, p.travelMinutes), style: JitanTextStyles.tableCell),
+          Text(p.trips == 0 ? '' : '${p.trips}', style: JitanTextStyles.tableCell),
           Text(
-            ReportText.distance(context, p.trips, p.distanceMetres),
-            style: p.tripsWithoutDistance > 0
-                ? JitanTextStyles.tableCell.copyWith(color: JitanColors.warning)
-                : (p.trips == 0 ? _muted : JitanTextStyles.tableCell),
+            ReportText.distance(context, p.trips, p.distanceMetres, p.tripsWithoutDistance),
+            style: ReportText.distanceUnknown(p.trips, p.distanceMetres, p.tripsWithoutDistance) ? _muted : JitanTextStyles.tableCell,
           ),
         ];
       },

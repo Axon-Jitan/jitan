@@ -240,8 +240,12 @@ void main() {
             'Peeters',
             'FPT',
             toReview: 3,
+            trips: 12,
+            metres: 214000,
+            travel: 720,
             days: [HoursReportDay(date: DateTime.utc(2026, 10, 21), status: TimeRecordStatus.missingFinish, start: '08:00')],
           ),
+          const HoursReportEmployee(employeeId: 2, firstName: 'Maximiliaan', lastName: 'Vandenberghe', code: 'MVB', plannedMinutes: 4320, registeredMinutes: 0, daysToReview: 0, days: [], everRegistered: false),
         ];
       await _pump(tester, width, ReportsScreen(api: api, companiesApi: FakeCompaniesApi(), today: () => DateTime(2026, 10, 23)));
       await tester.pumpAndSettle();
@@ -253,7 +257,7 @@ void main() {
       await tester.ensureVisible(find.text('Cancel'));
       await tester.tap(find.text('Cancel'));
       await _settle(tester);
-      expect(find.text('Difference'), findsNWidgets(width < JitanDimensions.phoneBreakpoint ? 1 : 2), reason: 'a phone keeps the table simple');
+      expect(find.text('Difference'), findsNWidgets(width < JitanDimensions.phoneBreakpoint ? 0 : 1), reason: 'a column, not a total; a phone keeps the table simple');
 
       await tester.scrollUntilVisible(find.textContaining('Fabian Peeters'), 200, scrollable: find.byType(Scrollable).first);
       await tester.tap(find.textContaining('Fabian Peeters'));

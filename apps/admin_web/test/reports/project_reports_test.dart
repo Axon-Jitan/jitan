@@ -91,9 +91,9 @@ void main() {
     expect(find.textContaining('2 projects ·'), findsOneWidget);
   });
 
-  testWidgets('without trips: dashes for travel, trips and kilometres', (tester) async {
+  testWidgets('without trips: travel, trips and kilometres stay empty, no dashes', (tester) async {
     await openProjects(tester);
-    expect(find.text('—'), findsNWidgets(3));
+    expect(find.text('—'), findsNothing);
   });
 
   testWidgets('search narrows by Project number or name', (tester) async {

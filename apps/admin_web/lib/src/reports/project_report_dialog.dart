@@ -35,7 +35,6 @@ class ProjectReportDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
     // A phone keeps the employee, their days and what they worked.
     final phone = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
     return TimeRecordPopup(
@@ -47,11 +46,12 @@ class ProjectReportDialog extends StatelessWidget {
           numbers: [
             (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, project.workedMinutes), null),
             (context.t(AdminTextKeys.reportTravel), ReportText.hours(context, project.travelMinutes), null),
-            (
-              context.t(AdminTextKeys.reportColumnKilometres),
-              ReportText.distance(context, project.trips, project.distanceMetres),
-              project.tripsWithoutDistance > 0 ? JitanColors.warning : null,
-            ),
+            if (project.trips > 0)
+              (
+                context.t(AdminTextKeys.reportColumnKilometres),
+                ReportText.distance(context, project.trips, project.distanceMetres, project.tripsWithoutDistance),
+                ReportText.distanceUnknown(project.trips, project.distanceMetres, project.tripsWithoutDistance) ? JitanColors.inkMuted : null,
+              ),
           ],
         ),
         const SizedBox(height: 18),
@@ -85,8 +85,8 @@ class ProjectReportDialog extends StatelessWidget {
                   Text('${e.days}', style: JitanTextStyles.tableCell),
                   Text(ReportText.hours(context, e.workedMinutes), style: JitanTextStyles.tableCell),
                   if (!phone) ...[
-                    Text(ReportText.hoursOrNone(context, e.travelMinutes), style: e.travelMinutes == 0 ? muted : JitanTextStyles.tableCell),
-                    Text(e.trips == 0 ? '—' : '${e.trips}', style: e.trips == 0 ? muted : JitanTextStyles.tableCell),
+                    Text(ReportText.hoursOrNone(context, e.travelMinutes), style: JitanTextStyles.tableCell),
+                    Text(e.trips == 0 ? '' : '${e.trips}', style: JitanTextStyles.tableCell),
                   ],
                 ],
               ),

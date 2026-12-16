@@ -14,8 +14,8 @@ import 'report_text.dart';
 Future<void> showReportEmployeeDialog(BuildContext context, {required HoursReportEmployee employee, required ChosenPeriod period}) =>
     showJitanSidePanel<void>(context, builder: (_) => ReportEmployeeDialog(employee: employee, period: period));
 
-/// One employee's period (Figma `HR / Reports V2 — an employee` `1572:240`):
-/// their numbers, then their days in one card. 640 × 600 for every
+/// One employee's period (Figma `HR / Reports V5 — an employee` `1723:158`):
+/// their numbers, kilometres among them, then their days in one card. 640 × 600 for every
 /// employee; a long period scrolls inside.
 class ReportEmployeeDialog extends StatelessWidget {
   const ReportEmployeeDialog({super.key, required this.employee, required this.period});
@@ -33,16 +33,11 @@ class ReportEmployeeDialog extends StatelessWidget {
         style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted),
       );
     }
-    return JitanStatusLabel(
-      label: TimeRecordText.status(context, day.status),
-      isPositive: day.status == TimeRecordStatus.complete,
-      color: TimeRecordText.statusColor(day.status),
-    );
+    return TimeRecordText.statusLabel(TimeRecordText.status(context, day.status), day.status);
   }
 
   @override
   Widget build(BuildContext context) {
-    final muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
     // A phone keeps the day, what it counts and its status.
     final phone = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
     return TimeRecordPopup(
@@ -53,10 +48,18 @@ class ReportEmployeeDialog extends StatelessWidget {
         ReportPopupNumbers(
           numbers: [
             (context.t(AdminTextKeys.reportPlanned), ReportText.hours(context, employee.plannedMinutes), null),
-            (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, employee.registeredMinutes), null),
-            (context.t(AdminTextKeys.reportDifference), ReportText.difference(context, employee.differenceMinutes), null),
+            if (employee.everRegistered) ...[
+              (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, employee.registeredMinutes), null),
+              (context.t(AdminTextKeys.reportDifference), ReportText.difference(context, employee.differenceMinutes), null),
+            ],
             if (employee.travelMinutes > 0)
               (context.t(AdminTextKeys.reportTravel), ReportText.hours(context, employee.travelMinutes), null),
+            if (employee.trips > 0)
+              (
+                context.t(AdminTextKeys.reportColumnKilometres),
+                ReportText.distance(context, employee.trips, employee.distanceMetres, employee.tripsWithoutDistance),
+                ReportText.distanceUnknown(employee.trips, employee.distanceMetres, employee.tripsWithoutDistance) ? JitanColors.inkMuted : null,
+              ),
           ],
         ),
         const SizedBox(height: 18),
@@ -78,11 +81,8 @@ class ReportEmployeeDialog extends StatelessWidget {
                   label: phone ? ReportText.shortDay(context, day.date) : ReportText.day(context, day.date),
                   values: [
                     if (!phone)
-                      Text(TimeRecordText.range(day.start, day.finish), style: day.start == null && day.finish == null ? muted : JitanTextStyles.tableCell),
-                    Text(
-                      day.registeredMinutes == null ? '—' : ReportText.hours(context, day.registeredMinutes!),
-                      style: day.registeredMinutes == null ? muted : JitanTextStyles.tableCell,
-                    ),
+                      Text(day.start == null && day.finish == null ? '' : TimeRecordText.range(day.start, day.finish), style: JitanTextStyles.tableCell),
+                    Text(day.registeredMinutes == null ? '' : ReportText.hours(context, day.registeredMinutes!), style: JitanTextStyles.tableCell),
                     _status(context, day),
                   ],
                 ),

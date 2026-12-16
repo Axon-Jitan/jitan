@@ -230,7 +230,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ),
           reportNote([
             context.tPlural(AdminTextKeys.reportEmployees, employees.length),
-            if (employees.any((e) => e.tripsWithoutDistance > 0)) context.t(AdminTextKeys.reportUnknownDistance),
+            if (employees.where((e) => !e.everRegistered).length case final n when n > 0)
+              context.tPlural(AdminTextKeys.reportNotInTotals, n),
           ]),
         ],
       ),
