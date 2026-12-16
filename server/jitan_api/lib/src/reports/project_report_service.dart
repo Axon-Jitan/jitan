@@ -61,12 +61,10 @@ class ProjectReportService {
     if (employees.isEmpty) return ProjectReport(from: first, to: last, projects: const []);
     final ids = [for (final e in employees) e.id];
 
-    final activities = await _activities.ofUsers(
-      _executor,
-      ids,
-      _clock.utcOf(DateTime(first.year, first.month, first.day)),
-      _clock.utcOf(DateTime(last.year, last.month, last.day + 1)),
-    );
+    final start = _clock.utcOf(DateTime(first.year, first.month, first.day));
+    final end = _clock.utcOf(DateTime(last.year, last.month, last.day + 1));
+    final activities = await _activities.ofUsers(_executor, ids, start, end);
+    final places = await _kilometres.placesOf(ids, start, end);
     final days = await _days.daysOf(employees, first, last);
     final plans = await _plans.of(ids);
     final workshops = {
@@ -76,7 +74,7 @@ class ProjectReportService {
       for (final row in await _projects.list(_executor)) row.id: ProjectService.summaryOf(row, workshops),
     };
     final trips = <Trip>[
-      for (final rows in activities.values) ..._tripsByDay(rows),
+      for (final MapEntry(key: userId, value: rows) in activities.entries) ..._tripsByDay(userId, rows, places),
     ];
 
     return ProjectReport(
@@ -88,6 +86,7 @@ class ProjectReportService {
         activities: activities,
         plans: plans,
         projects: projects,
+        places: places,
         metres: await _kilometres.metresOf(trips),
         clock: _clock,
         now: _now().toUtc(),
@@ -96,14 +95,15 @@ class ProjectReportService {
   }
 
   /// Every trip of one employee's rows, day by day.
-  List<Trip> _tripsByDay(List<ActivityRow> rows) {
+  List<Trip> _tripsByDay(int userId, List<ActivityRow> rows, PlacesByDay places) {
     final byDate = <DateTime, List<ActivityRow>>{};
     for (final row in rows) {
       final local = _clock.wallClockOf(row.at);
       byDate.putIfAbsent(DateTime.utc(local.year, local.month, local.day), () => []).add(row);
     }
     return [
-      for (final day in byDate.values) ...TripKilometres.tripsOf(day..sort((a, b) => a.at.compareTo(b.at))),
+      for (final MapEntry(key: date, value: day) in byDate.entries)
+        ...TripKilometres.tripsOf(day..sort((a, b) => a.at.compareTo(b.at)), places[(userId, date)] ?? TripKilometres.noPlaces),
     ];
   }
 }

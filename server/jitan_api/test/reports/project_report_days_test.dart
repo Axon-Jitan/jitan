@@ -84,6 +84,7 @@ List<ProjectReportProject> _build({
   days: days,
   activities: activities,
   plans: {for (final e in employees) e.id: _week},
+  places: const {},
   projects: _projects,
   metres: metres,
   clock: _clock,

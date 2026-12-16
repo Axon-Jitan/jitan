@@ -246,7 +246,11 @@ class ActivityService {
           if (i == 0 || _kindOf(rows[i - 1].typeName) != ActivityKind.transport) trips++;
       }
     }
-    final distance = await _kilometres.ofDay(rows);
+    final places = rows.isEmpty ? const <(int, DateTime), DayPlaces>{} : await _kilometres.placesOf([userId], from, to);
+    final distance = await _kilometres.ofDay(
+      rows,
+      rows.isEmpty ? TripKilometres.noPlaces : places[(userId, _kilometres.dateOf(rows.first.at))] ?? TripKilometres.noPlaces,
+    );
     return ActivityBreakdown(
       clientMinutes: client,
       internalMinutes: internal,

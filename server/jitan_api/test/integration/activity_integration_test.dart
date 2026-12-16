@@ -501,6 +501,45 @@ void main() {
       expect(mine.breakdown.distanceMetres, 42500, reason: 'it left from where the day started');
     });
 
+    test('Transport by hand on yesterday’s project: it leaves from where the day was started, not from the project (D53)', () async {
+      final user = await newUser();
+      final client = await clientProject();
+      await usedEarlier(user, client, ActivityKind.clientOnSite);
+      await startAt(user, moment(25), almeco);
+
+      await switchAt(user, SwitchActivityRequest(kind: ActivityKind.transport, at: moment(20), projectId: client));
+      final mine = await switchAt(user, SwitchActivityRequest(kind: ActivityKind.clientOnSite, at: moment(5), projectId: client));
+
+      expect(mine.breakdown.trips, 1);
+      expect(mine.breakdown.distanceMetres, 42500);
+      expect(mine.breakdown.tripsWithoutDistance, 0);
+      expect(mine.today.lastWhere((e) => e.kind == ActivityKind.transport).metres, 42500);
+    });
+
+    test('Transport by hand back, then the finish at Almeco: it arrives where the day was finished (D53)', () async {
+      final user = await newUser();
+      final client = await clientProject();
+      await start(user, moment(120));
+      await switchAt(user, SwitchActivityRequest(kind: ActivityKind.clientOnSite, at: moment(110), projectId: client));
+      await switchAt(user, SwitchActivityRequest(kind: ActivityKind.transport, at: moment(60), projectId: client));
+      await writes.register(
+        user,
+        RegisterTimeRequest(
+          boundary: RegistrationBoundary.finish,
+          method: TimeRegistrationMethod.geofence,
+          entry: RegistrationEntry.now,
+          at: moment(10),
+          addressId: almeco,
+        ),
+      );
+
+      final mine = await activities.mine(user);
+
+      expect(mine.breakdown.trips, 1);
+      expect(mine.breakdown.distanceMetres, 42500);
+      expect(mine.breakdown.tripsWithoutDistance, 0);
+    });
+
     test('a manual start: the place is not known, so the trip has no distance', () async {
       final user = await newUser();
       await start(user, moment(120));

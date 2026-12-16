@@ -13,6 +13,13 @@ typedef TripTotals = ({int trips, int metres, int unknown});
 /// One trip, between two `tblAddress` rows; `null` for a place not known.
 typedef Trip = ({int? from, int? to});
 
+/// The Starts and Finishes of one day as registered, oldest first, each with
+/// its place when it has one.
+typedef DayPlaces = List<BoundaryRow>;
+
+/// [DayPlaces] per employee and workplace day.
+typedef PlacesByDay = Map<(int, DateTime), DayPlaces>;
+
 /// Kilometres, calculated when asked and never stored (D23, D40): the normal
 /// route of each transport, from where the employee was to where they arrive.
 /// The road they actually drove is not known to Jitan.
@@ -31,13 +38,34 @@ class TripKilometres {
   final SqlExecutor _executor;
   final WorkplaceClock _clock;
 
+  static const DayPlaces noPlaces = [];
+
   /// The trips of [day], one day's activities oldest first. Transports in a
-  /// row are one trip. It leaves from the row's own place, else from the place
-  /// of the activity before; it arrives at the place of the activity after
-  /// (a client project's site is its place, D44). Out and back to one place
-  /// says nothing about where they went, so that arrival is not known either.
-  static List<Trip> tripsOf(List<ActivityRow> day) {
+  /// row are one trip. Out and back to one place says nothing about where
+  /// they went, so that arrival is not known.
+  ///
+  /// It leaves from the place the phone gave it (D40). A Transport the
+  /// employee chose carries their project instead (or nothing), so it leaves
+  /// from where they were: the place of the activity before, and for work
+  /// on a client's project in-house or the first activity after a start, the
+  /// place that start was registered at, from [places] (D53). It arrives at
+  /// the place of the activity after (a client project's site is its place,
+  /// D44), and with a finish before any other activity, at the place of
+  /// that finish.
+  static List<Trip> tripsOf(List<ActivityRow> day, [DayPlaces places = noPlaces]) {
     bool isTransport(int i) => day[i].typeName == ActivityRepository.transportType;
+    BoundaryRow? startBefore(int i) => places.where((b) => b.isStart && !b.at.isAfter(day[i].at)).lastOrNull;
+    // Nothing was registered between the start and activity i.
+    bool opens(int i, BoundaryRow? start) => i == 0 || (start != null && day[i - 1].at.isBefore(start.at));
+    // Where they were during activity i, which is no transport.
+    int? placeOf(int i) {
+      final start = startBefore(i);
+      final first = opens(i, start);
+      if (first && start?.addressId != null) return start!.addressId;
+      if (day[i].typeName != ActivityRepository.inHouseType) return day[i].addressId;
+      return first || isTransport(i - 1) ? null : placeOf(i - 1);
+    }
+
     final trips = <Trip>[];
     for (var i = 0; i < day.length; i++) {
       if (!isTransport(i) || (i > 0 && isTransport(i - 1))) continue;
@@ -45,17 +73,43 @@ class TripKilometres {
       while (last + 1 < day.length && isTransport(last + 1)) {
         last++;
       }
-      final from = day[i].addressId ?? (i > 0 ? day[i - 1].addressId : null);
-      final arrives = last + 1 < day.length ? day[last + 1].addressId : null;
+      final own = day[i].addressId;
+      final start = startBefore(i);
+      final from = opens(i, start)
+          ? own ?? start?.addressId
+          : own != null && own != day[i - 1].addressId
+          ? own
+          : placeOf(i - 1);
+      final finish = places.where((b) => !b.isStart && !b.at.isBefore(day[last].at)).firstOrNull;
+      final next = last + 1 < day.length ? day[last + 1] : null;
+      final arrives = next != null && (finish == null || !next.at.isAfter(finish.at)) ? next.addressId : finish?.addressId;
       trips.add((from: from, to: arrives == from ? null : arrives));
     }
     return trips;
   }
 
+  /// The Starts and Finishes of [userIds] from [from] up to [to], per
+  /// employee and workplace day.
+  Future<PlacesByDay> placesOf(List<int> userIds, DateTime from, DateTime to) async {
+    final places = <(int, DateTime), DayPlaces>{};
+    for (final MapEntry(key: userId, value: rows) in (await _activities.boundaries(_executor, userIds, from, to)).entries) {
+      for (final row in rows) {
+        places.putIfAbsent((userId, dateOf(row.at)), () => []).add(row);
+      }
+    }
+    return places;
+  }
+
+  /// The workplace day of [at].
+  DateTime dateOf(DateTime at) {
+    final local = _clock.wallClockOf(at);
+    return DateTime.utc(local.year, local.month, local.day);
+  }
+
   /// Each trip of one day's activities with its distance, in order.
-  Future<List<({Trip trip, int? metres})>> distancesOf(List<ActivityRow> day) async {
+  Future<List<({Trip trip, int? metres})>> distancesOf(List<ActivityRow> day, [DayPlaces places = noPlaces]) async {
     final points = await _points();
-    return [for (final trip in tripsOf(day)) (trip: trip, metres: await _metres(trip, points))];
+    return [for (final trip in tripsOf(day, places)) (trip: trip, metres: await _metres(trip, points))];
   }
 
   Future<int?> _metres(Trip trip, Map<int, GeoPoint> points) async {
@@ -71,7 +125,7 @@ class TripKilometres {
   }
 
   /// The totals of one day's activities.
-  Future<TripTotals> ofDay(List<ActivityRow> day) async => _total(tripsOf(day), await _points());
+  Future<TripTotals> ofDay(List<ActivityRow> day, [DayPlaces places = noPlaces]) async => _total(tripsOf(day, places), await _points());
 
   /// Every trip of [userIds] from [from] up to [to], oldest first, each with
   /// its places and its distance or why it has none (the hours report).
@@ -79,6 +133,7 @@ class TripKilometres {
     final rows = await _activities.ofUsers(_executor, userIds, from, to);
     if (rows.isEmpty) return const {};
     final places = {for (final location in await _locations.all(_executor)) location.id: location};
+    final dayPlaces = await placesOf(userIds, from, to);
     final lists = <int, List<ReportTrip>>{};
     for (final MapEntry(key: userId, value: activities) in rows.entries) {
       final days = <DateTime, List<ActivityRow>>{};
@@ -88,7 +143,7 @@ class TripKilometres {
       }
       final list = <ReportTrip>[];
       for (final MapEntry(key: date, value: day) in days.entries) {
-        for (final trip in tripsOf(day)) {
+        for (final trip in tripsOf(day, dayPlaces[(userId, date)] ?? noPlaces)) {
           list.add(await describe(date, trip, places));
         }
       }
@@ -124,6 +179,7 @@ class TripKilometres {
     final rows = await _activities.ofUsers(_executor, userIds, from, to);
     if (rows.isEmpty) return const {};
     final points = await _points();
+    final dayPlaces = await placesOf(userIds, from, to);
     final totals = <(int, DateTime), TripTotals>{};
     for (final MapEntry(key: userId, value: activities) in rows.entries) {
       final days = <DateTime, List<ActivityRow>>{};
@@ -132,7 +188,7 @@ class TripKilometres {
         days.putIfAbsent(DateTime.utc(local.year, local.month, local.day), () => []).add(row);
       }
       for (final MapEntry(key: date, value: day) in days.entries) {
-        totals[(userId, date)] = await _total(tripsOf(day), points);
+        totals[(userId, date)] = await _total(tripsOf(day, dayPlaces[(userId, date)] ?? noPlaces), points);
       }
     }
     return totals;

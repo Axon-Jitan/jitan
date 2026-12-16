@@ -40,18 +40,16 @@ class ActivityEntries {
   Future<List<ActivityEntry>> between(int userId, DateTime from, DateTime to) async {
     final rows = await _activities.between(_executor, userId, from, to);
     if (rows.isEmpty) return const [];
-    return _linesOf(rows, await _names());
+    final places = await _kilometres.placesOf([userId], from, to);
+    return _linesOf(rows, await _names(), places[(userId, _kilometres.dateOf(rows.first.at))] ?? TripKilometres.noPlaces);
   }
 
   /// [userId]'s lines per workplace-local day, from [first] to [last]
   /// (both dates inclusive). Days without activities are left out.
   Future<Map<DateTime, List<ActivityEntry>>> byDay(int userId, DateTime first, DateTime last) async {
-    final rows = await _activities.between(
-      _executor,
-      userId,
-      _clock.utcOf(DateTime(first.year, first.month, first.day)),
-      _clock.utcOf(DateTime(last.year, last.month, last.day + 1)),
-    );
+    final from = _clock.utcOf(DateTime(first.year, first.month, first.day));
+    final to = _clock.utcOf(DateTime(last.year, last.month, last.day + 1));
+    final rows = await _activities.between(_executor, userId, from, to);
     if (rows.isEmpty) return const {};
     final byDate = <DateTime, List<ActivityRow>>{};
     for (final row in rows) {
@@ -59,7 +57,11 @@ class ActivityEntries {
       byDate.putIfAbsent(DateTime.utc(local.year, local.month, local.day), () => []).add(row);
     }
     final names = await _names();
-    return {for (final MapEntry(:key, :value) in byDate.entries) key: await _linesOf(value, names)};
+    final places = await _kilometres.placesOf([userId], from, to);
+    return {
+      for (final MapEntry(:key, :value) in byDate.entries)
+        key: await _linesOf(value, names, places[(userId, key)] ?? TripKilometres.noPlaces),
+    };
   }
 
   /// Project names (every project, so an old day still names one that was
@@ -70,8 +72,12 @@ class ActivityEntries {
   );
 
   /// One day's rows as lines: transports in a row are one line.
-  Future<List<ActivityEntry>> _linesOf(List<ActivityRow> rows, ({Map<int, String> projects, Map<int, String> places}) names) async {
-    final trips = await _kilometres.distancesOf(rows);
+  Future<List<ActivityEntry>> _linesOf(
+    List<ActivityRow> rows,
+    ({Map<int, String> projects, Map<int, String> places}) names,
+    DayPlaces dayPlaces,
+  ) async {
+    final trips = await _kilometres.distancesOf(rows, dayPlaces);
     bool isTransport(int i) => rows[i].typeName == ActivityRepository.transportType;
     var trip = 0;
     final lines = <ActivityEntry>[];

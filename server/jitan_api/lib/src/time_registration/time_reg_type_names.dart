@@ -12,6 +12,9 @@ abstract final class TimeRegTypeNames {
         TimeRegistrationMethod.qr => 'QR',
       }}';
 
+  /// What every actual row of [boundary] starts with, whatever the method.
+  static String actualPrefix(RegistrationBoundary boundary) => '${_boundary(boundary)} – actual – ';
+
   /// "Start – rounded" / "Finish – rounded": the time rounded with the
   /// employee's schedule.
   static String rounded(RegistrationBoundary boundary) => '${_boundary(boundary)} – rounded';

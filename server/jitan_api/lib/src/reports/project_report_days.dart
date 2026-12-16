@@ -28,6 +28,7 @@ abstract final class ProjectReportDays {
     required Map<int, List<ActivityRow>> activities,
     required Map<int, Map<int, DayPlan>> plans,
     required Map<int, ProjectSummary> projects,
+    required PlacesByDay places,
     required Map<Trip, int?> metres,
     required WorkplaceClock clock,
     required DateTime now,
@@ -71,7 +72,7 @@ abstract final class ProjectReportDays {
             ..days.add(date);
         }
 
-        final trips = TripKilometres.tripsOf(rows);
+        final trips = TripKilometres.tripsOf(rows, places[(employee.id, date)] ?? TripKilometres.noPlaces);
         var trip = 0;
         for (var i = 0; i < rows.length; i++) {
           if (!isTransport(i) || (i > 0 && isTransport(i - 1))) continue;
