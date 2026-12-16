@@ -1,3 +1,4 @@
+import 'package:admin_web/src/app/admin_features.dart';
 import 'package:admin_web/src/app/admin_services.dart';
 import 'package:admin_web/src/auth/admin_session.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -14,11 +15,22 @@ import 'fake_reports.dart';
 import 'fake_schedules_api.dart';
 import 'fake_lists.dart';
 import 'fake_terminals.dart';
+import 'fake_visitors.dart';
 import 'fake_time_records_api.dart';
 
 /// [AdminServices] wired to fakes; the fakes stay reachable for assertions.
 class TestServices {
-  TestServices({AdminSession? session, OnboardingApi? onboardingApi}) {
+  TestServices({AdminSession? session, OnboardingApi? onboardingApi, bool offersVisitors = false}) {
+    visitors.offered = offersVisitors;
+    final signedIn =
+        session ??
+        AdminSession.signedIn(
+          auth: FakeAuthApi(),
+          me: FakeMeApi(),
+          companies: AllCompaniesApi(),
+          store: MemorySessionStore(),
+          account: testAccount,
+        );
     services = AdminServices(
         onboardingApi: onboardingApi ?? OnboardingApi(ApiTransport(baseUri: Uri.parse('http://test.invalid/'))),
         recoveryApi: RecoveryApi(ApiTransport(baseUri: Uri.parse('http://test.invalid/'))),
@@ -36,15 +48,10 @@ class TestServices {
       dashboardApi: dashboard,
       projectsApi: projects,
       terminalsApi: FakeTerminalsApi(),
+      visitorsApi: visitors,
+      features: AdminFeatures(visitors, signedIn),
       listsApi: FakeListsApi(),
-      session: session ??
-          AdminSession.signedIn(
-            auth: FakeAuthApi(),
-            me: FakeMeApi(),
-            companies: AllCompaniesApi(),
-            store: MemorySessionStore(),
-            account: testAccount,
-          ),
+      session: signedIn,
       locationMaps: maps,
     );
   }
@@ -62,6 +69,7 @@ class TestServices {
   final reports = FakeReportsApi();
   final dashboard = FakeDashboardApi();
   final projects = FakeProjectsApi();
+  final visitors = FakeVisitorsApi();
   late final maps = fakeLocationMaps();
   late final AdminServices services;
 }

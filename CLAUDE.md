@@ -76,8 +76,9 @@ recorded in [PROPOSED_TABLES.md](docs/database/PROPOSED_TABLES.md) for IT to add
 `schema.sql` and IT's databases are never touched. Projects and transport no longer need
 one: a project is a `tblAddress` row of the kind "Project location", and an activity is a
 `tblTimeReg` row of an "Activity – …" type whose `addressID` is its project or place (D44).
-Visitors are left out of this version (2026-11-01). Anything else still follows the steps
-below.
+Visitors are built on one (2026-12-16, GAP-10): `tblVisit` and `tblEventLog.visitID`, used only
+with `JITAN_DEV_VISITORS=true`, which production refuses. Anything else still follows the
+steps below.
 
 Before adding any model, service, endpoint or query, map the concept to the ERD:
 
@@ -258,7 +259,7 @@ named so it can be found:
 
 Backend modules today (routes / service / repository where they have endpoints and data):
 `activities audit auth companies employees groups health languages lists locations onboarding projects recovery
-reports routing schedules temporary_qr terminals time_records time_registration users`. `projects` is a
+reports routing schedules temporary_qr terminals time_records time_registration users visitors`. `projects` is a
 `tblAddress` row of the kind "Project location" (D44); `activities` stores what the day goes on as
 "Activity – …" `tblTimeReg` rows. `lists` holds the fixed lists Jitan
 reads by name (registration and schedule types, days, kinds of place, terminal kinds, audit names,
@@ -274,7 +275,14 @@ no schedule; several: kept while it belongs to one, else HR picks "Schedules com
 `work_sessions`.
 
 Modules waiting on ERD gaps, not to be built until resolved: `devices` (GAP-05),
-`exceptions` (GAP-08, detection-only is fine). `visitors` is left out of this version.
+`exceptions` (GAP-08, detection-only is fine). `visitors` runs on a proposed table in the local
+database only (GAP-10) and exists only with `JITAN_DEV_VISITORS=true`: a visitor is not a user
+and has no company, checks in and out at an office terminal (`/terminal/visits…`, the tablet's
+secret), and is found again only by the phone number given on arrival, compared by its digits
+in the server. HR sees them at `/visitors` (not company-scoped, like terminals). `GET
+/features` and `TerminalInfo.visitors` tell clients whether visitors exist; without them the
+tablet shows no visitor button and the website no Visitors page. The face photo is not built
+(PRODUCT-CLARIFY-VISITOR-PHOTO).
 `terminals` runs on IT's tables (GAP-09): a terminal is a `tblDevice` with
 `deviceMultiUser = 1`, shared by every company (no company on it, `/terminals/…` paths), its
 kind a `tblDeviceType` row ("Office terminal", "Vehicle terminal"), and its tablet's secret

@@ -17,6 +17,7 @@ import '../locations/locations_screen.dart';
 import '../lists/lists_screen.dart';
 import '../projects/projects_screen.dart';
 import '../terminals/terminals_screen.dart';
+import '../visitors/visitors_screen.dart';
 import '../reports/reports_screen.dart';
 import '../time_records/time_record_status_filter.dart';
 import '../time_records/time_records_screen.dart';
@@ -49,7 +50,13 @@ String? _redirect(AdminSession session, GoRouterState state) {
 /// URL routing for the HR/Admin app. Unknown paths go to the Dashboard.
 GoRouter buildAdminRouter({required AdminServices services, String? initialLocation}) {
   AdminShell shell(String location, Widget child) =>
-      AdminShell(location: location, companiesApi: services.companiesApi, session: services.session, child: child);
+      AdminShell(
+        location: location,
+        companiesApi: services.companiesApi,
+        session: services.session,
+        features: services.features,
+        child: child,
+      );
 
   Widget dashboard() => DashboardScreen(
     api: services.dashboardApi,
@@ -161,6 +168,10 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
             pageBuilder: (context, state) => NoTransitionPage(
               child: TerminalsScreen(api: services.terminalsApi),
             ),
+          ),
+          GoRoute(
+            path: AdminRoutes.visitors,
+            pageBuilder: (context, state) => NoTransitionPage(child: VisitorsScreen(api: services.visitorsApi)),
           ),
           GoRoute(
             path: AdminRoutes.projects,

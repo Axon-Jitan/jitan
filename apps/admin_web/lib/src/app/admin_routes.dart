@@ -17,6 +17,7 @@ abstract final class AdminRoutes {
   static const reports = '/reports';
   static const projects = '/projects';
   static const terminals = '/terminals';
+  static const visitors = '/visitors';
   static const lists = '/lists';
 
 

@@ -596,6 +596,22 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   server and never in SQL, at most 20). A project chosen once is among their cards from
   then on. The search goes back to the camera after 30 quiet seconds. `canChoose` in
   the scan answer says whether projects are used at all. No database change.
+- 2026-12-16, **Visitors** (product owner; Figma Terminal V5 `1757:2`, HR `1758:2` the
+  list, `1758:252` a visit; GAP-10). Built on a proposed table, `tblVisit` and
+  `tblEventLog.visitID`, in the local database only (PROPOSED_TABLES), and only with
+  `JITAN_DEV_VISITORS=true`, which production refuses: IT's database has no such table
+  yet. A visitor is not a user and has no company. **Tablet** (office terminals only):
+  "I'm a visitor" under the camera, then arriving or leaving. Arriving is two steps of
+  one size (who are you: name, phone, company optional; who are you visiting: their name
+  as typed, number plate optional), then "Welcome, Sarah". Leaving: the phone number
+  given on arrival finds the visit, Check out, "Goodbye, Sarah". The tablet never lists
+  employees and its answers hold no phone number. A visitor's screen left alone for a
+  minute goes back to the camera. **HR**: a Visitors page in the menu, only where the
+  server has visitors (`GET /features`): Here now, Today and Earlier (30 days), a search
+  by visitor, company or who they came for, a visit in the side panel, and Check out for
+  someone who forgot, audited under HR's name. HR adds no visitors. **Not built:** the
+  face photo in the drawing (`1757:63`), until it is decided how long one may be kept
+  (PRODUCT-CLARIFY-VISITOR-PHOTO). Not checked on a real tablet yet.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
@@ -660,7 +676,7 @@ Status: `IN PROGRESS`: built on IT's device tables (GAP-09, 2026-11-10); needs a
 HR manages terminals (Figma `1488:2` …, `1494:*`) and connects a tablet with a temporary QR. The
 tablet app (`apps/terminal`, Figma `1489:*`, `1494:*`) is a scanner from the first screen, so
 nobody taps anything: the first scan of the day checks in, the next checks out (D41). No offline
-scanning in this version (D42). Visitors are left out of this version.
+scanning in this version (D42). Visitors came later, on a proposed table (2026-12-16, below).
 
 The approved redesign replaces the older Terminal and HR Terminals frames. Different on purpose:
 the Connected window uses the shared success window, and on a phone width Deactivate and Remove

@@ -5,6 +5,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../auth/admin_session.dart';
 import '../l10n/admin_text_keys.dart';
+import 'admin_features.dart';
 import 'admin_routes.dart';
 
 /// Sidebar + page frame around every HR/Admin page.
@@ -24,6 +25,7 @@ class AdminShell extends StatelessWidget {
     required this.child,
     required this.companiesApi,
     required this.session,
+    required this.features,
   });
 
   /// Current route path, for highlighting the active item.
@@ -32,8 +34,13 @@ class AdminShell extends StatelessWidget {
   final CompaniesApi companiesApi;
   final AdminSession session;
 
+  /// Lists Visitors only where the server has them (GAP-10).
+  final AdminFeatures features;
+
   @override
-  Widget build(BuildContext context) => JitanWebShell(
+  Widget build(BuildContext context) => ListenableBuilder(listenable: features, builder: (context, _) => _shell(context));
+
+  Widget _shell(BuildContext context) => JitanWebShell(
     sidebar: JitanWebSidebar(
       selectedPath: location,
       roleCaption: session.account?.roles.firstOrNull,
@@ -52,6 +59,8 @@ class AdminShell extends StatelessWidget {
         JitanNavDestination(label: context.t(AdminTextKeys.navProjects), path: AdminRoutes.projects),
         JitanNavDestination(label: context.t(AdminTextKeys.navTimeRecords), path: AdminRoutes.timeRecords),
         JitanNavDestination(label: context.t(AdminTextKeys.navReports), path: AdminRoutes.reports),
+        if (features.visitors)
+          JitanNavDestination(label: context.t(AdminTextKeys.navVisitors), path: AdminRoutes.visitors),
       ],
     ),
     child: child,

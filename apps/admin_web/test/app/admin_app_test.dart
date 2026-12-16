@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
+import '../support/fake_visitors.dart';
 import '../support/test_services.dart';
 
 void main() {
@@ -41,6 +42,21 @@ void main() {
     for (final unbuilt in ['Exceptions', 'Visitors']) {
       expect(find.text(unbuilt), findsNothing, reason: unbuilt);
     }
+  });
+
+  testWidgets('Visitors is in the menu only where the server has visitors, and opens its page (GAP-10)', (tester) async {
+    useDesktopSize(tester);
+    final fakes = TestServices(offersVisitors: true)..visitors.visits = [visit()];
+
+    await tester.pumpWidget(app(fakes));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(JitanNavItem), findsNWidgets(10));
+    await tester.tap(find.widgetWithText(JitanNavItem, 'Visitors'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sarah Johnson'), findsOneWidget);
+    expect(find.text('Kevin De Vos'), findsOneWidget);
   });
 
   testWidgets('there is no Schedules page: work hours are set on a group (product owner, 2026-12-16)', (tester) async {

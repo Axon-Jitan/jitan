@@ -4,6 +4,7 @@ import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import 'src/app/admin_bootstrap.dart';
+import 'src/app/admin_features.dart';
 import 'src/app/admin_services.dart';
 import 'src/app/configuration_error_app.dart';
 import 'src/auth/admin_session.dart';
@@ -51,6 +52,8 @@ void main() {
         dashboardApi: DashboardApi(transport),
         projectsApi: ProjectsApi(transport),
         terminalsApi: TerminalsApi(transport),
+        visitorsApi: VisitorsApi(transport),
+        features: AdminFeatures(VisitorsApi(transport), session),
         listsApi: FixedListsApi(transport),
         session: session,
         locationMaps: switch (config.mapboxToken) {

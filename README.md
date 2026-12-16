@@ -150,6 +150,10 @@ groups too (review H4, 2026-11-16). With `JITAN_ENV=production` (also the
 default when unset) the server **refuses to start** if any `JITAN_DEV_*` variable is set,
 and every protected route answers 401/403 until real auth and permissions exist.
 
+**Visitors** exist only with `JITAN_DEV_VISITORS=true` and the proposed table in the local
+database (`dev/local-db/proposals/gap10_visitors.sql`, GAP-10). Without it the tablet shows
+no visitor button and the website no Visitors page.
+
 **Translations.** English is built into the apps (`builtInEnglish` in `jitan_core`) and
 always works, even with no API or database. Other languages come from `tblTranslation`;
 missing texts fall back to English.

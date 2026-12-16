@@ -1,6 +1,7 @@
 import 'package:jitan_api_client/jitan_api_client.dart';
 
 import '../auth/admin_session.dart';
+import 'admin_features.dart';
 import '../locations/location_map.dart';
 
 /// The API clients and build options the HR/Admin pages need, passed down
@@ -21,6 +22,8 @@ class AdminServices {
     required this.dashboardApi,
     required this.projectsApi,
     required this.terminalsApi,
+    required this.visitorsApi,
+    required this.features,
     required this.listsApi,
     required this.session,
     required this.onboardingApi,
@@ -44,6 +47,10 @@ class AdminServices {
   final DashboardApi dashboardApi;
   final ProjectsApi projectsApi;
   final TerminalsApi terminalsApi;
+  final VisitorsApi visitorsApi;
+
+  /// What this installation offers beyond IT's database (visitors).
+  final AdminFeatures features;
 
   /// The fixed lists (the Lists page).
   final FixedListsApi listsApi;

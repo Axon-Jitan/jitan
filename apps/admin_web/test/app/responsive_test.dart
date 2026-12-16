@@ -14,6 +14,7 @@ import 'package:admin_web/src/period/period_button.dart';
 import 'package:admin_web/src/projects/projects_screen.dart';
 import 'package:admin_web/src/lists/lists_screen.dart';
 import 'package:admin_web/src/terminals/terminals_screen.dart';
+import 'package:admin_web/src/visitors/visitors_screen.dart';
 import 'package:admin_web/src/reports/reports_screen.dart';
 import 'package:admin_web/src/schedules/schedule_form_fields.dart';
 import 'package:admin_web/src/schedules/schedule_dialog.dart';
@@ -35,6 +36,7 @@ import '../support/fake_dashboard.dart';
 import '../support/fake_projects.dart';
 import '../support/fake_lists.dart';
 import '../support/fake_terminals.dart';
+import '../support/fake_visitors.dart';
 import '../support/fake_reports.dart';
 import '../support/fake_schedules_api.dart';
 import '../support/fake_time_records_api.dart';
@@ -180,6 +182,49 @@ void main() {
       await tester.tap(find.text('Deactivate'));
       await _settle(tester);
       _fitsTheWindow(tester, width, 'Deactivate terminal');
+    });
+
+    testWidgets('Visitors, a visit, no matches and no visitors at $width px', (tester) async {
+      final api = FakeVisitorsApi()
+        ..visits = [
+          visit(),
+          visit(
+            id: 2,
+            name: 'A visitor with a really rather long name indeed, and then some more of it',
+            company: 'A company whose name goes on for much longer than most names do',
+            host: 'Someone with quite a long name as well, to be sure',
+            isToday: false,
+            day: '2026-12-15',
+            departureLocal: '10:05',
+          ),
+        ];
+      await _pump(tester, width, VisitorsScreen(api: api));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Visitors');
+
+      await tester.tap(find.text('Sarah Johnson'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'a visit');
+      await tester.tap(find.byIcon(Icons.close).last);
+      await _settle(tester);
+
+      await tester.tap(find.text('Earlier'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'earlier visits');
+      await tester.tap(find.textContaining('A visitor with a really'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'a long visit');
+      await tester.tap(find.byIcon(Icons.close).last);
+      await _settle(tester);
+
+      await tester.enterText(find.byType(TextField).first, 'nothing here');
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'no matching visitors');
+
+      api.visits = [];
+      await _pump(tester, width, VisitorsScreen(key: const ValueKey('empty'), api: api));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'no visitors');
     });
 
     testWidgets('an inactive terminal, no matches and no terminals at $width px', (tester) async {

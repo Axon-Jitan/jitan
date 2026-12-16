@@ -1,0 +1,57 @@
+import 'package:jitan_api_client/jitan_api_client.dart';
+import 'package:jitan_models/jitan_models.dart';
+
+/// A visit for tests: Sarah, still inside, arrived today at 09:48.
+Visit visit({
+  int id = 1,
+  String name = 'Sarah Johnson',
+  String? company = 'Coolair',
+  String host = 'Kevin De Vos',
+  String? plate = '1-ABC-234',
+  bool isToday = true,
+  String day = '2026-12-16',
+  String arrivalLocal = '09:48',
+  String? departureLocal,
+}) => Visit(
+  id: id,
+  name: name,
+  phone: '0470 12 34 56',
+  host: host,
+  company: company,
+  plate: plate,
+  arrival: DateTime.utc(2026, 12, 16, 8, 48),
+  departure: departureLocal == null ? null : DateTime.utc(2026, 12, 16, 9, 5),
+  day: day,
+  isToday: isToday,
+  arrivalLocal: arrivalLocal,
+  departureLocal: departureLocal,
+  terminalName: 'Almeco Reception',
+);
+
+/// Stand-in for [VisitorsApi].
+class FakeVisitorsApi implements VisitorsApi {
+  /// Whether this server has visitors at all.
+  bool offered = false;
+  List<Visit> visits = [];
+  ApiClientException? fail;
+  ApiClientException? failCheckOut;
+  final checkedOut = <int>[];
+
+  @override
+  Future<ServerFeatures> features() async => ServerFeatures(visitors: offered);
+
+  @override
+  Future<List<Visit>> list() async {
+    if (fail case final failure?) throw failure;
+    return visits;
+  }
+
+  @override
+  Future<Visit> checkOut(Visit left) async {
+    if (failCheckOut case final failure?) throw failure;
+    checkedOut.add(left.id);
+    final out = visit(id: left.id, name: left.name, company: left.company, host: left.host, departureLocal: '10:05');
+    visits = [for (final other in visits) other.id == left.id ? out : other];
+    return out;
+  }
+}
