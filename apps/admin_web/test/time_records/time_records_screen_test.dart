@@ -122,6 +122,39 @@ void main() {
     expect(find.text('View'), findsNothing);
   });
 
+  testWidgets('people who have not started fold into one line that opens; search shows them all; no rows of dashes (Figma 1717:2, 1717:230)', (tester) async {
+    TimeRecordDay waiting(int id, String first, String start) => recordDay(id, first, 'Claes', 'C$id', DateTime.utc(2026, 10, 22), TimeRecordStatus.notStarted, plannedStart: start);
+    final (api, _) = await _pump(tester);
+    api.succeed([waiting(10, 'Hanne', '08:30'), _working, waiting(11, 'Jonas', '07:45')]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('1 working · 2 not started'), findsOneWidget, reason: 'the day heading');
+    expect(find.text('2 not started'), findsOneWidget, reason: 'the folded line');
+    expect(find.text('Hanne Claes'), findsNothing);
+    expect(find.text('—'), findsNothing);
+    expect(tester.getTopLeft(find.text('Fabian Peeters')).dy, lessThan(tester.getTopLeft(find.text('2 not started')).dy), reason: 'who is working comes first');
+
+    await tester.tap(find.text('Show'));
+    await tester.pump();
+    expect(find.text('Hanne Claes'), findsOneWidget);
+    expect(find.text('Not started · from 08:30'), findsOneWidget);
+    expect(find.text('Not started · from 07:45'), findsOneWidget);
+    expect(find.text('—'), findsNothing, reason: 'a row without times leaves the columns empty');
+
+    await tester.tap(find.text('Hide'));
+    await tester.pump();
+    expect(find.text('Hanne Claes'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'Claes');
+    await tester.pump(const Duration(milliseconds: 600));
+    api.succeed([waiting(10, 'Hanne', '08:30'), waiting(11, 'Jonas', '07:45')]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Hanne Claes'), findsOneWidget, reason: 'a search never hides what it found');
+    expect(find.text('Show'), findsNothing);
+  });
+
   testWidgets('the tabs and More narrow the loaded days; company and period reload', (tester) async {
     final (api, _) = await _pump(tester);
     api.succeed([_working, _complete, _missing]);

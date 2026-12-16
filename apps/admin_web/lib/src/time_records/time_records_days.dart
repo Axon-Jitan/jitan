@@ -16,8 +16,21 @@ import 'time_record_text.dart';
 /// and the status.
 ///
 /// A day still in progress says **Working** (product owner, 2026-10-22).
-class TimeRecordsDays extends StatelessWidget {
-  const TimeRecordsDays({super.key, required this.days, required this.today, required this.actionOf, required this.onOpen});
+///
+/// Figma `HR / Time records V4 — not started folded` (`1717:2`) and
+/// `— opened` (`1717:230`): a day's people who have not started come last,
+/// as one quiet line ("29 not started", Show) that opens to their rows, each
+/// saying from when ("Not started · from 08:30"). A row without times leaves
+/// those columns empty.
+class TimeRecordsDays extends StatefulWidget {
+  const TimeRecordsDays({
+    super.key,
+    required this.days,
+    required this.today,
+    required this.actionOf,
+    required this.onOpen,
+    this.foldNotStarted = true,
+  });
 
   /// In the server's order: newest day first.
   final List<TimeRecordDay> days;
@@ -26,6 +39,21 @@ class TimeRecordsDays extends StatelessWidget {
   /// What the row offers: Fix, Review, or `null` (it opens the day).
   final TimeCorrectionStep? Function(TimeRecordDay day) actionOf;
   final ValueChanged<TimeRecordDay> onOpen;
+
+  /// `false` while HR searches or filters on a status: every row that
+  /// matches is then shown.
+  final bool foldNotStarted;
+
+  /// From this many, a day's "Not started" rows fold into one line.
+  static const foldFrom = 2;
+
+  @override
+  State<TimeRecordsDays> createState() => _TimeRecordsDaysState();
+}
+
+class _TimeRecordsDaysState extends State<TimeRecordsDays> {
+  /// The days whose "not started" line HR opened.
+  final _opened = <DateTime>{};
 
   /// As Figma (300 / 170 / 170 / 140 / 210, the action in the rest).
   static const _flex = [300, 170, 170, 140, 210, 90];
@@ -36,14 +64,29 @@ class TimeRecordsDays extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final groups = <DateTime, List<TimeRecordDay>>{};
-    for (final day in days) {
+    for (final day in widget.days) {
       groups.putIfAbsent(day.date, () => []).add(day);
     }
     final items = <Object>[];
     for (final MapEntry(key: date, value: rows) in groups.entries) {
       items.add((date, rows));
-      for (final (i, day) in rows.indexed) {
-        items.add(_Row(day, first: i == 0, last: i == rows.length - 1));
+      final waiting = [for (final day in rows) if (day.status == TimeRecordStatus.notStarted) day];
+      final fold = widget.foldNotStarted && waiting.length >= TimeRecordsDays.foldFrom;
+      final open = _opened.contains(date);
+      final shown = <Object>[
+        if (!fold) ...rows else ...[
+          for (final day in rows) if (day.status != TimeRecordStatus.notStarted) day,
+          (date: date, count: waiting.length, open: open),
+          if (open) ...waiting,
+        ],
+      ];
+      for (final (i, item) in shown.indexed) {
+        final first = i == 0, last = i == shown.length - 1;
+        items.add(switch (item) {
+          final TimeRecordDay day => _Row(day, first: first, last: last),
+          (:final DateTime date, :final int count, :final bool open) => _Fold(date, count, open: open, first: first, last: last),
+          _ => item,
+        });
       }
     }
     return SliverLayoutBuilder(
@@ -55,6 +98,7 @@ class TimeRecordsDays extends StatelessWidget {
             null => _columns(context, phone),
             (final DateTime date, final List<TimeRecordDay> rows) => _heading(context, date, rows, first: i == 1),
             final _Row row => _row(context, row, phone),
+            final _Fold fold => _fold(context, fold, phone),
             _ => const SizedBox.shrink(),
           },
         );
@@ -91,7 +135,7 @@ class TimeRecordsDays extends StatelessWidget {
   }
 
   Widget _heading(BuildContext context, DateTime date, List<TimeRecordDay> rows, {required bool first}) {
-    final (label, dateText) = TimeRecordText.dayHeading(context, date, today);
+    final (label, dateText) = TimeRecordText.dayHeading(context, date, widget.today);
     return Padding(
       padding: EdgeInsets.fromLTRB(4, first ? 18 : 26, 4, 10),
       child: LayoutBuilder(
@@ -128,25 +172,33 @@ class TimeRecordsDays extends StatelessWidget {
 
   Widget _row(BuildContext context, _Row row, bool phone) {
     final day = row.day;
-    final action = actionOf(day);
+    final action = widget.actionOf(day);
     final muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
     final open = day.status == TimeRecordStatus.working;
-    final rounded = TimeRecordText.range(day.start?.roundedLocal, day.finish?.roundedLocal, open: open);
+    // Nothing registered: the time columns stay empty (no row of dashes).
+    final none = day.start == null && day.finish == null;
     final method = day.start?.method ?? day.finish?.method;
+    final status = switch (day.plannedStart) {
+      final String from when day.status == TimeRecordStatus.notStarted => context.t(
+        AdminTextKeys.timeRecordsStatusNotStartedFrom,
+        args: {'time': from},
+      ),
+      _ => TimeRecordText.status(context, day.status),
+    };
     Text text(String value, TextStyle style) => Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     final cells = [
       text(TimeRecordText.name(day), JitanTextStyles.tableCellStrong),
       if (!phone) ...[
-        text(rounded, rounded == '—' ? muted : JitanTextStyles.tableCell),
-        text(TimeRecordText.range(day.start?.actualLocal, day.finish?.actualLocal, open: open), muted),
-        text(method == null ? '—' : TimeRecordText.method(context, method), muted),
+        text(none ? '' : TimeRecordText.range(day.start?.roundedLocal, day.finish?.roundedLocal, open: open), JitanTextStyles.tableCell),
+        text(none ? '' : TimeRecordText.range(day.start?.actualLocal, day.finish?.actualLocal, open: open), muted),
+        text(method == null ? '' : TimeRecordText.method(context, method), muted),
       ],
       Row(
         spacing: 8,
         children: [
           Flexible(
             child: JitanStatusLabel(
-              label: TimeRecordText.status(context, day.status),
+              label: status,
               isPositive: day.status == TimeRecordStatus.complete,
               color: TimeRecordText.statusColor(day.status),
             ),
@@ -164,29 +216,68 @@ class TimeRecordsDays extends StatelessWidget {
           JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.vermilion),
         ),
     ];
+    return _line(
+      first: row.first,
+      last: row.last,
+      onTap: () => widget.onOpen(day),
+      hoverChevron: action == null,
+      child: _cells(cells, phone),
+    );
+  }
+
+  /// "29 not started" and Show or Hide: one line for everyone of the day
+  /// who has not started.
+  Widget _fold(BuildContext context, _Fold fold, bool phone) {
+    final quiet = JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.inkMuted);
+    return _line(
+      first: fold.first,
+      last: fold.last,
+      onTap: () => setState(() => fold.open ? _opened.remove(fold.date) : _opened.add(fold.date)),
+      child: Semantics(
+        button: true,
+        expanded: fold.open,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.t(AdminTextKeys.timeRecordsSummaryNotStarted, args: {'n': fold.count}),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: quiet,
+              ),
+            ),
+            Text(context.t(fold.open ? AdminTextKeys.timeRecordsNotStartedHide : AdminTextKeys.timeRecordsNotStartedShow), style: quiet),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One line of a day's white card, rounded at the card's ends.
+  Widget _line({required bool first, required bool last, required VoidCallback onTap, required Widget child, bool hoverChevron = false}) {
     final radius = BorderRadius.only(
-      topLeft: row.first ? _radius : Radius.zero,
-      topRight: row.first ? _radius : Radius.zero,
-      bottomLeft: row.last ? _radius : Radius.zero,
-      bottomRight: row.last ? _radius : Radius.zero,
+      topLeft: first ? _radius : Radius.zero,
+      topRight: first ? _radius : Radius.zero,
+      bottomLeft: last ? _radius : Radius.zero,
+      bottomRight: last ? _radius : Radius.zero,
     );
     return ClipRRect(
       borderRadius: radius,
       child: ColoredBox(
         color: JitanColors.surface,
         child: JitanTappableRow(
-          onTap: () => onOpen(day),
-          hoverChevron: action == null,
+          onTap: onTap,
+          hoverChevron: hoverChevron,
           child: Column(
             children: [
-              if (!row.first)
+              if (!first)
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20),
                   child: Divider(height: 1, thickness: 1, color: JitanColors.cardBorder),
                 ),
               SizedBox(
                 height: 48,
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _cells(cells, phone)),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: child),
               ),
             ],
           ),
@@ -194,6 +285,17 @@ class TimeRecordsDays extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The line that stands for a day's people who have not started.
+class _Fold {
+  const _Fold(this.date, this.count, {required this.open, required this.first, required this.last});
+
+  final DateTime date;
+  final int count;
+  final bool open;
+  final bool first;
+  final bool last;
 }
 
 class _Row {

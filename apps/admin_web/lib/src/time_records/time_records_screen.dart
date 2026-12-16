@@ -196,6 +196,7 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
       final days => TimeRecordsDays(
         days: days,
         today: _controller.today,
+        foldNotStarted: _controller.status == null && _search.text.trim().isEmpty,
         actionOf: (day) => _companyOf(day) == null ? null : TimeCorrectionStep.forRow(day),
         onOpen: _open,
       ),
