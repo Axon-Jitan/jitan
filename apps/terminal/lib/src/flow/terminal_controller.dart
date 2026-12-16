@@ -251,10 +251,12 @@ class TerminalController extends ChangeNotifier {
     _search?.cancel();
     _setBusy(true);
     try {
-      await _api.switchTo(
+      final changed = await _api.switchTo(
         TerminalSwitchRequest(qrCode: qrCode, kind: kind, at: _clock().toUtc(), projectId: projectId),
       );
-      _show(const Scanning());
+      // Says what they are on now, then the camera is back.
+      _show(ProjectChanged(changed));
+      _returnIn(resultFor);
     } on ApiClientException catch (e) {
       if (e.statusCode == 401) return await _disconnected();
       _show(ChoosingProject(result, qrCode, failed: true));

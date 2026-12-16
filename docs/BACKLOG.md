@@ -667,6 +667,12 @@ the Connected window uses the shared success window, and on a phone width Deacti
 sit under the details because they don't fit beside the buttons. "This terminal is switched off"
 has no frame of its own: it uses the layout of "That didn't scan".
 
+A result fills the dark screen, left-aligned (Figma `1754:2`, `1754:29`, 2026-12-16): a small
+tick with what happened and the time, then the greeting. Under a check-in the tablet says the
+project Jitan already knows ("You're working on", with Change), or "No project yet" with Choose.
+After a project is chosen it says so back from the server's answer ("You're now working on … from
+09:43") before the camera returns. A thin line at the bottom runs out as the camera comes back.
+
 Not seen on a real device: scanning itself, with the front camera. Which camera a tablet uses
 depends on how it is mounted, and it is the front camera for now.
 

@@ -53,6 +53,14 @@ class ChoosingProject extends TerminalView {
   final bool failed;
 }
 
+/// "You're now working on …" (Figma `1754:2`), right after a project was
+/// chosen: what the server stored, and from when.
+class ProjectChanged extends TerminalView {
+  const ProjectChanged(this.result);
+
+  final TerminalScanResult result;
+}
+
 /// "Another project" (Figma `1751:71`): every active project, searched.
 /// [matches] is `null` while the first ones are on their way.
 class FindingProject extends TerminalView {

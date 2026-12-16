@@ -65,6 +65,9 @@ class FakeDeviceApi implements TerminalDeviceApi {
   List<MyProject> found = const [towers, workshop];
   ApiClientException? failProjects;
 
+  /// What a switch answers; the scan's answer when not set.
+  TerminalScanResult? switched;
+
   @override
   Future<TerminalInfo> me() async {
     if (failMe case final failure?) throw failure;
@@ -96,7 +99,7 @@ class FakeDeviceApi implements TerminalDeviceApi {
   Future<TerminalScanResult> switchTo(TerminalSwitchRequest request) async {
     switches.add(request);
     if (failSwitch case final failure?) throw failure;
-    return result;
+    return switched ?? result;
   }
 
   @override

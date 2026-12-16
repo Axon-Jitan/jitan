@@ -10,7 +10,9 @@ import '../screens/choose_project_screen.dart';
 import '../screens/connect_screen.dart';
 import '../screens/find_project_screen.dart';
 import '../screens/message_screen.dart';
+import '../screens/project_text.dart';
 import '../screens/registered_screen.dart';
+import '../screens/result_screen.dart';
 import '../screens/scan_home_screen.dart';
 import '../widgets/camera_panel.dart';
 import '../widgets/terminal_button.dart';
@@ -85,7 +87,10 @@ class _TerminalAppState extends State<TerminalApp> {
           languages: _languages,
           languageCode: _text.languageCode,
           onLanguage: _language,
-          dark: widget.controller.view is Registered || widget.controller.view is TabletReady,
+          dark: switch (widget.controller.view) {
+            Registered() || TabletReady() || ProjectChanged() => true,
+            _ => false,
+          },
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey(widget.controller.view.runtimeType), child: _screen(context)),
@@ -102,12 +107,22 @@ class _TerminalAppState extends State<TerminalApp> {
     return switch (controller.view) {
       Starting() => const SizedBox.shrink(),
       Connecting(:final problem) => ConnectScreen(camera: widget.camera, onRead: controller.scanned, problem: problem),
-      TabletReady(:final terminal) => MessageScreen(
-        tone: MessageTone.result,
+      TabletReady(:final terminal) => ResultScreen(
         returnsIn: TerminalController.readyFor,
         title: context.t(TerminalTextKeys.readyTitle),
         // Shared by every company (GAP-09): the tablet says only its name.
-        text: context.t(TerminalTextKeys.readyPlace, args: {'terminal': terminal.name}),
+        detail: context.t(TerminalTextKeys.readyPlace, args: {'terminal': terminal.name}),
+      ),
+      ProjectChanged(:final result) => ResultScreen(
+        returnsIn: TerminalController.resultFor,
+        label: context.t(TerminalTextKeys.nowWorkingOn),
+        timeLabel: context.t(TerminalTextKeys.from),
+        time: result.timeLocal,
+        title: result.current?.project?.name ?? context.t(TerminalTextKeys.transport),
+        detail: switch (result.current?.project) {
+          final project? => ProjectText.detail(context, project),
+          null => null,
+        },
       ),
       Scanning(:final unreadable) => ScanHomeScreen(
         camera: widget.camera,
@@ -139,7 +154,6 @@ class _TerminalAppState extends State<TerminalApp> {
         onBack: controller.backToChoices,
       ),
       SeeHr(:final outsideHours) => MessageScreen(
-        tone: MessageTone.attention,
         title: context.t(TerminalTextKeys.seeHrTitle),
         text: context.t(outsideHours ? TerminalTextKeys.seeHrOutsideHours : TerminalTextKeys.seeHrText),
         below: [
@@ -148,7 +162,6 @@ class _TerminalAppState extends State<TerminalApp> {
         ],
       ),
       NoConnection() => MessageScreen(
-        tone: MessageTone.attention,
         title: context.t(TerminalTextKeys.noConnectionTitle),
         text: context.t(TerminalTextKeys.noConnectionScanText),
         below: [

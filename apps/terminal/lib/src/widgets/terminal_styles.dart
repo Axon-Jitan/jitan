@@ -14,6 +14,14 @@ abstract final class TerminalStyles {
   static final clock = _base.copyWith(fontSize: 168, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -5);
   static final date = _base.copyWith(fontSize: 30, color: JitanColors.inkMuted);
 
+  /// A result, set to the left: the project they are now on.
+  static final hero = _base.copyWith(fontSize: 128, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -4.5);
+
+  /// A result, set to the left: "Good morning, Disan".
+  static final greeting = _base.copyWith(fontSize: 104, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -3.6);
+  static final resultLabel = _base.copyWith(fontSize: 28);
+  static final resultProject = _base.copyWith(fontSize: 44, fontWeight: FontWeight.w600, letterSpacing: -0.7);
+
   /// A result: "Good morning, Disan".
   static final display = _base.copyWith(fontSize: 84, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -1.7);
 

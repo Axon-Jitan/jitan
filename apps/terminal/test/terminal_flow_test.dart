@@ -92,7 +92,9 @@ void main() {
       await scan(tester, h);
 
       expect(find.text('Good morning, Disan'), findsOneWidget);
-      expect(find.text('Checked in at 09:42'), findsOneWidget);
+      expect(find.text('Checked in'), findsOneWidget);
+      expect(find.text('09:42'), findsOneWidget);
+      expect(find.text('You’re working on'), findsOneWidget, reason: 'says which project the hours go to');
       expect(find.text('Cooling towers'), findsOneWidget);
       expect(find.text('Client site · Engis'), findsOneWidget);
       expect(find.bySemanticsLabel('Back to the camera in a moment'), findsOneWidget, reason: 'the bar that runs out');
@@ -110,7 +112,8 @@ void main() {
 
       await scan(tester, h);
       expect(find.text('See you tomorrow, Disan'), findsOneWidget);
-      expect(find.text('Checked out at 09:42'), findsOneWidget);
+      expect(find.text('Checked out'), findsOneWidget);
+      expect(find.text('09:42'), findsOneWidget);
 
       h.controller.backToCamera();
       await tester.pump(const Duration(milliseconds: 300));
@@ -119,7 +122,7 @@ void main() {
 
       await scan(tester, h);
       expect(find.text('You’re already checked in'), findsOneWidget);
-      expect(find.text('Since 09:42'), findsOneWidget);
+      expect(find.text('Checked in earlier'), findsOneWidget);
       await leave(tester);
     });
 
@@ -263,12 +266,21 @@ void main() {
     testWidgets('a project switches at once and proves who it is for with the QR', (tester) async {
       final h = await choosing(tester);
 
+      h.api.switched = scanResult(TerminalScanOutcome.checkedIn, project: workshop);
       await tester.tap(find.text('Clean the workshop'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
       final sent = h.api.switches.single;
       expect((sent.kind, sent.projectId, sent.qrCode), (ActivityKind.internal, 2, 'employee-qr'));
+      expect(find.text('You’re now working on'), findsOneWidget, reason: 'what the server stored, said back (Figma 1754:2)');
+      expect(find.text('Clean the workshop'), findsOneWidget);
+      expect(find.text('Our workshop · Almeco'), findsOneWidget);
+      expect(find.text('from'), findsOneWidget);
+      expect(find.text('09:42'), findsOneWidget);
+
+      await tester.pump(TerminalController.resultFor);
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
       await leave(tester);
     });
@@ -276,11 +288,21 @@ void main() {
     testWidgets('Transport has no project', (tester) async {
       final h = await choosing(tester);
 
+      h.api.switched = TerminalScanResult(
+        outcome: TerminalScanOutcome.checkedIn,
+        timeLocal: '09:43',
+        firstName: 'Disan',
+        current: CurrentActivity(kind: ActivityKind.transport, since: DateTime.utc(2026, 11, 2, 8, 43)),
+        projects: const [towers],
+      );
       await tester.tap(find.text('Transport'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
       expect((h.api.switches.single.kind, h.api.switches.single.projectId), (ActivityKind.transport, null));
+      expect(find.text('You’re now working on'), findsOneWidget);
+      expect(find.text('Transport'), findsOneWidget);
+      expect(find.text('09:43'), findsOneWidget);
       await leave(tester);
     });
 
@@ -322,6 +344,7 @@ void main() {
       final h = await newcomer(tester);
 
       expect(find.text('No project yet'), findsOneWidget);
+      expect(find.text('You’re working on'), findsNothing);
       expect(find.text('Change'), findsNothing);
       await tester.tap(find.text('Choose'));
       await tester.pump(const Duration(milliseconds: 300));
@@ -381,6 +404,9 @@ void main() {
       expect(h.api.switches.single.projectId, 7);
       expect(h.api.switches.single.kind, ActivityKind.clientOnSite);
       expect(h.api.switches.single.qrCode, 'employee-qr');
+      expect(find.text('You’re now working on'), findsOneWidget, reason: 'says what was stored');
+      await tester.pump(TerminalController.resultFor);
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
       await leave(tester);
     });
