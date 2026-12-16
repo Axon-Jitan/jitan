@@ -6,29 +6,22 @@ import 'package:jitan_ui/jitan_ui.dart';
 class ReportPopupNumbers extends StatelessWidget {
   const ReportPopupNumbers({super.key, required this.numbers});
 
-  /// Label, value, its colour (ink when `null`), and what follows the value
-  /// in grey ("+ 2 trips"; nothing when `null`).
-  final List<(String, String, Color?, String?)> numbers;
+  /// Label, value, and its colour (ink when `null`).
+  final List<(String, String, Color?)> numbers;
 
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 32,
     runSpacing: 12,
     children: [
-      for (final (label, value, color, more) in numbers)
+      for (final (label, value, color) in numbers)
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(label, style: JitanTextStyles.stateMessage.copyWith(fontSize: 12)),
             const SizedBox(height: 2),
-            Text.rich(
-              TextSpan(
-                text: value,
-                children: [if (more != null) TextSpan(text: ' $more', style: const TextStyle(color: JitanColors.inkMuted))],
-              ),
-              style: JitanTextStyles.pageTitle.copyWith(fontSize: 20, color: color ?? JitanColors.ink),
-            ),
+            Text(value, style: JitanTextStyles.pageTitle.copyWith(fontSize: 20, color: color ?? JitanColors.ink)),
           ],
         ),
     ],

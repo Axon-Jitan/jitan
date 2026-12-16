@@ -101,10 +101,10 @@ void main() {
     expect(find.text('Kilometres'), findsNWidgets(2), reason: 'the total and the column');
     expect(find.text('Travel'), findsNothing, reason: 'travel shows as kilometres only');
     expect(find.text('76 km'), findsOneWidget);
-    expect(find.text('1 268 km + 1 trip'), findsOneWidget, reason: 'one of Kevin\'s trips has no distance');
+    expect(find.text('1 268 km'), findsOneWidget, reason: 'the trips that have a distance; no "+ 1 trip"');
     expect(find.text('Unknown'), findsOneWidget, reason: 'trips, and a distance for none of them');
-    expect(find.text('1 344 km + 4 trips'), findsOneWidget, reason: 'the total');
-    expect(find.textContaining('counts trips without a distance: open the employee'), findsOneWidget);
+    expect(find.text('1 344 km'), findsOneWidget, reason: 'the total');
+    expect(find.textContaining('trip'), findsNothing);
   });
 
   testWidgets('an employee who travelled: Days and Trips; a trip says its kilometres or why it has none, and a place without a location opens Locations (Figma 1727:234)', (tester) async {
@@ -131,14 +131,14 @@ void main() {
     await tester.tap(find.textContaining('Bram Goossens'));
     await tester.pumpAndSettle();
 
-    expect(find.text('38 km + 3 trips'), findsNWidgets(3), reason: 'the total, the row and the panel');
+    expect(find.text('38 km'), findsNWidgets(3), reason: 'the total, the row and the panel');
     expect(find.text('07:30 – 16:00'), findsOneWidget, reason: 'Days comes first');
     await tester.tap(find.text('Trips'));
     await tester.pumpAndSettle();
 
     expect(find.text('07:30 – 16:00'), findsNothing);
     expect(find.text('Workshop → Engis'), findsOneWidget);
-    expect(find.text('38 km'), findsOneWidget);
+    expect(find.text('38 km'), findsNWidgets(4), reason: 'and the trip itself');
     expect(find.text('Engis → Unknown place'), findsOneWidget);
     expect(find.text('Place not known'), findsOneWidget);
     expect(find.text('Route not found'), findsOneWidget);

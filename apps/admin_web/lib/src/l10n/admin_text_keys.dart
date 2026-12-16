@@ -974,9 +974,6 @@ abstract final class AdminTextKeys {
   static const reportColumnKilometres = 'report.column.kilometres';
   static const reportColumnToReview = 'report.column.toReview';
   static const reportKilometres = 'report.kilometres';
-  static const reportUnknownDistance = 'report.unknownDistance';
-  static const reportUnknownDistanceEmployee = 'report.unknownDistance.employee';
-  static const reportDistanceMore = 'report.distanceMore';
   static const reportTabDays = 'report.tab.days';
   static const reportTabTrips = 'report.tab.trips';
   static const reportColumnTrip = 'report.column.trip';

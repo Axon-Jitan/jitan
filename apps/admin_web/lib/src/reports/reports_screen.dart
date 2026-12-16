@@ -15,7 +15,6 @@ import 'project_reports_controller.dart';
 import 'project_reports_view.dart';
 import 'report_employee_dialog.dart';
 import 'report_export.dart';
-import 'report_text.dart';
 import 'report_export_button.dart';
 import 'report_totals_card.dart';
 import 'report_view_switch.dart';
@@ -238,8 +237,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
             context.tPlural(AdminTextKeys.reportEmployees, employees.length),
             if (employees.where((e) => !e.everRegistered).length case final n when n > 0)
               context.tPlural(AdminTextKeys.reportNotInTotals, n),
-            if (employees.any((e) => ReportText.distanceMore(context, e.trips, e.tripsWithoutDistance) != null))
-              context.t(AdminTextKeys.reportUnknownDistanceEmployee),
           ]),
         ],
       ),

@@ -33,26 +33,15 @@ abstract final class ReportText {
   /// Trips were made and Jitan has a distance for none of them.
   static bool distanceUnknown(int trips, int unknown) => trips > 0 && unknown >= trips;
 
-  /// "+ 2 trips": the trips a distance leaves out, when it has some of them
-  /// and not all; `null` otherwise.
-  static String? distanceMore(BuildContext context, int trips, int unknown) =>
-      unknown > 0 && unknown < trips ? context.tPlural(AdminTextKeys.reportDistanceMore, unknown) : null;
-
-  /// A table's kilometres: "214 km"; "96 km + 2 trips", the trips in grey;
-  /// "Unknown" in grey; nothing without trips.
-  static Widget distanceCell(BuildContext context, int trips, int metres, int unknown) {
-    final muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
-    final more = distanceMore(context, trips, unknown);
-    return Text.rich(
-      TextSpan(
-        text: distance(context, trips, metres, unknown),
-        style: distanceUnknown(trips, unknown) ? muted : JitanTextStyles.tableCell,
-        children: [if (more != null) TextSpan(text: ' $more', style: muted)],
-      ),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
+  /// A table's kilometres: "214 km" (the trips that have a distance; which
+  /// have none is in the employee's Trips), "Unknown" in grey when none has,
+  /// nothing without trips.
+  static Widget distanceCell(BuildContext context, int trips, int metres, int unknown) => Text(
+    distance(context, trips, metres, unknown),
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: distanceUnknown(trips, unknown) ? JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted) : JitanTextStyles.tableCell,
+  );
 
   /// "Hanne Claes", or the code without a name.
   static String person(String? firstName, String? lastName, String code) {

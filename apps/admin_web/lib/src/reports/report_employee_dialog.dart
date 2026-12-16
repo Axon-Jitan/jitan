@@ -171,17 +171,16 @@ class _ReportEmployeeDialogState extends State<ReportEmployeeDialog> {
       body: [
         ReportPopupNumbers(
           numbers: [
-            (context.t(AdminTextKeys.reportPlanned), ReportText.hours(context, employee.plannedMinutes), null, null),
+            (context.t(AdminTextKeys.reportPlanned), ReportText.hours(context, employee.plannedMinutes), null),
             if (employee.everRegistered) ...[
-              (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, employee.registeredMinutes), null, null),
-              (context.t(AdminTextKeys.reportDifference), ReportText.difference(context, employee.differenceMinutes), null, null),
+              (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, employee.registeredMinutes), null),
+              (context.t(AdminTextKeys.reportDifference), ReportText.difference(context, employee.differenceMinutes), null),
             ],
             if (employee.trips > 0)
               (
                 context.t(AdminTextKeys.reportColumnKilometres),
                 ReportText.distance(context, employee.trips, employee.distanceMetres, employee.tripsWithoutDistance),
                 ReportText.distanceUnknown(employee.trips, employee.tripsWithoutDistance) ? JitanColors.inkMuted : null,
-                ReportText.distanceMore(context, employee.trips, employee.tripsWithoutDistance),
               ),
           ],
         ),

@@ -111,14 +111,13 @@ class _ProjectReportsViewState extends State<ProjectReportsView> {
     final trips = sum((p) => p.trips), metres = sum((p) => p.distanceMetres), unknown = sum((p) => p.tripsWithoutDistance);
     return ReportNumbersCard(
       numbers: [
-        (context.t(AdminTextKeys.reportTotalProjects), '${projects.length}', JitanColors.ink, null, null),
-        (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, sum((p) => p.workedMinutes)), JitanColors.ink, null, null),
+        (context.t(AdminTextKeys.reportTotalProjects), '${projects.length}', JitanColors.ink, null),
+        (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, sum((p) => p.workedMinutes)), JitanColors.ink, null),
         (
           context.t(AdminTextKeys.reportColumnKilometres),
           trips == 0 ? context.t(AdminTextKeys.reportKilometres, args: {'km': 0}) : ReportText.distance(context, trips, metres, unknown),
           ReportText.distanceUnknown(trips, unknown) ? JitanColors.inkMuted : JitanColors.ink,
           null,
-          ReportText.distanceMore(context, trips, unknown),
         ),
       ],
     );
@@ -159,8 +158,6 @@ class _ProjectReportsViewState extends State<ProjectReportsView> {
           ),
           reportNote([
             context.tPlural(AdminTextKeys.reportProjects, projects.length),
-            if (projects.any((p) => ReportText.distanceMore(context, p.trips, p.tripsWithoutDistance) != null))
-              context.t(AdminTextKeys.reportUnknownDistance),
           ]),
         ],
       ),

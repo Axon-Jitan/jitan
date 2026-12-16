@@ -44,13 +44,12 @@ class ProjectReportDialog extends StatelessWidget {
       body: [
         ReportPopupNumbers(
           numbers: [
-            (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, project.workedMinutes), null, null),
+            (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, project.workedMinutes), null),
             if (project.trips > 0)
               (
                 context.t(AdminTextKeys.reportColumnKilometres),
                 ReportText.distance(context, project.trips, project.distanceMetres, project.tripsWithoutDistance),
                 ReportText.distanceUnknown(project.trips, project.tripsWithoutDistance) ? JitanColors.inkMuted : null,
-                ReportText.distanceMore(context, project.trips, project.tripsWithoutDistance),
               ),
           ],
         ),

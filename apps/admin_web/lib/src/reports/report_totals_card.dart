@@ -26,22 +26,20 @@ class ReportTotalsCard extends StatelessWidget {
     final toReview = sum((e) => e.daysToReview);
     return ReportNumbersCard(
       numbers: [
-        (context.t(AdminTextKeys.reportPlanned), ReportText.hours(context, planned), JitanColors.ink, null, null),
-        (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, registered), JitanColors.ink, null, null),
+        (context.t(AdminTextKeys.reportPlanned), ReportText.hours(context, planned), JitanColors.ink, null),
+        (context.t(AdminTextKeys.reportRegistered), ReportText.hours(context, registered), JitanColors.ink, null),
         if (trips > 0)
           (
             context.t(AdminTextKeys.reportColumnKilometres),
             ReportText.distance(context, trips, metres, unknown),
             ReportText.distanceUnknown(trips, unknown) ? JitanColors.inkMuted : JitanColors.ink,
             null,
-            ReportText.distanceMore(context, trips, unknown),
           ),
         (
           context.t(AdminTextKeys.reportToReview),
           '$toReview',
           toReview > 0 ? JitanColors.warning : JitanColors.ink,
           toReview > 0 ? onReview : null,
-          null,
         ),
       ],
     );

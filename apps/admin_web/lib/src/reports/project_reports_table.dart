@@ -9,8 +9,8 @@ import 'report_text.dart';
 /// One row per project (Figma `HR / Reports V5 — projects` `1723:2`): a row
 /// opens the project's period, with a › while hovered. A cell with nothing to
 /// say stays empty. Travel shows as trips and kilometres, never as hours
-/// (Figma `HR / Reports V6 — projects` `1728:2`): "318 km + 4 trips" when
-/// some trips have no distance, "Unknown" in grey when none has. On a phone only the
+/// (Figma `HR / Reports V6 — projects` `1728:2`): "318 km", "Unknown" in
+/// grey when no trip has a distance. On a phone only the
 /// project and its worked hours.
 class ProjectReportsTable extends StatelessWidget {
   const ProjectReportsTable({super.key, required this.projects, required this.onOpen});

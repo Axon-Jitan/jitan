@@ -9,8 +9,8 @@ import 'report_text.dart';
 /// One row per employee (Figma `HR / Reports V6` `1727:2`, phone
 /// `1723:890`): a row opens their period, with a › while hovered. A cell with
 /// nothing to say stays empty. Travel shows as kilometres, never as hours
-/// (product owner, 2026-12-16): "214 km", "96 km + 2 trips" when some trips
-/// have no distance, "Unknown" when none has; the column is left out when
+/// (product owner, 2026-12-16): "214 km", "Unknown" when no trip has a
+/// distance; the column is left out when
 /// nobody in the list travelled (`1727:604`). Someone
 /// who never registered anything is grey, with "No registrations yet". On a
 /// phone only the name, the worked hours and a dot for days to review.
