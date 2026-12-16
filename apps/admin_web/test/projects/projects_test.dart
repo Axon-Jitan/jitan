@@ -1,4 +1,3 @@
-import 'package:admin_web/src/locations/address_geocoder.dart';
 import 'package:admin_web/src/locations/address_search_field.dart';
 import 'package:admin_web/src/locations/location_map.dart';
 import 'package:admin_web/src/projects/projects_screen.dart';
@@ -6,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
-import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_locations.dart';
@@ -79,7 +77,7 @@ void main() {
     api.projects = [];
     await pump(tester);
     expect(find.text('No projects yet'), findsOneWidget);
-    expect(find.text('Projects appear here once they are in Jitan. They are not added on this page.'), findsOneWidget);
+    expect(find.text('Projects come from SAP and appear here automatically.'), findsOneWidget);
     expect(find.byType(JitanPrimaryButton), findsNothing, reason: 'nothing is added here');
   });
 
@@ -89,98 +87,60 @@ void main() {
     expect(find.text('Unable to load projects. Try again →'), findsOneWidget);
   });
 
-  testWidgets('nothing is added here: no Add project, on the page or in a project (1731:2)', (tester) async {
-    await pump(tester);
-    expect(find.text('Add project'), findsNothing);
-
+  testWidgets('a client project opens to look at (1733:195): its number, name, address and area as plain lines, and only Close', (tester) async {
+    await pump(tester, maps: fakeLocationMaps(geocoder: FakeGeocoder()));
     await tester.tap(find.text('P-1042 Office refurbishment'));
     await tester.pumpAndSettle();
-    expect(find.text('Add project'), findsNothing);
-    expect(find.byType(JitanSegmentedSwitch<bool>), findsNothing, reason: 'the kind is not chosen here');
+
+    final panel = find.byType(JitanSidePanel);
+    expect(find.descendant(of: panel, matching: find.text('P-1042 Office refurbishment')), findsOneWidget, reason: 'the title');
+    expect(find.text('Active · Client site'), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('P-1042')), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('Office refurbishment')), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('Address')), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('Area')), findsOneWidget);
+    expect(find.text('Projects come from SAP. Changes are made there.'), findsOneWidget);
+
+    expect(find.descendant(of: panel, matching: find.byType(TextField)), findsNothing, reason: 'nothing to type');
+    expect(find.byType(AddressSearchField), findsNothing);
+    expect(find.byType(JitanPrimaryButton), findsNothing, reason: 'no Save');
+    for (final gone in ['Add project', 'Save', 'Deactivate', 'Reactivate', 'Cancel']) {
+      expect(find.text(gone), findsNothing, reason: gone);
+    }
+
+    await tester.tap(find.widgetWithText(JitanSecondaryButton, 'Close'));
+    await tester.pumpAndSettle();
+    expect(panel, findsNothing);
   });
 
-  testWidgets('a project is changed and saved: its number and name', (tester) async {
+  testWidgets('a project at our workshop names its workshop, on the map and in a line; no address of its own', (tester) async {
     await pump(tester);
     await tester.tap(find.text('P-0990 Cleaning the workshop'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextField, 'Cleaning the workshop'), 'Painting');
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Save'));
-    await tester.pumpAndSettle();
-
-    expect(api.calls, ['update 4']);
-    expect((api.saved.single.sapNumber, api.saved.single.name, api.saved.single.workshopId), ('P-0990', 'Painting', 1));
-  });
-
-  testWidgets('a row opens its project by name (1562:101); it keeps its kind; Save waits for a change; Deactivate asks first', (tester) async {
-    await pump(tester);
-
-    await tester.tap(find.text('P-0990 Cleaning the workshop'));
-    await tester.pumpAndSettle();
-    expect(find.text('P-0990 Cleaning the workshop'), findsWidgets, reason: 'the title');
     expect(find.text('Active · Our workshop'), findsOneWidget);
-    expect(find.text('Almeco workshop · its own area'), findsOneWidget, reason: 'the workshop on the map');
-    expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Save')).onPressed, isNull, reason: 'nothing changed');
-    expect(find.text('Client site'), findsNothing, reason: 'the kind is fixed once added: no switch');
+    expect(find.text('Almeco workshop · its own area'), findsOneWidget);
     expect(find.text('Workshop'), findsOneWidget);
-
-    await tester.tap(find.text('Deactivate'));
-    await tester.pumpAndSettle();
-    expect(find.text('Deactivate P-0990 Cleaning the workshop?'), findsOneWidget, reason: '1562:605');
-    expect(api.calls, isEmpty, reason: 'nothing before HR agrees');
-    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Deactivate'));
-    await tester.pumpAndSettle();
-    expect(api.calls, ['deactivate 4']);
-    expect(find.text('P-0990 Cleaning the workshop deactivated.'), findsOneWidget);
+    expect(find.text('Almeco workshop'), findsOneWidget);
+    expect(find.text('Address'), findsNothing);
   });
 
-  testWidgets('an inactive project (1562:789) offers Reactivate, without asking', (tester) async {
+  testWidgets('an inactive project says so under its name, and cannot be switched on here', (tester) async {
     await pump(tester);
     await tester.tap(find.text('P-0871 Customer installation'));
     await tester.pumpAndSettle();
+
     expect(find.text('Inactive · Client site'), findsOneWidget);
-    expect(find.text('This project is inactive'), findsOneWidget);
-    expect(find.text('Deactivate'), findsNothing);
-    await tester.tap(find.text('Reactivate'));
-    await tester.pumpAndSettle();
-    expect(api.calls, ['reactivate 5']);
-    expect(find.text('P-0871 Customer installation reactivated.'), findsOneWidget);
+    expect(find.text('Reactivate'), findsNothing);
   });
 
-  testWidgets('a project at a client site: Search an address fills the address (1706:2)', (tester) async {
-    final geocoder = FakeGeocoder()
-      ..suggestions = [
-        const AddressSuggestion(
-          title: 'Industriepark 12',
-          detail: '8790 Waregem, West Flanders, Belgium',
-          street: 'Industriepark',
-          number: '12',
-          zipcode: '8790',
-          city: 'Waregem',
-          point: GeoPoint(latitude: 50.88, longitude: 3.42),
-        ),
-      ];
-    await pump(tester, maps: fakeLocationMaps(geocoder: geocoder));
+  testWidgets('a project that can’t be read says so', (tester) async {
+    await pump(tester);
+    api.fail = const ApiClientException.network('down');
     await tester.tap(find.text('P-1042 Office refurbishment'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.descendant(of: find.byType(AddressSearchField), matching: find.byType(TextField)),
-      'Indus',
-    );
-    await tester.pumpAndSettle(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Industriepark 12'));
-    await tester.pumpAndSettle();
-
-    expect(find.widgetWithText(TextField, 'Industriepark'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Waregem'), findsOneWidget);
-  });
-
-  testWidgets('a project at our workshop has no address of its own', (tester) async {
-    await pump(tester, maps: fakeLocationMaps(geocoder: FakeGeocoder()));
-    await tester.tap(find.text('P-0990 Cleaning the workshop'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AddressSearchField), findsNothing);
+    expect(find.byType(JitanInlineError), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
   });
 }

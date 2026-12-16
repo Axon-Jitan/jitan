@@ -16,9 +16,8 @@ void main() {
     placeName: 'Engis',
   );
   const details = ProjectDetails(summary: summary);
-  const request = ProjectRequest(sapNumber: 'P-1057', name: 'Cooling towers', workshopId: 5);
 
-  test('list, read, add, change and switch off use /projects, with no company (D44)', () async {
+  test('list and read use /projects, with no company (D44)', () async {
     final requests = <http.Request>[];
     final api = ProjectsApi(
       ApiTransport(
@@ -35,18 +34,11 @@ void main() {
 
     expect((await api.list()).single.fullName, 'P-1057 Cooling towers');
     expect((await api.find(3)).summary.placeName, 'Engis');
-    await api.update(3, request);
-    await api.deactivate(3);
-    await api.reactivate(3);
 
     expect(requests.map((r) => '${r.method} ${r.url.path}'), [
       'GET /projects',
       'GET /projects/3',
-      'PUT /projects/3',
-      'POST /projects/3/deactivate',
-      'POST /projects/3/reactivate',
     ]);
-    expect(jsonDecode(requests[2].body), {'sapNumber': 'P-1057', 'name': 'Cooling towers', 'site': null, 'workshopId': 5});
   });
 
   test('a broken answer is an invalid response', () async {

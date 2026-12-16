@@ -3,8 +3,8 @@ import 'package:jitan_models/jitan_models.dart';
 import 'api_client_exception.dart';
 import 'api_transport.dart';
 
-/// HR/Admin managing projects (D43, D44): shared by every company, so the
-/// paths have none.
+/// HR/Admin looking at projects (D43, D44): shared by every company, so the
+/// paths have none. Projects come from SAP; nothing here changes one.
 class ProjectsApi {
   const ProjectsApi(this._transport);
 
@@ -21,15 +21,6 @@ class ProjectsApi {
   }
 
   Future<ProjectDetails> find(int projectId) async => _details(await _transport.getJson('projects/$projectId'));
-
-  Future<ProjectDetails> update(int projectId, ProjectRequest request) async =>
-      _details(await _transport.putJson('projects/$projectId', request.toJson()));
-
-  Future<ProjectDetails> deactivate(int projectId) async =>
-      _details(await _transport.postJson('projects/$projectId/deactivate', const {}));
-
-  Future<ProjectDetails> reactivate(int projectId) async =>
-      _details(await _transport.postJson('projects/$projectId/reactivate', const {}));
 
   static ProjectDetails _details(Map<String, Object?> json) {
     try {

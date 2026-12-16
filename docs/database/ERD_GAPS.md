@@ -610,9 +610,11 @@ Before going live on IT's database: check for existing lower-case codes and ask 
 change them once.
 
 ## CLARIFY-17: Who puts projects into Jitan · `DECIDED: from SAP's APIs` (product owner, 2026-12-16) · details `OPEN` with IT
-HR no longer adds projects: Add project is gone from HR's Projects page (Figma `1731:2`,
-`1731:95`). HR still changes a project's address and pin and switches it off. Until
-something adds them, **no new project can appear in Jitan**.
+**Projects come from SAP automatically, and HR changes nothing about them in Jitan: the
+name and everything else comes from SAP** (product owner, 2026-12-16). HR's Projects page
+only shows them (Figma `1731:2`, a project `1733:195`, nothing yet `1733:452`): no Add, no
+editing, no Deactivate. Until the SAP connection is built, **no project can be added or
+changed in Jitan** (the local sample data aside).
 A project is not one row. Whoever adds one must write what `ProjectService.create` writes:
 1. a `tblAddress` row with `addressLogicalName` = `<SAP project number> <project name>`
    (unique, at most 100 characters), active and not marked for deletion; for a client
@@ -631,9 +633,11 @@ built yet: it needs the following from IT before any code is written (nothing is
    in the repository), and whether the Jitan server may reach it.
 2. What SAP sends per project: number, name, the client site's address, and whether it is
    open or closed. Does it say which projects are internal (at our own workshop)?
-3. SAP has no pin. A client project's coordinates and area would come from looking up its
-   address, checked by HR on the Projects page; to confirm.
+3. SAP has no pin. A client project's coordinates come from looking up its address; to
+   confirm.
 4. When SAP renames or closes a project: the number keeps the link (D44), the name follows
    SAP, a closed project is switched off, never deleted.
-5. How often Jitan asks SAP, and what HR may still change once SAP is the source (the pin
-   and area, surely; the number and name would be overwritten by SAP).
+5. How often Jitan asks SAP.
+6. HR cannot correct a pin or an area. If the address lookup puts a site in the wrong place,
+   arrivals there are not recognised and trip distances are off until the address is
+   corrected in SAP. Which default area a site gets is to be agreed.

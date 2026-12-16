@@ -10,17 +10,17 @@ import '../http/json_response.dart';
 import '../http/path_id.dart';
 import 'project_service.dart';
 
-/// Projects (D43, D44). Consumer: the HR/Admin Projects page (Figma
-/// `1512:2` …). A project belongs to no company in Jitan (SAP knows it), so
-/// these paths have none: the permission is checked without one.
+/// Projects (D43, D44). A project belongs to no company in Jitan (SAP knows
+/// it), so these paths have none: the permission is checked without one.
 ///
-/// - `GET /projects`.
-/// - `POST /projects` (`ProjectRequest`, 201). No screen calls it since HR
-///   stopped adding projects (2026-12-16); it stays as the one safe way to
-///   add one, for the local sample data today and a SAP connection later
-///   (CLARIFY-17).
-/// - `GET` and `PUT /projects/{id}`.
-/// - `POST /projects/{id}/deactivate` and `/reactivate`.
+/// - `GET /projects` and `GET /projects/{id}`. Consumer: the HR/Admin
+///   Projects page, which only shows them (Figma `1731:2`, `1733:195`).
+/// - `POST /projects` (`ProjectRequest`, 201), `PUT /projects/{id}`,
+///   `POST /projects/{id}/deactivate` and `/reactivate`. No screen calls
+///   these since projects come from SAP and HR changes nothing (product
+///   owner, 2026-12-16). They stay as the one safe way to write a project:
+///   the local sample data uses the first today, and the SAP connection
+///   will use the same service (CLARIFY-17).
 class ProjectRoutes {
   const ProjectRoutes(this._authorizer, this._projects);
 

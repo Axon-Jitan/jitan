@@ -29,8 +29,6 @@ ProjectDetails projectDetails({
 /// Stand-in for [ProjectsApi]: an in-memory list; every call is recorded.
 class FakeProjectsApi implements ProjectsApi {
   List<ProjectDetails> projects = [];
-  final calls = <String>[];
-  final saved = <ProjectRequest>[];
   ApiClientException? fail;
 
   @override
@@ -40,37 +38,8 @@ class FakeProjectsApi implements ProjectsApi {
   }
 
   @override
-  Future<ProjectDetails> find(int projectId) async => projects.firstWhere((p) => p.summary.id == projectId);
-
-  @override
-  Future<ProjectDetails> update(int projectId, ProjectRequest request) async {
-    calls.add('update $projectId');
-    saved.add(request);
-    return find(projectId);
-  }
-
-  @override
-  Future<ProjectDetails> deactivate(int projectId) async {
-    calls.add('deactivate $projectId');
-    return _setActive(projectId, active: false);
-  }
-
-  @override
-  Future<ProjectDetails> reactivate(int projectId) async {
-    calls.add('reactivate $projectId');
-    return _setActive(projectId, active: true);
-  }
-
-  ProjectDetails _setActive(int projectId, {required bool active}) {
-    final current = projects.firstWhere((p) => p.summary.id == projectId);
-    final changed = projectDetails(
-      id: projectId,
-      sapNumber: current.summary.sapNumber,
-      name: current.summary.name,
-      active: active,
-      workshopId: current.workshopId,
-    );
-    projects = [for (final p in projects) p.summary.id == projectId ? changed : p];
-    return changed;
+  Future<ProjectDetails> find(int projectId) async {
+    if (fail case final failure?) throw failure;
+    return projects.firstWhere((p) => p.summary.id == projectId);
   }
 }

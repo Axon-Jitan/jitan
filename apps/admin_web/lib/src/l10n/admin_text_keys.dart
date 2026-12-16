@@ -841,20 +841,14 @@ abstract final class AdminTextKeys {
   static const projectsNoActiveText = 'project.list.noActiveText';
   static const projectStatusActiveLine = 'project.form.statusActive';
   static const projectStatusInactiveLine = 'project.form.statusInactive';
-  static const projectInactiveTitle = 'project.inactive.title';
-  static const projectInactiveNote = 'project.inactive.note';
-  static const projectSaved = 'project.saved';
-  static const projectDeactivated = 'project.deactivated';
-  static const projectReactivated = 'project.reactivated';
-  static const projectDeactivateTitle = 'project.deactivate.title';
-  static const projectDeactivateText = 'project.deactivate.text';
-  static const projectWorkshopMapChoose = 'project.workshopMap.choose';
   static const projectWorkshopMapArea = 'project.workshopMap.area';
   static const projectsSubtitle = 'project.list.subtitle';
   static const projectsSearch = 'project.list.search';
   static const projectsLoading = 'project.list.loading';
   static const projectsLoadFailed = 'project.list.loadFailed';
   static const projectsEmpty = 'project.list.empty';
+  static const projectFromSap = 'project.fromSap';
+  static const projectClose = 'project.close';
   static const projectsNoMatch = 'project.list.noMatch';
   static const projectColumnProject = 'project.column.project';
   static const projectColumnPlace = 'project.column.place';
@@ -864,21 +858,11 @@ abstract final class AdminTextKeys {
   static const projectPlaceWorkshop = 'project.place.workshop';
   static const projectPlaceWorkshopOnly = 'project.place.workshopOnly';
   static const projectNeverUsed = 'project.neverUsed';
-  static const projectEditTitle = 'project.form.editTitle';
   static const projectKindClient = 'project.form.kindClient';
   static const projectKindWorkshop = 'project.form.kindWorkshop';
   static const projectSapNumber = 'project.form.sapNumber';
   static const projectName = 'project.form.name';
   static const projectWorkshop = 'project.form.workshop';
-  static const projectWorkshopHint = 'project.form.workshopHint';
-  static const projectChoose = 'project.form.choose';
-  static const projectSave = 'project.form.save';
-  static const projectDeactivate = 'project.form.deactivate';
-  static const projectReactivate = 'project.form.reactivate';
-  static const projectErrorSapNumber = 'project.error.sapNumber';
-  static const projectErrorName = 'project.error.name';
-  static const projectErrorNameTaken = 'project.error.nameTaken';
-  static const projectErrorWorkshop = 'project.error.workshop';
 
   // Dashboard (Figma 1470:2)
   static const dashboardLoading = 'dashboard.loading';

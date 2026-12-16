@@ -6,15 +6,18 @@ import '../l10n/admin_text_keys.dart';
 import '../locations/location_map.dart';
 import '../locations/location_map_panel.dart';
 
-/// The right half of a project for our workshop (Figma `HR / Projects V2 —
-/// add project, our workshop` `1562:350`): the chosen workshop's pin and
-/// area, read-only, so the pop-up keeps its size when HR switches kind. The
-/// workshop is changed on the Locations page, not here.
+/// Where a project is, to look at (Figma `HR / Projects V5` `1733:195`): the
+/// pin and area of its client site, or of its workshop with the workshop's
+/// name on it. Nothing moves: a project comes from SAP, and a workshop is
+/// changed on the Locations page.
 class ProjectWorkshopMap extends StatelessWidget {
-  const ProjectWorkshopMap({super.key, required this.workshop, required this.maps});
+  const ProjectWorkshopMap({super.key, required this.workshop, required this.maps, this.showName = true});
 
-  /// `null` until HR chooses one.
+  /// The place; `null` when the workshop can no longer be told.
   final Location? workshop;
+
+  /// Says the workshop's name on the map; a client site is named by the title.
+  final bool showName;
   final LocationMaps? maps;
 
   static const _attribution = '© Mapbox © OpenStreetMap';
@@ -34,15 +37,12 @@ class ProjectWorkshopMap extends StatelessWidget {
         else
           // Looking only: a tap does not move the workshop's pin.
           IgnorePointer(child: maps.map(workshop?.point, workshop?.radiusMeters ?? 100, (_) {})),
-        Positioned(
-          top: 20,
-          left: 20,
-          child: LocationMapHint(
-            workshop == null
-                ? context.t(AdminTextKeys.projectWorkshopMapChoose)
-                : context.t(AdminTextKeys.projectWorkshopMapArea, args: {'workshop': workshop.name}),
+        if (showName && workshop != null)
+          Positioned(
+            top: 20,
+            left: 20,
+            child: LocationMapHint(context.t(AdminTextKeys.projectWorkshopMapArea, args: {'workshop': workshop.name})),
           ),
-        ),
         if (maps != null)
           const Positioned(left: 22, bottom: 8, child: Text(_attribution, style: TextStyle(fontSize: 9, color: JitanColors.inkMuted))),
       ],

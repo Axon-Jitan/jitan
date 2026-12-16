@@ -12,10 +12,10 @@ import 'projects_controller.dart';
 import 'projects_table.dart';
 
 /// HR/Admin "Projects" (Figma `HR / Projects V4` `1731:2`, nothing yet
-/// `1731:95`; D43, D44): what employees can choose to work on. Nothing is
-/// added here (product owner, 2026-12-16): a row opens the project to change
-/// it or switch it off; nothing yet, no match, loading and error as on the
-/// other lists.
+/// `1733:452`; D43, D44): what employees can choose to work on. Projects come
+/// from SAP and nothing about them is changed in Jitan (product owner,
+/// 2026-12-16): a row opens the project to look at; nothing yet, no match,
+/// loading and error as on the other lists.
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({super.key, required this.api, required this.locationsApi, required this.maps, this.clock});
 
@@ -41,17 +41,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     super.dispose();
   }
 
-  /// The pop-up says what was saved itself; the list reloads after.
-  Future<void> _open(ProjectSummary project) async {
-    final changed = await showProjectDialog(
-      context,
-      api: widget.api,
-      locationsApi: widget.locationsApi,
-      maps: widget.maps,
-      project: project,
-    );
-    if (changed) await _controller.load();
-  }
+  Future<void> _open(ProjectSummary project) =>
+      showProjectDialog(context, api: widget.api, locationsApi: widget.locationsApi, maps: widget.maps, project: project);
 
   bool get _hasRecords => switch (_controller.state) {
     ProjectsLoaded(:final projects) => projects.isNotEmpty,
