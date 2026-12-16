@@ -279,6 +279,12 @@ abstract final class AdminTextKeys {
   static const timeRecordsColumnEmployee = 'timeRecords.column.employee';
   static const timeRecordsColumnRounded = 'timeRecords.column.rounded';
   static const timeRecordsColumnActual = 'timeRecords.column.actual';
+  static const timeRecordsFileDate = 'timeRecords.file.date';
+  static const timeRecordsFileCountedStart = 'timeRecords.file.countedStart';
+  static const timeRecordsFileCountedFinish = 'timeRecords.file.countedFinish';
+  static const timeRecordsFileActualStart = 'timeRecords.file.actualStart';
+  static const timeRecordsFileActualFinish = 'timeRecords.file.actualFinish';
+  static const timeRecordsFileReason = 'timeRecords.file.reason';
   static const timeRecordsColumnMethod = 'timeRecords.column.method';
   static const timeRecordsColumnStatus = 'timeRecords.column.status';
   static const timeRecordsMethodGeofence = 'timeRecords.method.geofence';

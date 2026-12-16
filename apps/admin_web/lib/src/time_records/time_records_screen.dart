@@ -6,6 +6,11 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
+import '../employees/import/platform/file_download.dart';
+import '../reports/report_export.dart';
+import '../reports/report_export_button.dart';
+import '../reports/reports_layout.dart';
+import 'time_record_export.dart';
 import 'time_correction_flow.dart';
 import 'time_record_dialog.dart';
 import 'time_record_text.dart';
@@ -20,7 +25,16 @@ import 'time_records_days.dart';
 /// day's panel (`1710:2`) and its corrections (`1711:2`, `1711:283`,
 /// `1711:566`, `1711:842`).
 class TimeRecordsScreen extends StatefulWidget {
-  const TimeRecordsScreen({super.key, required this.api, required this.companiesApi, this.today, this.status, this.range, this.search});
+  const TimeRecordsScreen({
+    super.key,
+    required this.api,
+    required this.companiesApi,
+    this.today,
+    this.status,
+    this.range,
+    this.search,
+    this.download = downloadFile,
+  });
 
   final TimeRecordsApi api;
   final CompaniesApi companiesApi;
@@ -34,6 +48,9 @@ class TimeRecordsScreen extends StatefulWidget {
 
   /// Opened from a person on the Dashboard: the search to start with.
   final String? search;
+
+  /// Hands the exported file to the browser.
+  final DownloadFile download;
 
   @override
   State<TimeRecordsScreen> createState() => _TimeRecordsScreenState();
@@ -81,7 +98,11 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
         children: [
           JitanPageHeader(
             title: context.t(AdminTextKeys.timeRecordsTitle),
-            action: _period(context),
+            action: reportHeaderActions(
+              _period(context),
+              ReportExportButton(onExcel: () => _export(excel: true), onCsv: () => _export(excel: false), enabled: _controller.visibleDays.isNotEmpty),
+              phone: MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint,
+            ),
           ),
           const SizedBox(height: 24),
           _toolbar(context),
@@ -91,6 +112,45 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
     ),
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
+
+  /// The days on the page (period, company, search and tab) as a file, one
+  /// row per employee per day, in the page's order and words (Figma
+  /// `1709:2`, Export as on Reports).
+  void _export({required bool excel}) {
+    final titles = [
+      for (final key in [
+        AdminTextKeys.timeRecordsFileDate,
+        AdminTextKeys.reportFileCode,
+        AdminTextKeys.reportFileFirstName,
+        AdminTextKeys.reportFileLastName,
+        AdminTextKeys.timeRecordsFileCountedStart,
+        AdminTextKeys.timeRecordsFileCountedFinish,
+        AdminTextKeys.timeRecordsFileActualStart,
+        AdminTextKeys.timeRecordsFileActualFinish,
+        AdminTextKeys.timeRecordsColumnMethod,
+        AdminTextKeys.timeRecordsColumnStatus,
+        AdminTextKeys.timeRecordsFileReason,
+      ])
+        context.t(key),
+    ];
+    final rows = [
+      for (final day in _controller.visibleDays)
+        TimeRecordExport.row(
+          day,
+          status: TimeRecordText.statusLine(context, day),
+          method: switch (day.start?.method ?? day.finish?.method) {
+            final TimeRecordMethod method => TimeRecordText.method(context, method),
+            null => '',
+          },
+        ),
+    ];
+    final (from, to) = _controller.dates;
+    widget.download(
+      TimeRecordExport.fileName(from, to, excel ? 'xlsx' : 'csv'),
+      excel ? TimeRecordExport.excel(titles, rows) : TimeRecordExport.csv(titles, rows),
+      excel ? ReportExport.excelType : ReportExport.csvType,
+    );
+  }
 
   /// The Dashboard's period picker (Figma "Time records V2 — period").
   Widget _period(BuildContext context) => PeriodButton(

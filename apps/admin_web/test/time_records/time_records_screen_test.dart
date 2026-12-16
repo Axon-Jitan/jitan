@@ -3,6 +3,9 @@ import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/time_records/time_records_controller.dart';
 import 'package:admin_web/src/time_records/time_record_status_filter.dart';
 import 'package:admin_web/src/time_records/time_records_screen.dart';
+import 'dart:convert';
+
+import 'package:excel/excel.dart' hide Border;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -50,6 +53,7 @@ Future<(FakeTimeRecordsApi, FakeCompaniesApi)> _pump(
   TimeRecordStatusFilter? status,
   ({DateTime from, DateTime to})? range,
   String? search,
+  void Function(String name, List<int> bytes, String type)? download,
 }) async {
   tester.view.physicalSize = const Size(1440, 1000);
   tester.view.devicePixelRatio = 1;
@@ -62,7 +66,7 @@ Future<(FakeTimeRecordsApi, FakeCompaniesApi)> _pump(
       child: MaterialApp(
         theme: JitanTheme.web(),
         home: Scaffold(
-          body: TimeRecordsScreen(api: api, companiesApi: companies, today: _today, status: status, range: range, search: search),
+          body: TimeRecordsScreen(api: api, companiesApi: companies, today: _today, status: status, range: range, search: search, download: download ?? (_, _, _) {}),
         ),
       ),
     ),
@@ -173,6 +177,39 @@ void main() {
     await tester.pump();
     expect(find.text('Fix'), findsNWidgets(10));
     expect(find.text('Hide'), findsOneWidget);
+  });
+
+  testWidgets('Export: the days on the page as a file, one row per employee per day (CSV and Excel)', (tester) async {
+    final files = <(String, List<int>, String)>[];
+    final (api, _) = await _pump(tester, download: (name, bytes, type) => files.add((name, bytes, type)));
+    expect(tester.widget<JitanPrimaryButton>(find.widgetWithText(JitanPrimaryButton, 'Export')).onPressed, isNull, reason: 'nothing to export yet');
+    api.succeed([_working, _complete, _missing]);
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Export'));
+    await tester.pump();
+    await tester.tap(find.text('CSV (.csv)'));
+    await tester.pump();
+    final (name, bytes, type) = files.single;
+    expect(name, 'jitan-time-records-2026-10-16_2026-10-22.csv');
+    expect(type, 'text/csv');
+    expect(utf8.decode(bytes.sublist(3)).trim().split('\r\n'), [
+      'Date;Employee code;First name;Last name;Counted start;Counted finish;Actual start;Actual finish;Method;Status;Reason',
+      '2026-10-22;FPT;Fabian;Peeters;08:15;;08:01;;Automatic;Working;',
+      '2026-10-21;SBW;Disan;Ssebowa;08:00;16:30;07:58;16:31;QR;Registered;Forgot to tap',
+      '2026-10-20;KDV;Kevin;De Vos;08:15;;08:03;;QR;Missing finish;',
+    ]);
+
+    await tester.tap(find.text('To review'));
+    await tester.pump();
+    await tester.tap(find.text('Export'));
+    await tester.pump();
+    await tester.tap(find.text('Excel (.xlsx)'));
+    await tester.pump();
+    expect(files.last.$1, 'jitan-time-records-2026-10-16_2026-10-22.xlsx');
+    final sheet = Excel.decodeBytes(files.last.$2).tables.values.first;
+    expect(sheet.maxRows, 2, reason: 'the titles and the one day to review');
   });
 
   testWidgets('the tabs and More narrow the loaded days; company and period reload', (tester) async {
