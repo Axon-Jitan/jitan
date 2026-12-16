@@ -86,3 +86,41 @@ class SeeHr extends TerminalView {
 class NoConnection extends TerminalView {
   const NoConnection();
 }
+
+/// A visitor: arriving or leaving? (Figma `1757:15`).
+class VisitorWelcome extends TerminalView {
+  const VisitorWelcome();
+}
+
+/// Who they are and who they came for (Figma `1757:29`, `1757:47`).
+/// [problemField] is the field the server refused; [failed] that it could
+/// not be sent.
+class VisitorArriving extends TerminalView {
+  const VisitorArriving({this.problemField, this.failed = false});
+
+  final String? problemField;
+  final bool failed;
+}
+
+/// "Welcome, Sarah" (Figma `1757:78`).
+class VisitorCheckedIn extends TerminalView {
+  const VisitorCheckedIn(this.visit);
+
+  final TabletVisit visit;
+}
+
+/// A visitor who leaves gives their phone number (Figma `1757:92`).
+/// [matches] is `null` until a whole number was looked up.
+class VisitorLeaving extends TerminalView {
+  const VisitorLeaving({this.matches, this.failed = false});
+
+  final List<TabletVisit>? matches;
+  final bool failed;
+}
+
+/// "Goodbye, Sarah" (Figma `1757:109`).
+class VisitorCheckedOut extends TerminalView {
+  const VisitorCheckedOut(this.visit);
+
+  final TabletVisit visit;
+}

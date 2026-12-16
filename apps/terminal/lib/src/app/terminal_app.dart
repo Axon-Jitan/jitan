@@ -14,9 +14,13 @@ import '../screens/project_text.dart';
 import '../screens/registered_screen.dart';
 import '../screens/result_screen.dart';
 import '../screens/scan_home_screen.dart';
+import '../screens/visitor_arriving_screen.dart';
+import '../screens/visitor_leaving_screen.dart';
+import '../screens/visitor_welcome_screen.dart';
 import '../widgets/camera_panel.dart';
 import '../widgets/terminal_button.dart';
 import '../widgets/terminal_page.dart';
+import '../widgets/terminal_styles.dart';
 
 /// Jitan Terminal: one screen at a time, chosen by [TerminalController].
 class TerminalApp extends StatefulWidget {
@@ -88,7 +92,7 @@ class _TerminalAppState extends State<TerminalApp> {
           languageCode: _text.languageCode,
           onLanguage: _language,
           dark: switch (widget.controller.view) {
-            Registered() || TabletReady() || ProjectChanged() => true,
+            Registered() || TabletReady() || ProjectChanged() || VisitorCheckedIn() || VisitorCheckedOut() => true,
             _ => false,
           },
           child: AnimatedSwitcher(
@@ -130,6 +134,7 @@ class _TerminalAppState extends State<TerminalApp> {
         unreadable: unreadable,
         canScan: controller.terminal?.canScan ?? true,
         clock: () => _now,
+        onVisitor: controller.offersVisitors ? controller.visitor : null,
       ),
       Registered(:final result) => RegisteredScreen(
         result: result,
@@ -160,6 +165,60 @@ class _TerminalAppState extends State<TerminalApp> {
           const SizedBox(height: 56),
           TerminalButton(kind: TerminalButtonKind.primary, label: context.t(TerminalTextKeys.back), onPressed: controller.backToCamera),
         ],
+      ),
+      VisitorWelcome() => VisitorWelcomeScreen(
+        onArriving: controller.visitorArriving,
+        onLeaving: controller.visitorLeaving,
+        onBack: controller.backToCamera,
+      ),
+      VisitorArriving(:final problemField, :final failed) => VisitorArrivingScreen(
+        busy: controller.busy,
+        failed: failed,
+        problemField: problemField,
+        onTouched: controller.visitorTouched,
+        onCheckIn: (details) => controller.visitorCheckIn(
+          name: details.name,
+          phone: details.phone,
+          host: details.host,
+          company: details.company,
+          plate: details.plate,
+        ),
+        onBack: controller.visitorBack,
+      ),
+      VisitorCheckedIn(:final visit) => ResultScreen(
+        returnsIn: TerminalController.resultFor,
+        label: context.t(TerminalTextKeys.checkedIn),
+        time: visit.timeLocal,
+        title: context.t(TerminalTextKeys.visitorWelcomeName, args: {'name': visit.firstName}),
+        below: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text(
+              context.t(TerminalTextKeys.visitorYouVisit),
+              style: TerminalStyles.hint.copyWith(color: JitanColors.surface.withValues(alpha: 0.65)),
+            ),
+            Text(
+              visit.host,
+              overflow: TextOverflow.ellipsis,
+              style: TerminalStyles.resultProject.copyWith(color: JitanColors.surface),
+            ),
+          ],
+        ),
+      ),
+      VisitorLeaving(:final matches, :final failed) => VisitorLeavingScreen(
+        matches: matches,
+        failed: failed,
+        busy: controller.busy,
+        onPhone: controller.visitorPhone,
+        onCheckOut: controller.visitorCheckOut,
+        onBack: controller.visitorBack,
+      ),
+      VisitorCheckedOut(:final visit) => ResultScreen(
+        returnsIn: TerminalController.resultFor,
+        label: context.t(TerminalTextKeys.checkedOut),
+        time: visit.timeLocal,
+        title: context.t(TerminalTextKeys.visitorGoodbyeName, args: {'name': visit.firstName}),
       ),
       NoConnection() => MessageScreen(
         title: context.t(TerminalTextKeys.noConnectionTitle),

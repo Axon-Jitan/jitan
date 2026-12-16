@@ -38,6 +38,9 @@ class TerminalController extends ChangeNotifier {
   /// so a shared tablet isn't left on someone's name.
   static const searchIdleFor = Duration(seconds: 30);
 
+  /// A visitor's screens go back to the camera after this long untouched.
+  static const visitorIdleFor = Duration(seconds: 60);
+
   /// A search starts when the typing pauses.
   static const searchAfter = Duration(milliseconds: 300);
 
@@ -262,6 +265,130 @@ class TerminalController extends ChangeNotifier {
       _show(ChoosingProject(result, qrCode, failed: true));
     } finally {
       _setBusy(false);
+    }
+  }
+
+  /// Whether visitors check in here: an office terminal that is switched on,
+  /// on a server that has visitors.
+  bool get offersVisitors => (_terminal?.visitors ?? false) && (_terminal?.canScan ?? false);
+
+  /// "I'm a visitor", on the camera screen.
+  void visitor() {
+    if (_view is! Scanning || !offersVisitors) return;
+    _show(const VisitorWelcome());
+    _returnIn(visitorIdleFor);
+  }
+
+  void visitorArriving() {
+    if (_view is! VisitorWelcome) return;
+    _show(const VisitorArriving());
+    _returnIn(visitorIdleFor);
+  }
+
+  void visitorLeaving() {
+    if (_view is! VisitorWelcome) return;
+    _show(const VisitorLeaving());
+    _returnIn(visitorIdleFor);
+  }
+
+  /// Back to "arriving or leaving?".
+  void visitorBack() {
+    if (_view is! VisitorArriving && _view is! VisitorLeaving) return;
+    _search?.cancel();
+    _show(const VisitorWelcome());
+    _returnIn(visitorIdleFor);
+  }
+
+  /// A visitor is still typing: the screen stays.
+  void visitorTouched() {
+    if (_view is VisitorArriving || _view is VisitorLeaving) _returnIn(visitorIdleFor);
+  }
+
+  /// Sends the visitor's details as typed; the server checks them.
+  Future<void> visitorCheckIn({
+    required String name,
+    required String phone,
+    required String host,
+    String? company,
+    String? plate,
+  }) async {
+    if (_view is! VisitorArriving || _busy) return;
+    _back?.cancel();
+    _setBusy(true);
+    final request = VisitCheckInRequest(
+      name: name,
+      phone: phone,
+      host: host,
+      company: company,
+      plate: plate,
+      at: _clock().toUtc(),
+    );
+    try {
+      final visit = await _sendOnceMore(() => _api.visitorIn(request));
+      _show(VisitorCheckedIn(visit));
+      _returnIn(resultFor);
+    } on ApiClientException catch (e) {
+      if (e.statusCode == 401) return await _disconnected();
+      final field = e.error?.field;
+      _show(VisitorArriving(problemField: field, failed: field == null));
+      _returnIn(visitorIdleFor);
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  /// Each digit typed; a whole phone number is looked up when the typing
+  /// pauses, and anything less finds nothing.
+  void visitorPhone(String phone) {
+    if (_view is! VisitorLeaving) return;
+    _returnIn(visitorIdleFor);
+    _search?.cancel();
+    ++_searchRun;
+    if (!VisitRules.isPhone(phone.trim())) return _show(const VisitorLeaving());
+    _search = Timer(searchAfter, () => unawaited(_findVisit(phone)));
+  }
+
+  Future<void> _findVisit(String phone) async {
+    if (_view is! VisitorLeaving) return;
+    final run = ++_searchRun;
+    bool current() => run == _searchRun && _view is VisitorLeaving;
+    try {
+      final found = await _api.visitorFind(VisitFindRequest(phone: phone));
+      if (current()) _show(VisitorLeaving(matches: found.visits));
+    } on ApiClientException catch (e) {
+      if (e.statusCode == 401) return await _disconnected();
+      if (current()) _show(const VisitorLeaving(matches: [], failed: true));
+    }
+  }
+
+  Future<void> visitorCheckOut(TabletVisit visit, String phone) async {
+    final view = _view;
+    if (view is! VisitorLeaving || _busy) return;
+    _back?.cancel();
+    _search?.cancel();
+    _setBusy(true);
+    final request = VisitCheckOutRequest(visitId: visit.id, phone: phone, at: _clock().toUtc());
+    try {
+      final left = await _sendOnceMore(() => _api.visitorOut(request));
+      _show(VisitorCheckedOut(left));
+      _returnIn(resultFor);
+    } on ApiClientException catch (e) {
+      if (e.statusCode == 401) return await _disconnected();
+      _show(VisitorLeaving(matches: view.matches ?? const [], failed: true));
+      _returnIn(visitorIdleFor);
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  /// Sends once more when the answer was lost. The server takes the same
+  /// visitor twice as one visit, and a second check-out changes nothing.
+  Future<T> _sendOnceMore<T>(Future<T> Function() send) async {
+    try {
+      return await send();
+    } on ApiClientException catch (e) {
+      if (!_answerLost(e)) rethrow;
+      return send();
     }
   }
 

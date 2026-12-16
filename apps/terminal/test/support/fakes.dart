@@ -8,6 +8,9 @@ import 'package:terminal/src/flow/terminal_controller.dart';
 
 const info = TerminalInfo(id: 1, name: 'Almeco Reception', canScan: true);
 
+const reception = TerminalInfo(id: 1, name: 'Almeco Reception', canScan: true, visitors: true);
+const sarah = TabletVisit(id: 7, name: 'Sarah Johnson', host: 'Kevin De Vos', timeLocal: '09:48');
+
 const towers = MyProject(id: 1, name: 'Cooling towers', isClient: true, placeName: 'Engis');
 const workshop = MyProject(id: 2, name: 'Clean the workshop', isClient: false, placeName: 'Almeco');
 
@@ -100,6 +103,38 @@ class FakeDeviceApi implements TerminalDeviceApi {
     switches.add(request);
     if (failSwitch case final failure?) throw failure;
     return switched ?? result;
+  }
+
+  final visitorsIn = <VisitCheckInRequest>[];
+  final visitorFinds = <VisitFindRequest>[];
+  final visitorsOut = <VisitCheckOutRequest>[];
+  List<TabletVisit> openVisits = const [sarah];
+  ApiClientException? failVisitorIn;
+
+  /// The next visitor check-ins whose answer is lost on the way back.
+  int loseVisitorAnswers = 0;
+
+  @override
+  Future<TabletVisit> visitorIn(VisitCheckInRequest request) async {
+    visitorsIn.add(request);
+    if (failVisitorIn case final failure?) throw failure;
+    if (loseVisitorAnswers > 0) {
+      loseVisitorAnswers--;
+      throw const ApiClientException.network('answer lost');
+    }
+    return TabletVisit(id: 7, name: request.name, host: request.host, timeLocal: '09:48');
+  }
+
+  @override
+  Future<TabletVisitList> visitorFind(VisitFindRequest request) async {
+    visitorFinds.add(request);
+    return TabletVisitList(visits: openVisits);
+  }
+
+  @override
+  Future<TabletVisit> visitorOut(VisitCheckOutRequest request) async {
+    visitorsOut.add(request);
+    return const TabletVisit(id: 7, name: 'Sarah Johnson', host: 'Kevin De Vos', timeLocal: '11:20');
   }
 
   @override

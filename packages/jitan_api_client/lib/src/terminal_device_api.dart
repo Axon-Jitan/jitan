@@ -45,6 +45,32 @@ class TerminalDeviceApi {
     }
   }
 
+  /// A visitor arrives.
+  Future<TabletVisit> visitorIn(VisitCheckInRequest request) async =>
+      _visit(await _transport.postJson('terminal/visits', request.toJson()));
+
+  /// The visitors still inside who gave that phone number.
+  Future<TabletVisitList> visitorFind(VisitFindRequest request) async {
+    final json = await _transport.postJson('terminal/visits/find', request.toJson());
+    try {
+      return TabletVisitList.fromJson(json);
+    } on FormatException catch (e) {
+      throw ApiClientException.invalidResponse(200, 'Visits: ${e.message}');
+    }
+  }
+
+  /// A visitor leaves.
+  Future<TabletVisit> visitorOut(VisitCheckOutRequest request) async =>
+      _visit(await _transport.postJson('terminal/visits/check-out', request.toJson()));
+
+  static TabletVisit _visit(Map<String, Object?> json) {
+    try {
+      return TabletVisit.fromJson(json);
+    } on FormatException catch (e) {
+      throw ApiClientException.invalidResponse(200, 'Visit: ${e.message}');
+    }
+  }
+
   static TerminalScanResult _result(Map<String, Object?> json) {
     try {
       return TerminalScanResult.fromJson(json);

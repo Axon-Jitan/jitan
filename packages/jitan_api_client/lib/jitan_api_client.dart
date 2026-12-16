@@ -23,6 +23,7 @@ export 'src/session/session_http_client.dart';
 export 'src/session/session_store.dart';
 export 'src/terminal_device_api.dart';
 export 'src/terminals_api.dart';
+export 'src/visitors_api.dart';
 export 'src/recovery_api.dart';
 export 'src/schedule_source_api.dart';
 export 'src/schedules_api.dart';
