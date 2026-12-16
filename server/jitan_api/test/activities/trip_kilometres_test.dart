@@ -211,6 +211,53 @@ void main() {
       expect(trips, [(from: _client, to: _other), (from: _almeco, to: _client)]);
     });
 
+    test('back to work on the project in-house, then the finish: it arrives where the day was finished', () {
+      final trips = TripKilometres.tripsOf([
+        _row('Client on site', address: _client, minute: 1),
+        _row('Transport', address: _client, minute: 10),
+        _row('Client in-house', address: _client, minute: 30),
+      ], _places(finish: _almeco));
+
+      expect(trips, [(from: _client, to: _almeco)]);
+    });
+
+    test('back in-house, then other work at the workplace: it arrived there', () {
+      final trips = TripKilometres.tripsOf([
+        _row('Client on site', address: _client, minute: 1),
+        _row('Transport', address: _client, minute: 10),
+        _row('Client in-house', address: _client, minute: 30),
+        _row('Work', address: _almeco, minute: 40),
+      ]);
+
+      expect(trips, [(from: _client, to: _almeco)]);
+    });
+
+    test('back in-house, then a trip the phone registered: it arrived where that one left', () {
+      final trips = TripKilometres.tripsOf([
+        _row('Client on site', address: _client, minute: 1),
+        _row('Transport', address: _client, minute: 10),
+        _row('Client in-house', address: _client, minute: 30),
+        _row('Transport', address: _almeco, minute: 40),
+        _row('Client on site', address: _other, minute: 50),
+      ]);
+
+      expect(trips, [(from: _client, to: _almeco), (from: _almeco, to: _other)]);
+    });
+
+    test('back in-house, then Transport by hand again or nothing more: where they were is not known', () {
+      final back = [
+        _row('Client on site', address: _client, minute: 1),
+        _row('Transport', address: _client, minute: 10),
+        _row('Client in-house', address: _client, minute: 30),
+      ];
+
+      expect(TripKilometres.tripsOf(back), [(from: _client, to: null)]);
+      expect(TripKilometres.tripsOf([...back, _row('Transport', address: _client, minute: 40), _row('Client on site', address: _other, minute: 50)]), [
+        (from: _client, to: null),
+        (from: null, to: _other),
+      ]);
+    });
+
     test('the place the phone gave a trip wins over where the day was started', () {
       final trips = TripKilometres.tripsOf([
         _row('Client in-house', address: _client),

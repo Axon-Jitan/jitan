@@ -51,7 +51,9 @@ class TripKilometres {
   /// place that start was registered at, from [places] (D53). It arrives at
   /// the place of the activity after (a client project's site is its place,
   /// D44), and with a finish before any other activity, at the place of
-  /// that finish.
+  /// that finish. Arriving to work on a client's project in-house, they are
+  /// where they stay until they travel again: the place of the finish, of
+  /// other work they switch to, or the place the phone gives the next trip.
   static List<Trip> tripsOf(List<ActivityRow> day, [DayPlaces places = noPlaces]) {
     bool isTransport(int i) => day[i].typeName == ActivityRepository.transportType;
     BoundaryRow? startBefore(int i) => places.where((b) => b.isStart && !b.at.isAfter(day[i].at)).lastOrNull;
@@ -64,6 +66,18 @@ class TripKilometres {
       if (first && start?.addressId != null) return start!.addressId;
       if (day[i].typeName != ActivityRepository.inHouseType) return day[i].addressId;
       return first || isTransport(i - 1) ? null : placeOf(i - 1);
+    }
+
+    BoundaryRow? finishAfter(int i) => places.where((b) => !b.isStart && !b.at.isBefore(day[i].at)).firstOrNull;
+    // Where a trip arrives whose last transport is activity i.
+    int? arrivesAfter(int i) {
+      final finish = finishAfter(i);
+      for (var k = i + 1; k < day.length && (finish == null || !day[k].at.isAfter(finish.at)); k++) {
+        final place = day[k].addressId;
+        if (isTransport(k)) return place != null && place != day[k - 1].addressId ? place : null;
+        if (day[k].typeName != ActivityRepository.inHouseType) return place;
+      }
+      return finish?.addressId;
     }
 
     final trips = <Trip>[];
@@ -80,9 +94,7 @@ class TripKilometres {
           : own != null && own != day[i - 1].addressId
           ? own
           : placeOf(i - 1);
-      final finish = places.where((b) => !b.isStart && !b.at.isBefore(day[last].at)).firstOrNull;
-      final next = last + 1 < day.length ? day[last + 1] : null;
-      final arrives = next != null && (finish == null || !next.at.isAfter(finish.at)) ? next.addressId : finish?.addressId;
+      final arrives = arrivesAfter(last);
       trips.add((from: from, to: arrives == from ? null : arrives));
     }
     return trips;
