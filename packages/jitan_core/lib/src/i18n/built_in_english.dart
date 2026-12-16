@@ -1280,6 +1280,7 @@ const builtInEnglish = <String, String>{
   'tablet.backSoon': 'Back to the camera in a moment',
   'tablet.change': 'Change',
   'tablet.choose.title': 'What are you working on?',
+  'tablet.choose.now': 'Now',
   'tablet.choose.failed': 'That could not be saved. Try again.',
   'tablet.choose.keep': 'Keep {project}',
   'tablet.choose.keepCurrent': 'Keep it as it is',

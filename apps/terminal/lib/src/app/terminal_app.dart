@@ -12,6 +12,7 @@ import '../screens/message_screen.dart';
 import '../screens/registered_screen.dart';
 import '../screens/scan_home_screen.dart';
 import '../widgets/camera_panel.dart';
+import '../widgets/terminal_button.dart';
 import '../widgets/terminal_page.dart';
 
 /// Jitan Terminal: one screen at a time, chosen by [TerminalController].
@@ -83,8 +84,9 @@ class _TerminalAppState extends State<TerminalApp> {
           languages: _languages,
           languageCode: _text.languageCode,
           onLanguage: _language,
+          dark: widget.controller.view is Registered || widget.controller.view is TabletReady,
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: const Duration(milliseconds: 220),
             child: KeyedSubtree(key: ValueKey(widget.controller.view.runtimeType), child: _screen(context)),
           ),
         ),
@@ -100,7 +102,8 @@ class _TerminalAppState extends State<TerminalApp> {
       Starting() => const SizedBox.shrink(),
       Connecting(:final problem) => ConnectScreen(camera: widget.camera, onRead: controller.scanned, problem: problem),
       TabletReady(:final terminal) => MessageScreen(
-        tone: MessageTone.good,
+        tone: MessageTone.result,
+        returnsIn: TerminalController.readyFor,
         title: context.t(TerminalTextKeys.readyTitle),
         // Shared by every company (GAP-09): the tablet says only its name.
         text: context.t(TerminalTextKeys.readyPlace, args: {'terminal': terminal.name}),
@@ -112,7 +115,12 @@ class _TerminalAppState extends State<TerminalApp> {
         canScan: controller.terminal?.canScan ?? true,
         clock: () => _now,
       ),
-      Registered(:final result) => RegisteredScreen(result: result, hour: _now.hour, onChange: controller.chooseProject),
+      Registered(:final result) => RegisteredScreen(
+        result: result,
+        hour: _now.hour,
+        onChange: controller.chooseProject,
+        returnsIn: TerminalController.resultFor,
+      ),
       ChoosingProject(:final result, :final failed) => ChooseProjectScreen(
         result: result,
         busy: controller.busy,
@@ -125,8 +133,8 @@ class _TerminalAppState extends State<TerminalApp> {
         title: context.t(TerminalTextKeys.seeHrTitle),
         text: context.t(outsideHours ? TerminalTextKeys.seeHrOutsideHours : TerminalTextKeys.seeHrText),
         below: [
-          const SizedBox(height: 36),
-          TerminalButton(large: true, label: context.t(TerminalTextKeys.back), onPressed: controller.backToCamera),
+          const SizedBox(height: 56),
+          TerminalButton(kind: TerminalButtonKind.primary, label: context.t(TerminalTextKeys.back), onPressed: controller.backToCamera),
         ],
       ),
       NoConnection() => MessageScreen(
@@ -134,8 +142,8 @@ class _TerminalAppState extends State<TerminalApp> {
         title: context.t(TerminalTextKeys.noConnectionTitle),
         text: context.t(TerminalTextKeys.noConnectionScanText),
         below: [
-          const SizedBox(height: 36),
-          TerminalButton(large: true, label: context.t(TerminalTextKeys.tryAgain), onPressed: controller.backToCamera),
+          const SizedBox(height: 56),
+          TerminalButton(kind: TerminalButtonKind.primary, label: context.t(TerminalTextKeys.tryAgain), onPressed: controller.backToCamera),
         ],
       ),
     };

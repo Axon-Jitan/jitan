@@ -1,7 +1,9 @@
 import 'package:flutter/painting.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-/// The tablet's type: read from arm's length, so larger than the other apps.
+/// The tablet's type (Figma `1747:2`): read from a few steps away, so much
+/// larger than the other apps. Sizes are for a screen 800 high; [TerminalPage]
+/// scales the whole screen to the tablet.
 abstract final class TerminalStyles {
   static const _base = TextStyle(
     fontFamily: JitanTextStyles.fontFamily,
@@ -9,15 +11,25 @@ abstract final class TerminalStyles {
     color: JitanColors.ink,
   );
 
-  static final clock = _base.copyWith(fontSize: 84, fontWeight: FontWeight.w600, height: 1.2);
-  static final date = _base.copyWith(fontSize: 18, color: JitanColors.inkMuted);
-  static final title = _base.copyWith(fontSize: 36, fontWeight: FontWeight.w600);
-  static final prompt = _base.copyWith(fontSize: 26, fontWeight: FontWeight.w600, height: 1.2);
-  static final body = _base.copyWith(fontSize: 18, color: JitanColors.inkMuted, height: 1.25);
-  static final hint = _base.copyWith(fontSize: 16, color: JitanColors.inkMuted, height: 1.25);
-  static final small = _base.copyWith(fontSize: 13, color: JitanColors.inkMuted);
-  static final quiet = _base.copyWith(fontSize: 13, color: JitanColors.inkMuted);
-  static final rowTitle = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
-  static final rowDetail = _base.copyWith(fontSize: 14, color: JitanColors.inkMuted);
-  static final button = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w600);
+  static final clock = _base.copyWith(fontSize: 168, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -5);
+  static final date = _base.copyWith(fontSize: 30, color: JitanColors.inkMuted);
+
+  /// A result: "Good morning, Disan".
+  static final display = _base.copyWith(fontSize: 84, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -1.7);
+
+  /// A problem: "We can’t register you here".
+  static final title = _base.copyWith(fontSize: 68, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -1.4);
+
+  /// The heading of a screen with something to do.
+  static final heading = _base.copyWith(fontSize: 60, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -1.2);
+  static final prompt = _base.copyWith(fontSize: 40, fontWeight: FontWeight.w600, height: 1.2);
+  static final lead = _base.copyWith(fontSize: 32, height: 1.25);
+  static final body = _base.copyWith(fontSize: 30, color: JitanColors.inkMuted, height: 1.25);
+  static final hint = _base.copyWith(fontSize: 24, color: JitanColors.inkMuted, height: 1.3);
+  static final small = _base.copyWith(fontSize: 18, color: JitanColors.inkMuted);
+  static final cardTitle = _base.copyWith(fontSize: 36, fontWeight: FontWeight.w600, height: 1.15);
+  static final rowTitle = _base.copyWith(fontSize: 30, fontWeight: FontWeight.w600);
+  static final rowDetail = _base.copyWith(fontSize: 22, color: JitanColors.inkMuted);
+  static final tag = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w600);
+  static final button = _base.copyWith(fontSize: 24, fontWeight: FontWeight.w600);
 }

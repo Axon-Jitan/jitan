@@ -7,6 +7,9 @@ import 'terminal_styles.dart';
 /// Every screen of the tablet: the wordmark, where this is, the language, and
 /// [child] in the room that's left. Only what someone at the tablet needs: an
 /// online dot says nothing while everything works.
+///
+/// Drawn for a screen 1280 × 800 (Figma `1747:2`) and scaled as a whole to
+/// the tablet, so the words are as large on every tablet as they were drawn.
 class TerminalPage extends StatelessWidget {
   const TerminalPage({
     super.key,
@@ -15,6 +18,7 @@ class TerminalPage extends StatelessWidget {
     required this.languages,
     required this.languageCode,
     required this.onLanguage,
+    this.dark = false,
   });
 
   final String place;
@@ -25,34 +29,64 @@ class TerminalPage extends StatelessWidget {
   final String languageCode;
   final ValueChanged<String> onLanguage;
 
+  /// A result: the screen goes dark while it shows.
+  final bool dark;
+
+  static const designSize = Size(1280, 800);
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: JitanColors.warmWhite,
-    body: SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(40, 28, 40, 0),
-            child: Row(
-              children: [
-                JitanWordmark(style: JitanMobileTextStyles.logo.copyWith(fontSize: 26)),
-                const Spacer(),
-                Text(place, style: TerminalStyles.small),
-                const SizedBox(width: 18),
-                _language(context),
-              ],
-            ),
-          ),
-          Expanded(child: child),
-        ],
+    body: AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      color: dark ? JitanColors.ink : JitanColors.warmWhite,
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final scale = (constraints.maxWidth / designSize.width) < (constraints.maxHeight / designSize.height)
+                ? constraints.maxWidth / designSize.width
+                : constraints.maxHeight / designSize.height;
+            if (scale <= 0 || !scale.isFinite) return const SizedBox.shrink();
+            return FittedBox(
+              child: SizedBox(
+                width: constraints.maxWidth / scale,
+                height: constraints.maxHeight / scale,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(56, 36, 56, 0),
+                      child: Row(
+                        children: [
+                          JitanWordmark(style: JitanMobileTextStyles.logo.copyWith(fontSize: 28)),
+                          const Spacer(),
+                          Text(
+                            place,
+                            style: TerminalStyles.small.copyWith(
+                              color: dark ? JitanColors.surface.withValues(alpha: 0.7) : JitanColors.inkMuted,
+                            ),
+                          ),
+                          const SizedBox(width: 24),
+                          _language(context),
+                        ],
+                      ),
+                    ),
+                    Expanded(child: child),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ),
     ),
   );
 
   Widget _language(BuildContext context) {
     final current = context.t(CommonTextKeys.languageName(languageCode));
-    final label = Text(current, style: TerminalStyles.small.copyWith(color: JitanColors.ink, fontWeight: FontWeight.w500));
+    final label = Text(
+      current,
+      style: TerminalStyles.small.copyWith(color: dark ? JitanColors.surface : JitanColors.ink, fontWeight: FontWeight.w500),
+    );
     if (languages.length < 2) return label;
     return PopupMenuButton<String>(
       onSelected: onLanguage,

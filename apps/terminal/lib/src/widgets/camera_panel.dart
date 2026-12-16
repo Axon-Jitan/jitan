@@ -50,61 +50,45 @@ class _FrontCameraState extends State<_FrontCamera> {
   );
 }
 
-/// The dark square with its corners (Figma `1489:2`).
+/// The camera window (Figma `1747:3`): dark, softly rounded, with one frame
+/// that shows where to hold the phone.
 class CameraPanel extends StatelessWidget {
   const CameraPanel({super.key, required this.camera, required this.onRead});
 
   final QrCamera camera;
   final ValueChanged<String> onRead;
 
+  static const size = 600.0;
+
   @override
-  Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 1,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: ColoredBox(
-        color: JitanColors.ink,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Semantics(label: context.t(TerminalTextKeys.camera), child: camera(onRead)),
-            const IgnorePointer(child: CustomPaint(painter: _Corners())),
-          ],
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: size, maxHeight: size),
+    child: AspectRatio(
+      aspectRatio: 1,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(44),
+        child: ColoredBox(
+          color: JitanColors.ink,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Semantics(label: context.t(TerminalTextKeys.camera), child: camera(onRead)),
+              IgnorePointer(
+                child: FractionallySizedBox(
+                  widthFactor: 0.5,
+                  heightFactor: 0.5,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(36),
+                      border: Border.all(color: JitanColors.surface.withValues(alpha: 0.9), width: 4),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
-}
-
-class _Corners extends CustomPainter {
-  const _Corners();
-
-  static const _inset = 30.0;
-  static const _length = 44.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = JitanColors.surface
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
-    for (final (x, y, dx, dy) in [
-      (_inset, _inset, 1.0, 1.0),
-      (size.width - _inset, _inset, -1.0, 1.0),
-      (_inset, size.height - _inset, 1.0, -1.0),
-      (size.width - _inset, size.height - _inset, -1.0, -1.0),
-    ]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(x + dx * _length, y)
-          ..lineTo(x, y)
-          ..lineTo(x, y + dy * _length),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Corners oldDelegate) => false;
 }

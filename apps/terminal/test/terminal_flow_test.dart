@@ -95,6 +95,7 @@ void main() {
       expect(find.text('Checked in at 09:42'), findsOneWidget);
       expect(find.text('Cooling towers'), findsOneWidget);
       expect(find.text('Client site · Engis'), findsOneWidget);
+      expect(find.bySemanticsLabel('Back to the camera in a moment'), findsOneWidget, reason: 'the bar that runs out');
 
       await tester.pump(TerminalController.resultFor);
       await tester.pump(const Duration(milliseconds: 300));
@@ -251,6 +252,7 @@ void main() {
       expect(find.text('Clean the workshop'), findsOneWidget);
       expect(find.text('Our workshop · Almeco'), findsOneWidget);
       expect(find.text('Transport'), findsOneWidget);
+      expect(find.text('Now'), findsOneWidget, reason: 'only the project they are on is marked');
 
       await tester.pump(TerminalController.resultFor * 2);
       expect(find.text('What are you working on?'), findsOneWidget);
@@ -306,7 +308,7 @@ void main() {
   });
 
   group('fits the tablet', () {
-    for (final size in [const Size(1024, 768), const Size(1280, 800), const Size(800, 600), const Size(1920, 1200)]) {
+    for (final size in [const Size(1024, 768), const Size(1280, 800), const Size(800, 600), const Size(1920, 1200), const Size(800, 1280)]) {
       testWidgets('every screen at ${size.width.toInt()}×${size.height.toInt()}', (tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;

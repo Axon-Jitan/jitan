@@ -3,11 +3,12 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/terminal_text_keys.dart';
+import '../widgets/terminal_button.dart';
 import '../widgets/terminal_styles.dart';
-import 'message_screen.dart';
 import 'project_text.dart';
 
-/// Figma `1494:65`: one list of their projects and Transport. A tap switches.
+/// Figma `1747:39`: their projects and Transport as large cards, the one they
+/// are on marked. A tap switches.
 class ChooseProjectScreen extends StatelessWidget {
   const ChooseProjectScreen({
     super.key,
@@ -24,29 +25,45 @@ class ChooseProjectScreen extends StatelessWidget {
   final void Function(ActivityKind kind, int? projectId) onChoose;
   final VoidCallback onKeep;
 
-  Widget _row({
+  static const _gap = 32.0;
+
+  Widget _card(
+    BuildContext context, {
+    required double width,
     required String title,
     required String detail,
     required bool selected,
     required VoidCallback? onTap,
-  }) => InkWell(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 17),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 3,
-              children: [
-                Text(title, overflow: TextOverflow.ellipsis, style: TerminalStyles.rowTitle),
-                Text(detail, overflow: TextOverflow.ellipsis, style: TerminalStyles.rowDetail),
-              ],
-            ),
+  }) => SizedBox(
+    width: width,
+    height: 300,
+    child: Material(
+      color: JitanColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(32),
+        side: selected ? const BorderSide(color: JitanColors.ink, width: 3) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (selected)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  decoration: BoxDecoration(color: JitanColors.ink, borderRadius: BorderRadius.circular(14)),
+                  child: Text(context.t(TerminalTextKeys.chooseNow), style: TerminalStyles.tag.copyWith(color: JitanColors.surface)),
+                ),
+              const Spacer(),
+              Text(title, maxLines: 3, overflow: TextOverflow.ellipsis, style: TerminalStyles.cardTitle),
+              const SizedBox(height: 10),
+              Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis, style: TerminalStyles.rowDetail),
+            ],
           ),
-          if (selected) const Icon(Icons.check, color: JitanColors.success, size: 24),
-        ],
+        ),
       ),
     ),
   );
@@ -54,63 +71,57 @@ class ChooseProjectScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final current = result.current;
-    final rows = [
-      for (final project in result.projects)
-        _row(
-          title: project.name,
-          detail: ProjectText.detail(context, project),
-          selected: project.id == current?.project?.id && current?.kind != ActivityKind.transport,
-          onTap: busy ? null : () => onChoose(ProjectText.kindOf(project), project.id),
-        ),
-      _row(
-        title: context.t(TerminalTextKeys.transport),
-        detail: context.t(TerminalTextKeys.transportHint),
-        selected: current?.kind == ActivityKind.transport,
-        onTap: busy ? null : () => onChoose(ActivityKind.transport, null),
-      ),
-    ];
     final keep = current?.project;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(40, 24, 40, 32),
-        child: SizedBox(
-          width: 600,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(56, 40, 56, 40),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Three across, as drawn; a fourth starts the next row.
+          final width = ((constraints.maxWidth - 2 * _gap) / 3).floorToDouble();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.t(TerminalTextKeys.chooseTitle), style: TerminalStyles.title.copyWith(fontSize: 32)),
-              const SizedBox(height: 6),
-              if (result.firstName case final name?) Text(name, style: TerminalStyles.hint),
-              const SizedBox(height: 24),
-              Material(
-                color: JitanColors.surface,
-                borderRadius: BorderRadius.circular(18),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (i, row) in rows.indexed) ...[
-                      if (i > 0) const Divider(height: 1, color: JitanColors.inputBorder),
-                      row,
-                    ],
-                  ],
-                ),
+              Text(context.t(TerminalTextKeys.chooseTitle), style: TerminalStyles.heading),
+              const SizedBox(height: 8),
+              if (result.firstName case final name?) Text(name, style: TerminalStyles.hint.copyWith(fontSize: 28)),
+              const SizedBox(height: 48),
+              Wrap(
+                spacing: _gap,
+                runSpacing: _gap,
+                children: [
+                  for (final project in result.projects)
+                    _card(
+                      context,
+                      width: width,
+                      title: project.name,
+                      detail: ProjectText.detail(context, project),
+                      selected: project.id == current?.project?.id && current?.kind != ActivityKind.transport,
+                      onTap: busy ? null : () => onChoose(ProjectText.kindOf(project), project.id),
+                    ),
+                  _card(
+                    context,
+                    width: width,
+                    title: context.t(TerminalTextKeys.transport),
+                    detail: context.t(TerminalTextKeys.transportHint),
+                    selected: current?.kind == ActivityKind.transport,
+                    onTap: busy ? null : () => onChoose(ActivityKind.transport, null),
+                  ),
+                ],
               ),
               if (failed) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: 20),
                 Text(context.t(TerminalTextKeys.chooseFailed), style: TerminalStyles.hint.copyWith(color: JitanColors.warning)),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 40),
               TerminalButton(
-                large: true,
                 label: keep == null
                     ? context.t(TerminalTextKeys.keepCurrent)
                     : context.t(TerminalTextKeys.keepProject, args: {'project': keep.name}),
                 onPressed: busy ? null : onKeep,
               ),
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }

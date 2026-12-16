@@ -3,20 +3,31 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/terminal_text_keys.dart';
+import '../widgets/terminal_button.dart';
 import '../widgets/terminal_styles.dart';
 import 'message_screen.dart';
 import 'project_text.dart';
 
-/// Figma `1489:28` Checked in, `1494:2` Checked out and `1494:18` Already
-/// checked in. It goes back to the camera by itself, so there is no Done.
+/// Figma `1747:17` Checked in, `1749:16` Checked out and `1749:38` Already
+/// checked in: the screen goes dark, and goes back to the camera by itself, so
+/// there is no Done.
 class RegisteredScreen extends StatelessWidget {
-  const RegisteredScreen({super.key, required this.result, required this.hour, required this.onChange});
+  const RegisteredScreen({
+    super.key,
+    required this.result,
+    required this.hour,
+    required this.onChange,
+    required this.returnsIn,
+  });
 
   final TerminalScanResult result;
 
   /// The tablet's hour, for the greeting.
   final int hour;
   final VoidCallback onChange;
+
+  /// How long the result stays before the camera is back.
+  final Duration returnsIn;
 
   String _greeting(BuildContext context) {
     final part = hour < 12
@@ -29,70 +40,74 @@ class RegisteredScreen extends StatelessWidget {
   }
 
   Widget _project(BuildContext context, MyProject project) => Container(
-    width: 520,
-    padding: const EdgeInsets.fromLTRB(22, 16, 16, 16),
-    decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(16)),
+    width: 760,
+    padding: const EdgeInsets.fromLTRB(36, 24, 24, 24),
+    decoration: BoxDecoration(color: JitanColors.surface.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(28)),
     child: Row(
-      spacing: 20,
+      spacing: 24,
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 3,
+            spacing: 4,
             children: [
-              Text(project.name, overflow: TextOverflow.ellipsis, style: TerminalStyles.rowTitle.copyWith(fontSize: 16)),
-              Text(ProjectText.detail(context, project), overflow: TextOverflow.ellipsis, style: TerminalStyles.rowDetail),
+              Text(
+                project.name,
+                overflow: TextOverflow.ellipsis,
+                style: TerminalStyles.rowTitle.copyWith(color: JitanColors.surface),
+              ),
+              Text(
+                ProjectText.detail(context, project),
+                overflow: TextOverflow.ellipsis,
+                style: TerminalStyles.rowDetail.copyWith(color: JitanColors.surface.withValues(alpha: 0.78)),
+              ),
             ],
           ),
         ),
-        TerminalButton(label: context.t(TerminalTextKeys.change), onPressed: onChange),
+        _change(context),
       ],
     ),
   );
+
+  Widget _change(BuildContext context) =>
+      TerminalButton(kind: TerminalButtonKind.onDark, label: context.t(TerminalTextKeys.change), onPressed: onChange);
 
   @override
   Widget build(BuildContext context) {
     final time = {'time': result.timeLocal};
     final name = result.firstName;
     final project = result.current?.project;
-    final back = [
-      const SizedBox(height: 28),
-      Text(context.t(TerminalTextKeys.backSoon), style: TerminalStyles.quiet),
-    ];
     return switch (result.outcome) {
       TerminalScanOutcome.checkedIn => MessageScreen(
-        tone: MessageTone.good,
+        tone: MessageTone.result,
+        returnsIn: returnsIn,
         title: _greeting(context),
         text: context.t(TerminalTextKeys.checkedInAt, args: time),
         below: [
           // Nothing to change without a project to change from or to.
           if (project != null || result.projects.isNotEmpty) ...[
-            const SizedBox(height: 36),
-            if (project != null)
-              _project(context, project)
-            else
-              TerminalButton(label: context.t(TerminalTextKeys.change), onPressed: onChange),
+            const SizedBox(height: 56),
+            if (project != null) _project(context, project) else _change(context),
           ],
-          ...back,
         ],
       ),
       TerminalScanOutcome.checkedOut => MessageScreen(
-        tone: MessageTone.good,
+        tone: MessageTone.result,
+        returnsIn: returnsIn,
         title: name == null ? context.t(TerminalTextKeys.goodbye) : context.t(TerminalTextKeys.goodbyeName, args: {'name': name}),
         text: context.t(TerminalTextKeys.checkedOutAt, args: time),
-        below: back,
       ),
       TerminalScanOutcome.alreadyCheckedIn => MessageScreen(
-        tone: MessageTone.neutral,
+        tone: MessageTone.result,
+        returnsIn: returnsIn,
         title: context.t(TerminalTextKeys.alreadyIn),
         text: context.t(TerminalTextKeys.alreadyInSince, args: time),
-        below: back,
       ),
       TerminalScanOutcome.alreadyCheckedOut => MessageScreen(
-        tone: MessageTone.neutral,
+        tone: MessageTone.result,
+        returnsIn: returnsIn,
         title: context.t(TerminalTextKeys.alreadyOut),
         text: context.t(TerminalTextKeys.alreadyOutAt, args: time),
-        below: back,
       ),
     };
   }

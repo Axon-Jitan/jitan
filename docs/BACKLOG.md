@@ -574,6 +574,18 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   are those HR should see first: a day to fix or look at, then the other days, then
   finished on time, not started, no registration. A day with five or fewer shows
   everyone. A search or a status filter shows every match. The heading counts everyone.
+- 2026-12-16, **The tablet's screens, larger and calmer** (product owner; Figma
+  `Terminal V4` section `1747:2`, twelve frames). Drawn for 1280 × 800 and scaled as a
+  whole to the tablet, so the words are as large on every tablet as drawn. Scanning and
+  choosing are on warm white: the clock at 168, a larger camera window with one frame
+  that shows where to hold the phone. A result (checked in, checked out, already
+  checked in, tablet ready) turns the whole screen dark ink with the name at 84 in
+  white and a thin bar that runs out before the camera is back; green is not used,
+  because it is not a brand colour. A problem (ask HR, outside 05:00 to 19:00, no
+  connection) stays light with the amber mark and one dark button. Change project is
+  large cards, three across, the current one outlined and tagged "Now"; a fourth starts
+  a second row. Buttons are 72 high. The flow, the texts and the server are unchanged.
+  Not checked on a real tablet yet. Visitors are drawn as a proposal only (`1746:2`).
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

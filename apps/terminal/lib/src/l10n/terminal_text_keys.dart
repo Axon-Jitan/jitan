@@ -25,6 +25,7 @@ abstract final class TerminalTextKeys {
   static const backSoon = 'tablet.backSoon';
   static const change = 'tablet.change';
   static const chooseTitle = 'tablet.choose.title';
+  static const chooseNow = 'tablet.choose.now';
   static const chooseFailed = 'tablet.choose.failed';
   static const keepProject = 'tablet.choose.keep';
   static const keepCurrent = 'tablet.choose.keepCurrent';

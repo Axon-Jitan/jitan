@@ -6,8 +6,8 @@ import '../l10n/terminal_text_keys.dart';
 import '../widgets/camera_panel.dart';
 import '../widgets/terminal_styles.dart';
 
-/// Figma `1489:94`, and `1494:101` for a code that no longer works: one screen
-/// instead of the old steps and separate scan screen.
+/// Figma `1749:142`; a code that no longer works is said in amber, like a
+/// code that didn't scan.
 class ConnectScreen extends StatelessWidget {
   const ConnectScreen({super.key, required this.camera, required this.onRead, required this.problem});
 
@@ -25,7 +25,7 @@ class ConnectScreen extends StatelessWidget {
     };
     final warn = problem != ConnectProblem.none;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(56, 24, 56, 40),
+      padding: const EdgeInsets.fromLTRB(56, 24, 56, 56),
       child: Row(
         spacing: 56,
         children: [
@@ -33,21 +33,17 @@ class ConnectScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
+              spacing: 16,
               children: [
                 Text(
                   context.t(title),
-                  style: warn
-                      ? TerminalStyles.title.copyWith(fontSize: 30, color: JitanColors.warning)
-                      : TerminalStyles.title.copyWith(fontSize: 40),
+                  style: warn ? TerminalStyles.prompt.copyWith(color: JitanColors.warning) : TerminalStyles.heading,
                 ),
-                Text(context.t(text), style: TerminalStyles.body),
+                Text(context.t(text), style: TerminalStyles.hint.copyWith(fontSize: 26)),
               ],
             ),
           ),
-          Expanded(
-            child: Center(child: CameraPanel(camera: camera, onRead: onRead)),
-          ),
+          CameraPanel(camera: camera, onRead: onRead),
         ],
       ),
     );

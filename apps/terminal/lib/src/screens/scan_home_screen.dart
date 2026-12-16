@@ -8,7 +8,7 @@ import '../l10n/terminal_text_keys.dart';
 import '../widgets/camera_panel.dart';
 import '../widgets/terminal_styles.dart';
 
-/// Figma `1489:2`, and `1489:51` when a code wasn't read: the camera is the
+/// Figma `1747:3`, `1749:2` when a code wasn't read and `1749:186` switched off: the camera is the
 /// home screen, so nobody has to tap anything. No camera while HR has
 /// switched scanning off here.
 class ScanHomeScreen extends StatefulWidget {
@@ -65,7 +65,7 @@ class _ScanHomeScreenState extends State<ScanHomeScreen> {
         ? (TerminalTextKeys.scanFailedTitle, TerminalTextKeys.scanFailedHint, true)
         : (TerminalTextKeys.scanTitle, TerminalTextKeys.scanHint, false);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(56, 24, 56, 40),
+      padding: const EdgeInsets.fromLTRB(56, 24, 56, 56),
       child: Row(
         spacing: 56,
         children: [
@@ -74,23 +74,19 @@ class _ScanHomeScreenState extends State<ScanHomeScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FittedBox(child: Text('$hour:$minute', style: TerminalStyles.clock)),
+                FittedBox(fit: BoxFit.scaleDown, child: Text('$hour:$minute', style: TerminalStyles.clock)),
                 Text(_date(context, now), style: TerminalStyles.date),
-                const SizedBox(height: 40),
+                const SizedBox(height: 72),
                 Text(
                   context.t(title),
                   style: TerminalStyles.prompt.copyWith(color: warn ? JitanColors.warning : JitanColors.ink),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Text(context.t(hint), style: TerminalStyles.hint),
               ],
             ),
           ),
-          Expanded(
-            child: Center(
-              child: widget.canScan ? CameraPanel(camera: widget.camera, onRead: widget.onRead) : const SizedBox.shrink(),
-            ),
-          ),
+          if (widget.canScan) CameraPanel(camera: widget.camera, onRead: widget.onRead),
         ],
       ),
     );
