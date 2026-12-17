@@ -148,6 +148,21 @@ void main() {
       expect(find.text('Thu 5 Nov'), findsNothing);
     });
 
+    testWidgets('no birthdays and two things to do: three people or more, and no gap under the last', (tester) async {
+      final api = FakeDashboardApi()..answer = dashboardWith(people: people, employeesSetUp: 124);
+      await _pump(tester, api);
+
+      Rect card(String title) => tester.getRect(
+        find.ancestor(of: find.text(title), matching: find.byType(DashboardCard)).first,
+      );
+      final fitting = tester.renderObject<RenderFittingRows>(find.byType(FittingRows));
+      expect(fitting.shown, greaterThanOrEqualTo(3));
+      expect(card('Today').bottom, moreOrLessEquals(card('Needs attention').bottom));
+      final last = tester.getRect(find.text('P${fitting.shown - 1}').last);
+      final listBottom = tester.getBottomLeft(find.byType(FittingRows)).dy;
+      expect(listBottom - last.bottom, lessThan(40), reason: 'the leftover is shared between the rows');
+    });
+
     testWidgets('no card when nobody has a birthday this week', (tester) async {
       await _pump(tester, FakeDashboardApi());
       expect(find.text('Birthdays this week'), findsNothing);

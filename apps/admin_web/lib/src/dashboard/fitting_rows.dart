@@ -6,10 +6,12 @@ import 'package:flutter/widgets.dart';
 /// Rows one under the other, showing only the whole rows that fit the height
 /// it is given (product owner, 2026-12-17: the Today card is as tall as the
 /// cards beside it and holds as many people as fit). It asks for only
-/// [minRows] rows' height, so the cards beside it set the height. Without a
+/// [minRows] rows' height, so the cards beside it set the height unless
+/// they are shorter. When rows are left out, the space under the last one
+/// is shared between the rows, so the list ends where the card ends. Without a
 /// height limit (the cards stacked), the first [rowsWhenFree] rows.
 class FittingRows extends MultiChildRenderObjectWidget {
-  const FittingRows({super.key, required super.children, this.minRows = 2, this.rowsWhenFree = 7});
+  const FittingRows({super.key, required super.children, this.minRows = 3, this.rowsWhenFree = 7});
 
   final int minRows;
   final int rowsWhenFree;
@@ -115,7 +117,19 @@ class RenderFittingRows extends RenderBox
         full = true;
       }
     }
-    if (!dry) _shown = shown;
+    if (!dry) {
+      _shown = shown;
+      // More rows than room: what is left (less than a row) is shared
+      // between the rows shown, so no gap gathers at the bottom.
+      if (full && shown > 0 && limit.isFinite) {
+        final extra = (limit - used) / shown;
+        var k = 0;
+        for (var child = firstChild; child != null && k < shown; child = childAfter(child), k++) {
+          final data = child.parentData! as FittingRowsParentData;
+          data.offset = data.offset.translate(0, extra * k + extra / 2);
+        }
+      }
+    }
     return constraints.constrain(Size(width, limit.isFinite ? limit : used));
   }
 
