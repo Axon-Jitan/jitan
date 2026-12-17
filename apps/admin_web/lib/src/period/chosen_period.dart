@@ -66,6 +66,43 @@ class ChosenPeriod {
       !to.isAfter(DateTime(today.year, today.month, today.day)) &&
       DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays < Dashboard.maxDays;
 
+  /// The period just before ([forward] `false`) or after this one, for the
+  /// ‹ › beside the period (Figma `1766:2`): a whole month steps by months
+  /// (this month's days so far count as the month), a whole year by years,
+  /// any other period by its own number of days. A shortcut it lands on is
+  /// named so ("Yesterday" ‹ is the day before, › is "Today"). `null` when
+  /// that would begin after [today].
+  ChosenPeriod? stepped({required bool forward, required DateTime today}) {
+    final day = DateTime(today.year, today.month, today.day);
+    final step = forward ? 1 : -1;
+    DateTime last(DateTime first, DateTime end) => end.isAfter(day) ? day : end;
+    final (DateTime first, DateTime end) = switch (this) {
+      _ when from.month == 1 && from.day == 1 && (to == DateTime(from.year, 12, 31) || (to == day && from.year == day.year)) => (
+        DateTime(from.year + step),
+        DateTime(from.year + step, 12, 31),
+      ),
+      _ when from.day == 1 && (to == DateTime(from.year, from.month + 1, 0) || (to == day && from.month == day.month && from.year == day.year)) => (
+        DateTime(from.year, from.month + step),
+        DateTime(from.year, from.month + step + 1, 0),
+      ),
+      _ => (
+        DateTime(from.year, from.month, from.day + step * _days),
+        DateTime(to.year, to.month, to.day + step * _days),
+      ),
+    };
+    if (first.isAfter(day)) return null;
+    final next = ChosenPeriod(PeriodPreset.custom, first, last(first, end));
+    for (final preset in PeriodPreset.values) {
+      if (preset == PeriodPreset.custom) continue;
+      final named = ChosenPeriod.of(preset, day);
+      if (named.from == next.from && named.to == next.to) return named;
+    }
+    return next;
+  }
+
+  int get _days =>
+      DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays + 1;
+
   String encode() =>
       preset == PeriodPreset.custom ? '${TimeRecordDay.dateText(from)}:${TimeRecordDay.dateText(to)}' : preset.name;
 }

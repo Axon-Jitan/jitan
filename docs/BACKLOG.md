@@ -631,6 +631,13 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   day ("Tue 15 Dec · 07:55"); a period without visits says so inside the page ("No visitors
   on Wednesday 16 December"). `GET /visitors?from=…&to=…` answers `inside` and the period's
   `visits` (workplace dates, at most 366 days, checked as the reports' periods).
+- 2026-12-17, **Time records: date first, titles once** (product owner; Figma `1766:2`, V7b).
+  Each day's date comes first, then its card with a thin border; the column names are the
+  grey top band of the first open day's card only, never repeated. A click on a day's date
+  (⌄ / ›) folds or opens it. ‹ and › beside the period step to the period before or after
+  (`ChosenPeriod.stepped`: a period by its own length, a month by months, a year by years,
+  never past today; a shortcut it lands on is named so). The page header's action now keeps
+  to two thirds of the line, so it gives way on a narrow window.
 - 2026-12-17, **Visitors at every terminal, for now** (product owner). Office, workshop
   and vehicle terminals all offer "I'm a visitor" (was office only, D18). The rule stays
   in one place, `VisitService.offeredAt`, so it can be narrowed again later.

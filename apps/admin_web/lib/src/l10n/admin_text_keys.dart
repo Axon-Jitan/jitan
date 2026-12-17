@@ -921,6 +921,10 @@ abstract final class AdminTextKeys {
   static const periodLastMonth = 'dashboard.period.lastMonth';
   static const periodThisYear = 'dashboard.period.thisYear';
   static const periodCustom = 'dashboard.period.custom';
+  static const periodPrevious = 'dashboard.period.previous';
+  static const periodNext = 'dashboard.period.next';
+  static const timeRecordsDayFold = 'timeRecords.day.fold';
+  static const timeRecordsDayOpen = 'timeRecords.day.open';
   static const periodApply = 'dashboard.period.apply';
   static const periodCancel = 'dashboard.period.cancel';
   static const periodPreviousMonth = 'dashboard.period.previousMonth';

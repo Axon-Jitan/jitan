@@ -90,6 +90,59 @@ void main() {
         expect(days, lessThanOrEqualTo(TimeRecordList.maxPeriodDays), reason: preset.name);
       }
     });
+
+    test('‹ and › step a period by its own length, a month by months, and never past today (Figma 1766:2)', () {
+      final today = _today(); // Thursday 22 October 2026
+      (DateTime, DateTime, PeriodPreset)? step(PeriodPreset preset, {required bool forward}) {
+        final next = ChosenPeriod.of(preset, today).stepped(forward: forward, today: today);
+        return next == null ? null : (next.from, next.to, next.preset);
+      }
+
+      expect(step(PeriodPreset.today, forward: false), (DateTime(2026, 10, 21), DateTime(2026, 10, 21), PeriodPreset.yesterday));
+      expect(step(PeriodPreset.today, forward: true), isNull, reason: 'tomorrow has not come');
+      expect(step(PeriodPreset.yesterday, forward: true), (DateTime(2026, 10, 22), DateTime(2026, 10, 22), PeriodPreset.today));
+      expect(step(PeriodPreset.yesterday, forward: false), (DateTime(2026, 10, 20), DateTime(2026, 10, 20), PeriodPreset.custom));
+      expect(step(PeriodPreset.last7Days, forward: false), (DateTime(2026, 10, 9), DateTime(2026, 10, 15), PeriodPreset.custom));
+      expect(step(PeriodPreset.thisMonth, forward: false), (DateTime(2026, 9), DateTime(2026, 9, 30), PeriodPreset.lastMonth));
+      expect(step(PeriodPreset.lastMonth, forward: true), (DateTime(2026, 10), DateTime(2026, 10, 22), PeriodPreset.thisMonth));
+      expect(step(PeriodPreset.lastMonth, forward: false), (DateTime(2026, 8), DateTime(2026, 8, 31), PeriodPreset.custom));
+      expect(step(PeriodPreset.thisYear, forward: false), (DateTime(2025), DateTime(2025, 12, 31), PeriodPreset.custom));
+      final back = ChosenPeriod(PeriodPreset.custom, DateTime(2026, 10, 9), DateTime(2026, 10, 15));
+      final forward = back.stepped(forward: true, today: today)!;
+      expect((forward.from, forward.to, forward.preset), (DateTime(2026, 10, 16), DateTime(2026, 10, 22), PeriodPreset.last7Days));
+    });
+  });
+
+  testWidgets('the column names head the first day only; a day folds from its date; ‹ › step the period (Figma 1766:2)', (tester) async {
+    final (api, _) = await _pump(tester);
+    api.succeed([_working, _complete, _missing]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Employee'), findsOneWidget, reason: 'not repeated per day');
+    expect(find.text('Disan Ssebowa'), findsOneWidget);
+    await tester.tap(find.text('Yesterday'));
+    await tester.pump();
+    expect(find.text('Disan Ssebowa'), findsNothing, reason: 'Yesterday folded');
+    expect(find.text('1 finished'), findsOneWidget, reason: 'its summary stays');
+    await tester.tap(find.text('Today'));
+    await tester.pump();
+    expect(find.text('Employee'), findsOneWidget, reason: 'the first open day takes the column names');
+    await tester.tap(find.text('Yesterday'));
+    await tester.pump();
+    expect(find.text('Disan Ssebowa'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Previous period'));
+    await tester.pump();
+    expect(api.calls.last.$1, DateTime.utc(2026, 10, 9));
+    expect(api.calls.last.$2, DateTime.utc(2026, 10, 15));
+    await tester.tap(find.byTooltip('Next period'));
+    await tester.pump();
+    expect((api.calls.last.$1, api.calls.last.$2), (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22)));
+    final calls = api.calls.length;
+    await tester.tap(find.byTooltip('Next period'));
+    await tester.pump();
+    expect(api.calls.length, calls, reason: 'nothing after today');
   });
 
   testWidgets('loads the last 7 days for every company and shows the days grouped, newest first (Figma 1565:2)', (tester) async {

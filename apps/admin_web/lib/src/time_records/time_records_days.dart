@@ -39,6 +39,11 @@ import 'time_record_text.dart';
 /// notice, then on time, not started and no registration. One line stands
 /// for the others and says what they are ("25 more not started", Show); a
 /// day with that many people or fewer shows everyone.
+///
+/// Figma `HR / Time records V7b` (`1766:2`; product owner, 2026-12-17): each
+/// day's date comes first, then its white card with a thin border; the
+/// column names are the grey top band of the first card only, never
+/// repeated. A click on a day's date (⌄ / ›) folds or opens that day.
 class TimeRecordsDays extends StatefulWidget {
   const TimeRecordsDays({
     super.key,
@@ -72,6 +77,9 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   /// The days whose line for the others HR opened.
   final _opened = <DateTime>{};
 
+  /// The days HR folded from their date.
+  final _folded = <DateTime>{};
+
   /// As Figma `1722:2` (265 / 170 / 170, the status and the action in the rest).
   static const _flex = [265, 170, 170, 385, 90];
   static const _flexPhone = [190, 150, 60];
@@ -85,8 +93,14 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
       groups.putIfAbsent(day.date, () => []).add(day);
     }
     final items = <Object>[];
+    var titles = true;
     for (final MapEntry(key: date, value: rows) in groups.entries) {
       items.add((date, rows));
+      if (_folded.contains(date)) continue;
+      // The column names head the first open day's card only.
+      final band = titles;
+      titles = false;
+      if (band) items.add(const _Titles());
       final shown = <Object>[...rows];
       if (widget.foldNotStarted && rows.length > TimeRecordsDays.shownPerDay) {
         // What HR must act on first, then the rest that says something, then
@@ -105,9 +119,10 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
           ..addAll(_opened.contains(date) ? others : const []);
       }
       for (final (i, item) in shown.indexed) {
-        final first = i == 0, last = i == shown.length - 1;
+        // Under the band the first line has no line above it, nor rounded corners.
+        final first = i == 0, last = i == shown.length - 1, roundTop = first && !band;
         items.add(switch (item) {
-          final TimeRecordDay day => _Row(day, first: first, last: last),
+          final TimeRecordDay day => _Row(day, first: first, last: last, roundTop: roundTop),
           (:final DateTime date, :final _FoldKind? kind, :final int count) => _Fold(
             date,
             kind,
@@ -115,6 +130,7 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
             open: _opened.contains(date),
             first: first,
             last: last,
+            roundTop: roundTop,
           ),
           _ => item,
         });
@@ -124,10 +140,10 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
       builder: (context, constraints) {
         final phone = constraints.crossAxisExtent < JitanDimensions.phoneBreakpoint;
         return SliverList.builder(
-          itemCount: items.length + 1,
-          itemBuilder: (context, i) => switch (i == 0 ? null : items[i - 1]) {
-            null => _columns(context, phone),
-            (final DateTime date, final List<TimeRecordDay> rows) => _heading(context, date, rows, first: i == 1),
+          itemCount: items.length,
+          itemBuilder: (context, i) => switch (items[i]) {
+            _Titles() => _columns(context, phone),
+            (final DateTime date, final List<TimeRecordDay> rows) => _heading(context, date, rows, first: i == 0),
             final _Row row => _row(context, row, phone),
             final _Fold fold => _fold(context, fold, phone),
             _ => const SizedBox.shrink(),
@@ -148,11 +164,21 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   }
 
   Widget _columns(BuildContext context, bool phone) {
-    final style = JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted, fontWeight: FontWeight.w500);
+    final style = JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.ink, fontWeight: FontWeight.w500);
     Text label(String key) => Text(context.t(key), maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-      child: _cells([
+    return CustomPaint(
+      foregroundPainter: const _CardEdge(top: true, bottom: false),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: _radius),
+        child: ColoredBox(
+          color: JitanColors.tableHeader,
+          child: Column(
+            children: [
+              SizedBox(
+                height: 44,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _cells([
         label(AdminTextKeys.timeRecordsColumnEmployee),
         if (!phone) ...[
           label(AdminTextKeys.timeRecordsColumnRounded),
@@ -161,19 +187,37 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
         label(AdminTextKeys.timeRecordsColumnStatus),
         const SizedBox.shrink(),
       ], phone),
+                ),
+              ),
+              const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
   Widget _heading(BuildContext context, DateTime date, List<TimeRecordDay> rows, {required bool first}) {
     final (label, dateText) = TimeRecordText.dayHeading(context, date, widget.today);
+    final folded = _folded.contains(date);
     return Padding(
-      padding: EdgeInsets.fromLTRB(4, first ? 18 : 26, 4, 10),
-      child: LayoutBuilder(
+      padding: EdgeInsets.fromLTRB(0, first ? 8 : 16, 0, 0),
+      child: Semantics(
+        button: true,
+        expanded: !folded,
+        label: context.t(folded ? AdminTextKeys.timeRecordsDayOpen : AdminTextKeys.timeRecordsDayFold, args: {'day': dateText}),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: Colors.transparent,
+          onTap: () => setState(() => folded ? _folded.remove(date) : _folded.add(date)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(2, 10, 4, 10),
+            child: LayoutBuilder(
         builder: (context, constraints) => Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
+          crossAxisAlignment: CrossAxisAlignment.center,
           spacing: 8,
           children: [
+            Icon(folded ? Icons.chevron_right : Icons.keyboard_arrow_down, size: 18, color: JitanColors.inkMuted),
             Text(label, style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 15)),
             Expanded(
               child: Text(
@@ -195,6 +239,9 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
               ),
             ),
           ],
+        ),
+            ),
+          ),
         ),
       ),
     );
@@ -241,6 +288,7 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
     ];
     return _line(
       first: row.first,
+      roundTop: row.roundTop,
       last: row.last,
       onTap: () => widget.onOpen(day),
       hoverChevron: action == null,
@@ -255,6 +303,7 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
     final quiet = JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.inkMuted);
     return _line(
       first: fold.first,
+      roundTop: fold.roundTop,
       last: fold.last,
       onTap: () => setState(() => fold.open ? _opened.remove(fold.date) : _opened.add(fold.date)),
       child: Semantics(
@@ -286,14 +335,23 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   }
 
   /// One line of a day's white card, rounded at the card's ends.
-  Widget _line({required bool first, required bool last, required VoidCallback onTap, required Widget child, bool hoverChevron = false}) {
+  Widget _line({
+    required bool first,
+    required bool roundTop,
+    required bool last,
+    required VoidCallback onTap,
+    required Widget child,
+    bool hoverChevron = false,
+  }) {
     final radius = BorderRadius.only(
-      topLeft: first ? _radius : Radius.zero,
-      topRight: first ? _radius : Radius.zero,
+      topLeft: roundTop ? _radius : Radius.zero,
+      topRight: roundTop ? _radius : Radius.zero,
       bottomLeft: last ? _radius : Radius.zero,
       bottomRight: last ? _radius : Radius.zero,
     );
-    return ClipRRect(
+    return CustomPaint(
+      foregroundPainter: _CardEdge(top: roundTop, bottom: last),
+      child: ClipRRect(
       borderRadius: radius,
       child: ColoredBox(
         color: JitanColors.surface,
@@ -315,8 +373,62 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
           ),
         ),
       ),
+    ),
     );
   }
+}
+
+/// The column names' band, at the top of the first open day's card.
+class _Titles {
+  const _Titles();
+}
+
+/// The thin border of a day's card, drawn piece by piece as the card is made
+/// of lines: the sides always, the rounded top on its first line, the
+/// rounded bottom on its last.
+class _CardEdge extends CustomPainter {
+  const _CardEdge({required this.top, required this.bottom});
+
+  final bool top;
+  final bool bottom;
+
+  static const _r = 16.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = JitanColors.inputBorder
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final l = 0.5, r = size.width - 0.5, t = 0.5, b = size.height - 0.5;
+    final path = Path();
+    if (top) {
+      path
+        ..moveTo(l, bottom ? b - _r : b)
+        ..lineTo(l, t + _r)
+        ..arcToPoint(Offset(l + _r, t), radius: const Radius.circular(_r))
+        ..lineTo(r - _r, t)
+        ..arcToPoint(Offset(r, t + _r), radius: const Radius.circular(_r))
+        ..lineTo(r, bottom ? b - _r : b);
+    } else {
+      path
+        ..moveTo(l, b - (bottom ? _r : 0))
+        ..lineTo(l, 0)
+        ..moveTo(r, 0)
+        ..lineTo(r, bottom ? b - _r : b);
+    }
+    if (bottom) {
+      path
+        ..moveTo(r, b - _r)
+        ..arcToPoint(Offset(r - _r, b), radius: const Radius.circular(_r))
+        ..lineTo(l + _r, b)
+        ..arcToPoint(Offset(l, b - _r), radius: const Radius.circular(_r));
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_CardEdge old) => old.top != top || old.bottom != bottom;
 }
 
 /// The quiet rows of a day, which come after the others.
@@ -340,7 +452,7 @@ enum _FoldKind {
 /// The line that stands for the rest of a day's people: all of one [kind],
 /// or `null` when they differ.
 class _Fold {
-  const _Fold(this.date, this.kind, this.count, {required this.open, required this.first, required this.last});
+  const _Fold(this.date, this.kind, this.count, {required this.open, required this.first, required this.last, required this.roundTop});
 
   final DateTime date;
   final _FoldKind? kind;
@@ -348,12 +460,18 @@ class _Fold {
   final bool open;
   final bool first;
   final bool last;
+  final bool roundTop;
 }
 
 class _Row {
-  const _Row(this.day, {required this.first, required this.last});
+  const _Row(this.day, {required this.first, required this.last, required this.roundTop});
 
   final TimeRecordDay day;
+
+  /// The day's first line: no line above it.
   final bool first;
   final bool last;
+
+  /// The top of the card (no band above it): rounded.
+  final bool roundTop;
 }

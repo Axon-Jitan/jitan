@@ -36,7 +36,17 @@ class JitanPageHeader extends StatelessWidget {
             )
           : Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [Expanded(child: text), const SizedBox(width: 16), action],
+              // The action keeps to two thirds of the line at most, so a wide
+              // one (a period between ‹ and ›, and Export) gives way on a narrow
+              // window instead of overflowing it.
+              children: [
+                Expanded(child: text),
+                const SizedBox(width: 16),
+                Flexible(
+                  flex: 2,
+                  child: Align(alignment: Alignment.topRight, child: action),
+                ),
+              ],
             ),
     );
   }

@@ -14,7 +14,7 @@ import 'time_record_export.dart';
 import 'time_correction_flow.dart';
 import 'time_record_dialog.dart';
 import 'time_record_text.dart';
-import '../period/period_button.dart';
+import '../period/period_stepper.dart';
 import 'time_record_status_filter.dart';
 import 'time_records_controller.dart';
 import 'time_records_days.dart';
@@ -152,8 +152,9 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
     );
   }
 
-  /// The Dashboard's period picker (Figma "Time records V2 — period").
-  Widget _period(BuildContext context) => PeriodButton(
+  /// The Dashboard's period picker (Figma "Time records V2 — period"),
+  /// between ‹ and › (`1766:2`).
+  Widget _period(BuildContext context) => PeriodStepper(
     period: _controller.period,
     today: _controller.today,
     onChanged: _controller.selectPeriod,

@@ -9,7 +9,7 @@ import '../time_records/time_record_card.dart';
 /// title, the period taking the room.
 Widget reportHeaderActions(Widget period, Widget export, {required bool phone}) => phone
     ? Row(spacing: 10, children: [Expanded(child: period), export])
-    : Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: [period, export]);
+    : Row(mainAxisSize: MainAxisSize.min, spacing: 12, children: [Flexible(child: period), export]);
 
 /// One line (Figma `1710:298`): Employees · Projects at the left, the search
 /// ([searchWidth] wide) and any [filters] at the right. Narrower than
