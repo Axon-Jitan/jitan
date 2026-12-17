@@ -8,11 +8,15 @@ import '../app/admin_routes.dart';
 import '../groups/group_state_text.dart';
 import '../time_records/time_record_status_filter.dart';
 import '../l10n/admin_text_keys.dart';
+import '../reports/reports_controller.dart';
 import 'dashboard_attention.dart';
 import 'dashboard_birthdays.dart';
 import 'dashboard_controller.dart';
+import 'dashboard_over_under_card.dart';
+import 'dashboard_projects_card.dart';
 import 'dashboard_right_now.dart';
 import 'dashboard_ring.dart';
+import 'dashboard_shares_card.dart';
 import 'dashboard_timeline_card.dart';
 import 'dashboard_worked_chart.dart';
 import '../period/chosen_period.dart';
@@ -23,8 +27,9 @@ import 'dashboard_text.dart';
 /// HR/Admin Dashboard (Figma V10.3 `1787:2`): Today first, with who needs
 /// HR in this part of the day. Then the period's section, its picker on its
 /// heading: Worked vs planned beside what needs HR and the week's
-/// birthdays. Today's timeline last, under its own heading: it is live,
-/// whatever the period. A card with nothing in it is left out, and the
+/// birthdays, Over and under plan beside By group, and Hours by project.
+/// Today's timeline last, under its own heading: it is live, whatever the
+/// period. A card with a Fold stays folded in this browser. A card with nothing in it is left out, and the
 /// chart then takes the whole width (product owner, 2026-12-17). Only what
 /// Jitan can calculate, and every number from the server.
 class DashboardScreen extends StatefulWidget {
@@ -53,18 +58,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static const _middleAcrossFrom = 900.0;
   static const _sideWidth = 400.0;
 
-  /// Whether this browser folded the timeline.
-  static const _timelineFoldedKey = 'jitan.dashboard.folded.timeline';
-  late bool _timelineFolded = widget.store.read(_timelineFoldedKey) == 'true';
+  /// The cards this browser folded, each under `jitan.dashboard.folded.<card>`.
+  static const _foldedKey = 'jitan.dashboard.folded.';
+  static const _timeline = 'timeline', _overUnder = 'overUnder', _projects = 'projects';
+  late final _folded = {
+    for (final card in const [_timeline, _overUnder, _projects])
+      if (widget.store.read('$_foldedKey$card') == 'true') card,
+  };
 
-  void _foldTimeline(bool folded) {
-    setState(() => _timelineFolded = folded);
+  bool _isFolded(String card) => _folded.contains(card);
+
+  ValueChanged<bool> _fold(String card) => (folded) {
+    setState(() => folded ? _folded.add(card) : _folded.remove(card));
     if (folded) {
-      widget.store.write(_timelineFoldedKey, 'true');
+      widget.store.write('$_foldedKey$card', 'true');
     } else {
-      widget.store.delete(_timelineFoldedKey);
+      widget.store.delete('$_foldedKey$card');
     }
-  }
+  };
 
   @override
   void dispose() {
@@ -84,6 +95,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
   static DateTime _lastOf(DateTime from, DateTime to) {
     final latest = DateTime(from.year, from.month, from.day + TimeRecordList.maxPeriodDays - 1);
     return to.isAfter(latest) ? latest : to;
+  }
+
+  /// The period's last days so far, within what Time records shows at once.
+  ({DateTime from, DateTime to}) _periodSoFar() {
+    final period = _controller.period;
+    final today = DateTime(_now.year, _now.month, _now.day);
+    final to = period.to.isAfter(today) ? today : period.to;
+    final earliest = DateTime(to.year, to.month, to.day - TimeRecordList.maxPeriodDays + 1);
+    return (from: period.from.isBefore(earliest) ? earliest : period.from, to: to);
+  }
+
+  /// One project's report, for the Dashboard's period.
+  void _openProject(int projectId) {
+    ReportsController.rememberPeriod(widget.store, _controller.period);
+    _open(AdminRoutes.reportsOfProject(projectId));
   }
 
   /// "Good morning, Hanne", by the hour of the day.
@@ -146,6 +172,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
         onOpen: (bucket) => _open(AdminRoutes.timeRecordsOf(from: bucket.from, to: _lastOf(bucket.from, bucket.to))),
       );
       final phone = constraints.maxWidth < JitanDimensions.phoneBreakpoint;
+      final overUnder = dashboard.overUnder.isEmpty
+          ? null
+          : DashboardOverUnderCard(
+              people: dashboard.overUnder,
+              folded: _isFolded(_overUnder),
+              onFold: _fold(_overUnder),
+              onOpenPerson: (code) {
+                final days = _periodSoFar();
+                _open(AdminRoutes.timeRecordsOf(from: days.from, to: days.to, search: code));
+              },
+            );
+      final shares = DashboardSharesCard.hasAny(dashboard)
+          ? DashboardSharesCard(groups: dashboard.groups, companies: dashboard.companies)
+          : null;
       return Padding(
         // Room for the cards' shadows above the page's end.
         padding: const EdgeInsets.only(bottom: 24),
@@ -198,6 +238,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
               worked,
               ...side,
             ],
+            // Over and under plan beside By group; each ends at its last row.
+            if (overUnder != null && shares != null && constraints.maxWidth >= _middleAcrossFrom)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: _gap,
+                children: [
+                  Expanded(child: overUnder),
+                  SizedBox(width: _sideWidth, child: shares),
+                ],
+              )
+            else ...[?overUnder, ?shares],
+            if (dashboard.projects.isNotEmpty)
+              DashboardProjectsCard(
+                projects: dashboard.projects,
+                folded: _isFolded(_projects),
+                onFold: _fold(_projects),
+                onOpenProject: _openProject,
+              ),
             if (dashboard.people.isNotEmpty) ...[
               _Section(
                 title: context.t(AdminTextKeys.dashboardTodaySection),
@@ -207,8 +265,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               DashboardTimelineCard(
                 people: dashboard.people,
                 now: _now,
-                folded: _timelineFolded,
-                onFold: _foldTimeline,
+                folded: _isFolded(_timeline),
+                onFold: _fold(_timeline),
                 onOpenPerson: (code) => _open(AdminRoutes.timeRecordsOf(from: day, to: day, search: code)),
               ),
             ],

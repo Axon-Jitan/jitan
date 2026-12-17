@@ -58,7 +58,22 @@ class ProjectReportService {
         if (await mayView(company.id)) company.id,
     ];
     final employees = await _employees.listForCompanies(companyIds);
-    if (employees.isEmpty) return ProjectReport(from: first, to: last, projects: const []);
+    return ProjectReport(from: first, to: last, projects: await _build(employees, first, last, distances: true));
+  }
+
+  /// The projects [employees] worked on from [first] to [last] (both
+  /// included), without driving distances: hours, people and travel only
+  /// (the Dashboard's Hours by project).
+  Future<List<ProjectReportProject>> hoursOf(List<EmployeeSummary> employees, DateTime first, DateTime last) =>
+      _build(employees, first, last, distances: false);
+
+  Future<List<ProjectReportProject>> _build(
+    List<EmployeeSummary> employees,
+    DateTime first,
+    DateTime last, {
+    required bool distances,
+  }) async {
+    if (employees.isEmpty) return const [];
     final ids = [for (final e in employees) e.id];
 
     final start = _clock.utcOf(DateTime(first.year, first.month, first.day));
@@ -74,23 +89,20 @@ class ProjectReportService {
       for (final row in await _projects.list(_executor)) row.id: ProjectService.summaryOf(row, workshops),
     };
     final trips = <Trip>[
-      for (final MapEntry(key: userId, value: rows) in activities.entries) ..._tripsByDay(userId, rows, places),
+      if (distances)
+        for (final MapEntry(key: userId, value: rows) in activities.entries) ..._tripsByDay(userId, rows, places),
     ];
 
-    return ProjectReport(
-      from: first,
-      to: last,
-      projects: ProjectReportDays.build(
-        employees: employees,
-        days: days,
-        activities: activities,
-        plans: plans,
-        projects: projects,
-        places: places,
-        metres: await _kilometres.metresOf(trips),
-        clock: _clock,
-        now: _now().toUtc(),
-      ),
+    return ProjectReportDays.build(
+      employees: employees,
+      days: days,
+      activities: activities,
+      plans: plans,
+      projects: projects,
+      places: places,
+      metres: trips.isEmpty ? const {} : await _kilometres.metresOf(trips),
+      clock: _clock,
+      now: _now().toUtc(),
     );
   }
 

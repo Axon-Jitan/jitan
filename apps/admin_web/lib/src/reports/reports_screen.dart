@@ -11,6 +11,7 @@ import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
 import '../period/chosen_period.dart';
 import '../period/period_button.dart';
+import 'project_report_dialog.dart';
 import 'project_reports_controller.dart';
 import 'project_reports_view.dart';
 import 'report_employee_dialog.dart';
@@ -38,9 +39,14 @@ class ReportsScreen extends StatefulWidget {
     this.today,
     this.download = downloadFile,
     this.navigate,
+    this.project,
   });
 
   final ReportsApi api;
+
+  /// A project to open at once in the Projects view (a project on the
+  /// Dashboard); its panel opens when the report has loaded.
+  final int? project;
   final CompaniesApi companiesApi;
 
   /// Where the chosen period is remembered; nowhere when `null`.
@@ -68,6 +74,23 @@ class _ReportsScreenState extends State<ReportsScreen> {
   void initState() {
     super.initState();
     _loadCompanies();
+    if (widget.project != null) {
+      _show(ReportView.projects);
+      _projects!.addListener(_openAsked);
+    }
+  }
+
+  /// Opens the project asked for, once, as soon as the report has it.
+  void _openAsked() {
+    final projects = _projects!;
+    if (projects.state case ProjectReportsLoaded(:final report)) {
+      projects.removeListener(_openAsked);
+      final asked = report.projects.where((p) => p.project.id == widget.project).firstOrNull;
+      if (asked == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showProjectReportDialog(context, project: asked, period: projects.period);
+      });
+    }
   }
 
   Future<void> _loadCompanies() async {
@@ -82,6 +105,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   void dispose() {
     _controller.dispose();
+    _projects?.removeListener(_openAsked);
     _projects?.dispose();
     super.dispose();
   }

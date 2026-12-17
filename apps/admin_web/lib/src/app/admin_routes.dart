@@ -38,6 +38,10 @@ abstract final class AdminRoutes {
     queryParameters: {'status': ?status, 'from': _date(from), 'to': _date(to), 'search': ?search},
   ).toString();
 
+  /// One project's report, opened in Reports (from the Dashboard; the
+  /// period is handed over with `ReportsController.rememberPeriod`).
+  static String reportsOfProject(int projectId) => Uri(path: reports, queryParameters: {'project': '$projectId'}).toString();
+
   static String _date(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }

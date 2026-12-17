@@ -156,9 +156,11 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
             path: AdminRoutes.reports,
             pageBuilder: (context, state) => NoTransitionPage(
               child: ReportsScreen(
+                key: ValueKey(state.uri.queryParameters['project']),
                 api: services.reportsApi,
                 companiesApi: services.companiesApi,
                 store: browserSessionStore(),
+                project: int.tryParse(state.uri.queryParameters['project'] ?? ''),
               ),
             ),
           ),

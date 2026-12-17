@@ -285,6 +285,18 @@ Future<void> main() async {
     rounding: RegistrationRounding(ScheduleRepository(db)),
     kilometres: tripKilometres,
   );
+  final projectReports = ProjectReportService(
+    days: timeRecordService,
+    plans: WeekPlans(ScheduleRepository(db)),
+    employees: EmployeeRepository(db),
+    companies: companyRepository,
+    activities: const ActivityRepository(),
+    projects: const ProjectRepository(),
+    locations: const LocationRepository(),
+    kilometres: tripKilometres,
+    executor: db,
+    clock: workplaceClock,
+  );
   final myDayService = MyDayService(
     days: timeRecordService,
     records: TimeRecordRepository(db),
@@ -541,19 +553,9 @@ Future<void> main() async {
           executor: db,
           clock: workplaceClock,
         ).ofUsers,
+        projectsOf: projectReports.hoursOf,
       ),
-      ProjectReportService(
-        days: timeRecordService,
-        plans: WeekPlans(ScheduleRepository(db)),
-        employees: EmployeeRepository(db),
-        companies: companyRepository,
-        activities: const ActivityRepository(),
-        projects: const ProjectRepository(),
-        locations: const LocationRepository(),
-        kilometres: tripKilometres,
-        executor: db,
-        clock: workplaceClock,
-      ),
+      projectReports,
     ),
     me: MeRoutes(
       users,

@@ -361,11 +361,22 @@ void main() {
       await tester.tap(find.text('See all 12'));
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard, the whole timeline');
-      await tester.ensureVisible(find.text('Fold'));
+      await tester.ensureVisible(find.text('See all 8'));
       await tester.pump();
-      await tester.tap(find.text('Fold'));
+      await tester.tap(find.text('See all 8'));
       await tester.pumpAndSettle();
-      _fitsTheWindow(tester, width, 'Dashboard, the timeline folded');
+      await tester.ensureVisible(find.text('Company'));
+      await tester.pump();
+      await tester.tap(find.text('Company'));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, everyone over and under plan, by company');
+      while (find.text('Fold').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.text('Fold').first);
+        await tester.pump();
+        await tester.tap(find.text('Fold').first);
+        await tester.pumpAndSettle();
+      }
+      _fitsTheWindow(tester, width, 'Dashboard, every card folded');
     });
 
     testWidgets('Dashboard: a week of bars, a long name, and nothing to do, at $width px', (tester) async {

@@ -250,8 +250,8 @@ class DashboardBirthday {
   };
 }
 
-/// One person in the Dashboard's list for a period longer than today:
-/// their hours worked against planned in it.
+/// One person in Over and under plan: their hours registered against
+/// planned on the period's days so far.
 class DashboardPeriodPerson {
   const DashboardPeriodPerson({
     required this.id,
@@ -286,6 +286,66 @@ class DashboardPeriodPerson {
     'registeredMinutes': registeredMinutes,
     'plannedMinutes': plannedMinutes,
   };
+
+  /// Over plan when positive, under when negative.
+  int get differenceMinutes => registeredMinutes - plannedMinutes;
+}
+
+/// One group or company in By group: its members' hours registered and
+/// planned in the period, as Worked vs planned counts them.
+class DashboardShare {
+  const DashboardShare({required this.name, required this.registeredMinutes, required this.plannedMinutes});
+
+  factory DashboardShare.fromJson(Map<String, Object?> json) => DashboardShare(
+    name: json.readString('name'),
+    registeredMinutes: json.readInt('registeredMinutes'),
+    plannedMinutes: json.readInt('plannedMinutes'),
+  );
+
+  final String name;
+  final int registeredMinutes;
+  final int plannedMinutes;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'registeredMinutes': registeredMinutes,
+    'plannedMinutes': plannedMinutes,
+  };
+}
+
+/// One project in Hours by project: the hours worked on it in the period,
+/// by how many people, and their travel for it, counted apart (D46), as the
+/// project report counts them.
+class DashboardProject {
+  const DashboardProject({
+    required this.id,
+    required this.name,
+    required this.workedMinutes,
+    required this.travelMinutes,
+    required this.people,
+  });
+
+  factory DashboardProject.fromJson(Map<String, Object?> json) => DashboardProject(
+    id: json.readInt('id'),
+    name: json.readString('name'),
+    workedMinutes: json.readInt('workedMinutes'),
+    travelMinutes: json.readInt('travelMinutes'),
+    people: json.readInt('people'),
+  );
+
+  final int id;
+  final String name;
+  final int workedMinutes;
+  final int travelMinutes;
+  final int people;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'workedMinutes': workedMinutes,
+    'travelMinutes': travelMinutes,
+    'people': people,
+  };
 }
 
 /// Response body of `GET /dashboard?from=&to=`. Calculated when opened from
@@ -296,7 +356,10 @@ class Dashboard {
     required this.finished,
     required this.notStarted,
     required this.people,
-    this.periodPeople,
+    this.overUnder = const [],
+    this.groups = const [],
+    this.companies = const [],
+    this.projects = const [],
     required this.employees,
     required this.employeesSetUp,
     required this.registeredMinutes,
@@ -317,9 +380,10 @@ class Dashboard {
     finished: json.readInt('finished'),
     notStarted: json.readInt('notStarted'),
     people: json.readObjectList('people').map(DashboardPerson.fromJson).toList(),
-    periodPeople: json['periodPeople'] == null
-        ? null
-        : json.readObjectList('periodPeople').map(DashboardPeriodPerson.fromJson).toList(),
+    overUnder: _listOf(json, 'overUnder', DashboardPeriodPerson.fromJson),
+    groups: _listOf(json, 'groups', DashboardShare.fromJson),
+    companies: _listOf(json, 'companies', DashboardShare.fromJson),
+    projects: _listOf(json, 'projects', DashboardProject.fromJson),
     employees: json.readInt('employees'),
     employeesSetUp: json.readInt('employeesSetUp'),
     registeredMinutes: json.readInt('registeredMinutes'),
@@ -340,15 +404,15 @@ class Dashboard {
     needs: json['needs'] == null ? const DashboardNeeds() : DashboardNeeds.fromJson(json.readObject('needs')),
   );
 
+  static List<T> _listOf<T>(Map<String, Object?> json, String key, T Function(Map<String, Object?>) read) =>
+      json[key] == null ? const [] : json.readObjectList(key).map(read).toList();
+
   /// The longest period the Dashboard takes.
   static const maxDays = 366;
 
   /// How far back a correction still counts as waiting for HR: the
   /// Dashboard counts them in these days, and its link opens them.
   static const correctionsDays = 62;
-
-  /// How many people the Today list holds at most; Time records has everyone.
-  static const peopleShown = 12;
 
   /// The days the Birthdays card looks ahead, today included.
   static const birthdayDays = 7;
@@ -369,10 +433,20 @@ class Dashboard {
   /// What else waits for HR.
   final DashboardNeeds needs;
 
-  /// The period's list when the period is not just today: the first
-  /// [peopleShown] active employees, furthest under their planned hours
-  /// first. `null` when the period is today: the list is then [people].
-  final List<DashboardPeriodPerson>? periodPeople;
+  /// Active employees whose registered hours differ from planned on the
+  /// period's days so far (a day counts once it is over, today once they
+  /// finished), most over plan first, most under last.
+  final List<DashboardPeriodPerson> overUnder;
+
+  /// Each group (`tblGroup`) with members' hours in the period, most planned
+  /// first; someone in several groups counts in each.
+  final List<DashboardShare> groups;
+
+  /// The same per company; someone in several companies counts in each.
+  final List<DashboardShare> companies;
+
+  /// Projects worked on in the period, most hours first.
+  final List<DashboardProject> projects;
 
   // Now, whatever the period.
   /// Each employee once, also when in several companies.
@@ -410,7 +484,10 @@ class Dashboard {
     'finished': finished,
     'notStarted': notStarted,
     'people': [for (final person in people) person.toJson()],
-    if (periodPeople case final list?) 'periodPeople': [for (final person in list) person.toJson()],
+    'overUnder': [for (final person in overUnder) person.toJson()],
+    'groups': [for (final share in groups) share.toJson()],
+    'companies': [for (final share in companies) share.toJson()],
+    'projects': [for (final project in projects) project.toJson()],
     'employees': employees,
     'employeesSetUp': employeesSetUp,
     'registeredMinutes': registeredMinutes,

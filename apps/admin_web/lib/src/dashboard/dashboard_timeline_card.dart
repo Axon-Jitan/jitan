@@ -6,6 +6,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
+import 'dashboard_fold_header.dart';
 import 'dashboard_person_row.dart';
 import 'dashboard_text.dart';
 
@@ -71,38 +72,11 @@ class _DashboardTimelineCardState extends State<DashboardTimelineCard> {
     final shown = _all ? people : people.take(DashboardTimelineCard.foldedRows).toList();
     final nowMinute = widget.now.hour * 60 + widget.now.minute;
     final axis = _Axis.of(people, nowMinute);
-    final header = Row(
-      children: [
-        Expanded(
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 2,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(context.t(AdminTextKeys.dashboardTimelineTitle), style: DashboardCard.titleStyle),
-              ),
-              Text(
-                context.t(AdminTextKeys.dashboardTimelineNote),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DashboardCard.noteStyle,
-              ),
-            ],
-          ),
-        ),
-        TextButton(
-          onPressed: () => widget.onFold(!widget.folded),
-          style: TextButton.styleFrom(
-            foregroundColor: JitanColors.inkMuted,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            minimumSize: const Size(0, 32),
-            textStyle: DashboardCard.noteStyle.copyWith(fontWeight: FontWeight.w500),
-          ),
-          child: Text(context.t(widget.folded ? AdminTextKeys.dashboardUnfold : AdminTextKeys.dashboardFold)),
-        ),
-      ],
+    final header = DashboardFoldHeader(
+      title: context.t(AdminTextKeys.dashboardTimelineTitle),
+      note: context.t(AdminTextKeys.dashboardTimelineNote),
+      folded: widget.folded,
+      onFold: widget.onFold,
     );
     return DashboardCard(
       padding: const EdgeInsets.fromLTRB(24, 20, 16, 20),

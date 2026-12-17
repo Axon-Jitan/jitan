@@ -3,7 +3,10 @@ import 'package:admin_web/src/period/period_text.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
 import 'package:admin_web/src/period/period_button.dart';
 import 'package:admin_web/src/dashboard/dashboard_card.dart';
+import 'package:admin_web/src/dashboard/dashboard_over_under_card.dart';
+import 'package:admin_web/src/dashboard/dashboard_projects_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_right_now.dart';
+import 'package:admin_web/src/dashboard/dashboard_shares_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_timeline_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_worked_chart.dart';
 import 'package:flutter/material.dart';
@@ -404,6 +407,113 @@ void main() {
 
       expect(find.byType(DashboardTimelineCard), findsNothing);
       expect(find.text('Live, whatever period is chosen above'), findsNothing);
+    });
+  });
+
+  group('over and under plan, by group, hours by project (Figma V10.3 1787:399, 1787:493)', () {
+    Finder inCard(Type card, String text) => find.descendant(of: find.byType(card), matching: find.text(text));
+
+    testWidgets('over and under plan: the three most over and the three most under until See all', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+
+      for (final (name, value) in [
+        ('Viggo Aas', '+12 h'),
+        ('Runa Brekke', '+8 h'),
+        ('Sigrid Dal', '+5 h'),
+        ('Arne Gran', '−4 h'),
+        ('Brita Hov', '−6 h'),
+        ('Odd Ims', '−14 h'),
+      ]) {
+        expect(inCard(DashboardOverUnderCard, name), findsOneWidget, reason: name);
+        expect(inCard(DashboardOverUnderCard, value), findsOneWidget, reason: value);
+      }
+      expect(inCard(DashboardOverUnderCard, 'Tor Eng'), findsNothing);
+      expect(
+        tester.getTopLeft(find.byType(DashboardOverUnderCard)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(DashboardWorkedChart)).dy),
+      );
+      expect(
+        tester.getTopLeft(find.byType(DashboardProjectsCard)).dy,
+        lessThan(tester.getTopLeft(find.text('Live, whatever period is chosen above')).dy),
+        reason: 'the period\'s cards come before Today',
+      );
+
+      await tester.ensureVisible(inCard(DashboardOverUnderCard, 'See all 8'));
+      await tester.pump();
+      await tester.tap(inCard(DashboardOverUnderCard, 'See all 8'));
+      await tester.pump();
+      expect(inCard(DashboardOverUnderCard, 'Tor Eng'), findsOneWidget);
+      expect(inCard(DashboardOverUnderCard, '+25 min'), findsOneWidget);
+      expect(inCard(DashboardOverUnderCard, '−10 min'), findsOneWidget);
+      expect(inCard(DashboardOverUnderCard, 'Show fewer'), findsOneWidget);
+    });
+
+    testWidgets('Fold keeps each card folded in this browser', (tester) async {
+      final store = MemorySessionStore();
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(), store: store);
+
+      for (final card in [DashboardOverUnderCard, DashboardProjectsCard]) {
+        await tester.ensureVisible(inCard(card, 'Fold'));
+        await tester.pump();
+        await tester.tap(inCard(card, 'Fold'));
+        await tester.pump();
+      }
+      expect(inCard(DashboardOverUnderCard, 'Viggo Aas'), findsNothing);
+      expect(inCard(DashboardProjectsCard, 'Havnegade'), findsNothing);
+      expect(store.read('jitan.dashboard.folded.overUnder'), 'true');
+      expect(store.read('jitan.dashboard.folded.projects'), 'true');
+      expect(store.read('jitan.dashboard.folded.timeline'), isNull, reason: 'each card on its own');
+    });
+
+    testWidgets('by group: hours registered of planned; Company switches to companies', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+
+      expect(inCard(DashboardSharesCard, 'By group'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, 'Blue collar'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, '1,412 h of 1,520 h'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, 'Someone in several groups counts in each'), findsOneWidget);
+      expect(find.text('Overtime'), findsNothing, reason: 'overtime has no rule (PRODUCT-CLARIFY-OVERTIME)');
+
+      await tester.ensureVisible(inCard(DashboardSharesCard, 'Company'));
+      await tester.pump();
+      await tester.tap(inCard(DashboardSharesCard, 'Company'));
+      await tester.pump();
+      expect(inCard(DashboardSharesCard, 'By company'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, 'Bouwco'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, '385 h of 377 h'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, 'Someone in several companies counts in each'), findsOneWidget);
+    });
+
+    testWidgets('by group: no switch with one company, companies alone without groups, no card with neither', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(companies: [dashboardCompanies.first]));
+      expect(inCard(DashboardSharesCard, 'Company'), findsNothing);
+      expect(inCard(DashboardSharesCard, 'By group'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(groups: const []));
+      expect(inCard(DashboardSharesCard, 'By company'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, 'Group'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(groups: const [], companies: [dashboardCompanies.first]));
+      expect(find.byType(DashboardSharesCard), findsNothing);
+    });
+
+    testWidgets('hours by project: hours, people and travel apart; left out when nothing was worked', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+
+      expect(inCard(DashboardProjectsCard, 'Hours by project'), findsOneWidget);
+      expect(inCard(DashboardProjectsCard, 'Travel counted apart'), findsOneWidget);
+      expect(inCard(DashboardProjectsCard, '612 h'), findsOneWidget);
+      expect(inCard(DashboardProjectsCard, '6 people · travel 18 h'), findsOneWidget);
+      expect(inCard(DashboardProjectsCard, '1 person'), findsOneWidget, reason: 'no travel, no travel note');
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(projects: const [], overUnder: const []));
+      expect(find.byType(DashboardProjectsCard), findsNothing);
+      expect(find.byType(DashboardOverUnderCard), findsNothing);
+      expect(find.byType(DashboardSharesCard), findsOneWidget, reason: 'By group then stands alone');
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -883,6 +993,7 @@ void main() {
       bool unfold = false,
       Offset? at,
       bool scroll = false,
+      SessionStore? store,
     }) async {
       final opened = <Uri>[];
       tester.view.physicalSize = const Size(1440, 1400);
@@ -894,10 +1005,10 @@ void main() {
           GoRoute(
             path: '/dashboard',
             builder: (_, _) => Scaffold(
-              body: DashboardScreen(api: api ?? FakeDashboardApi(), store: MemorySessionStore(), today: () => _today),
+              body: DashboardScreen(api: api ?? FakeDashboardApi(), store: store ?? MemorySessionStore(), today: () => _today),
             ),
           ),
-          for (final path in ['/time-records', '/employees'])
+          for (final path in ['/time-records', '/employees', '/reports'])
             GoRoute(
               path: path,
               builder: (_, state) {
@@ -977,6 +1088,22 @@ void main() {
       final row = find.descendant(of: find.byType(DashboardTimelineCard), matching: find.text('Hanne Claes'));
       final uri = (await openAt(tester, row, scroll: true)).single;
       expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31', 'search': 'HCL'});
+    });
+
+    testWidgets('a person over or under plan opens their days of the period in Time records', (tester) async {
+      final row = find.descendant(of: find.byType(DashboardOverUnderCard), matching: find.text('Viggo Aas'));
+      final uri = (await openAt(tester, row, scroll: true)).single;
+      expect(uri.path, '/time-records');
+      expect(uri.queryParameters, {'from': '2026-10-25', 'to': '2026-10-31', 'search': 'JNY'});
+    });
+
+    testWidgets('a project opens its report in Reports, for the same period', (tester) async {
+      final store = MemorySessionStore();
+      final row = find.descendant(of: find.byType(DashboardProjectsCard), matching: find.text('Nordhavn school'));
+      final uri = (await openAt(tester, row, scroll: true, store: store)).single;
+      expect(uri.toString(), '/reports?project=32');
+      final handed = ChosenPeriod.decode(store.read('jitan.reports.period'), _today, byDefault: PeriodPreset.thisMonth);
+      expect((handed.from, handed.to), (DateTime(2026, 10, 25), DateTime(2026, 10, 31)));
     });
 
     testWidgets('See all in Time records opens today', (tester) async {

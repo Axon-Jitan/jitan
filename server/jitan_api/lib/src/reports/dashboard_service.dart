@@ -25,6 +25,7 @@ class DashboardService {
     this._resetPendingOf,
     this._scheduleSourceOf,
     this._activitiesOf,
+    this._projectsOf,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -53,6 +54,10 @@ class DashboardService {
   /// (`ActivityEntries.ofUsers`): where today's time went. Without it the
   /// timeline knows only starts and finishes.
   final Future<Map<int, List<ActivityEntry>>> Function(List<int> userIds, DateTime from, DateTime to)? _activitiesOf;
+
+  /// The projects the given employees worked on between two dates, both
+  /// included (`ProjectReportService.hoursOf`); no Hours by project without it.
+  final Future<List<ProjectReportProject>> Function(List<EmployeeSummary> employees, DateTime first, DateTime last)? _projectsOf;
   final DateTime Function() _now;
 
   static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -229,6 +234,8 @@ class DashboardService {
     final plannedIn = List.filled(buckets.length, 0);
     var toReview = 0, travel = 0;
     final registeredOf = <int, int>{}, plannedOf = <int, int>{};
+    // Over and under plan: only days that are over, today once finished.
+    final overRegistered = <int, int>{}, overPlanned = <int, int>{};
     for (final employee in employees) {
       final week = plans[employee.id] ?? const <int, DayPlan>{};
       var bucket = 0;
@@ -238,10 +245,12 @@ class DashboardService {
         }
         final plan = week[date.weekday];
         final day = byEmployeeDate[(employee.id, date)];
+        final over = date.isBefore(today) || day?.finish != null;
         if (day?.status != TimeRecordStatus.nonWork) {
           final planned = WeekPlans.plannedMinutes(plan) ?? 0;
           plannedIn[bucket] += planned;
           plannedOf[employee.id] = (plannedOf[employee.id] ?? 0) + planned;
+          if (over) overPlanned[employee.id] = (overPlanned[employee.id] ?? 0) + planned;
         }
         if (day == null) continue;
         // A day still running counts so far; planned counts the whole day.
@@ -251,27 +260,51 @@ class DashboardService {
             0;
         registeredIn[bucket] += registered;
         registeredOf[employee.id] = (registeredOf[employee.id] ?? 0) + registered;
+        if (over) overRegistered[employee.id] = (overRegistered[employee.id] ?? 0) + registered;
         travel += day.transportMinutes;
         if (_toReview.contains(day.status)) toReview++;
       }
     }
 
-    // The period's list, unless the period is just today.
-    List<DashboardPeriodPerson>? periodPeople;
-    if (first != today || last != today) {
-      periodPeople = [
-        for (final e in active)
-          if ((plannedOf[e.id] ?? 0) > 0 || (registeredOf[e.id] ?? 0) > 0)
-            DashboardPeriodPerson(
-              id: e.id,
-              firstName: e.firstName,
-              lastName: e.lastName,
-              code: e.code,
-              registeredMinutes: registeredOf[e.id] ?? 0,
-              plannedMinutes: plannedOf[e.id] ?? 0,
-            ),
-      ]..sort(_periodOrder);
+    final overUnder = [
+      for (final e in active)
+        if ((overRegistered[e.id] ?? 0) != (overPlanned[e.id] ?? 0))
+          DashboardPeriodPerson(
+            id: e.id,
+            firstName: e.firstName,
+            lastName: e.lastName,
+            code: e.code,
+            registeredMinutes: overRegistered[e.id] ?? 0,
+            plannedMinutes: overPlanned[e.id] ?? 0,
+          ),
+    ]..sort(_overUnderOrder);
+
+    // By group and by company: someone in several counts in each.
+    final companyName = {for (final c in companies) c.id: c.name};
+    final byGroup = <String, (int, int)>{}, byCompany = <String, (int, int)>{};
+    void add(Map<String, (int, int)> to, String name, int registered, int planned) {
+      final (r, p) = to[name] ?? (0, 0);
+      to[name] = (r + registered, p + planned);
     }
+
+    for (final e in employees) {
+      final registered = registeredOf[e.id] ?? 0, planned = plannedOf[e.id] ?? 0;
+      if (registered == 0 && planned == 0) continue;
+      for (final group in e.groups.toSet()) {
+        add(byGroup, group, registered, planned);
+      }
+      for (final id in e.companyIds.toSet()) {
+        if (companyName[id] case final name?) add(byCompany, name, registered, planned);
+      }
+    }
+    List<DashboardShare> shares(Map<String, (int, int)> of) => [
+      for (final MapEntry(key: name, value: (registered, planned)) in of.entries)
+        DashboardShare(name: name, registeredMinutes: registered, plannedMinutes: planned),
+    ]..sort(_shareOrder);
+
+    final projects = end.isBefore(first)
+        ? const <ProjectReportProject>[]
+        : await _projectsOf?.call(employees, first, end) ?? const <ProjectReportProject>[];
 
     int sum(List<int> values) => values.fold(0, (total, v) => total + v);
     final named = {for (final e in employees) e.id: e};
@@ -286,7 +319,20 @@ class DashboardService {
       finished: finished,
       notStarted: notStarted,
       people: people,
-      periodPeople: periodPeople?.take(Dashboard.peopleShown).toList(),
+      overUnder: overUnder,
+      groups: shares(byGroup),
+      companies: shares(byCompany),
+      projects: [
+        for (final p in projects)
+          if (p.workedMinutes > 0 || p.travelMinutes > 0)
+            DashboardProject(
+              id: p.project.id,
+              name: p.project.name,
+              workedMinutes: p.workedMinutes,
+              travelMinutes: p.travelMinutes,
+              people: p.employees.length,
+            ),
+      ]..sort(_projectOrder),
       employees: active.length,
       employeesSetUp: active.where((e) => e.isActivated).length,
       registeredMinutes: sum(registeredIn),
@@ -423,11 +469,24 @@ class DashboardService {
   }
 
   /// Who is furthest under their planned hours first; then by name.
-  static int _periodOrder(DashboardPeriodPerson a, DashboardPeriodPerson b) {
-    final byShortfall = (b.plannedMinutes - b.registeredMinutes).compareTo(a.plannedMinutes - a.registeredMinutes);
-    if (byShortfall != 0) return byShortfall;
+  /// Most over plan first, most under last.
+  static int _overUnderOrder(DashboardPeriodPerson a, DashboardPeriodPerson b) {
+    final byDifference = b.differenceMinutes.compareTo(a.differenceMinutes);
+    if (byDifference != 0) return byDifference;
     final byName = (a.lastName ?? '').compareTo(b.lastName ?? '');
     return byName != 0 ? byName : a.code.compareTo(b.code);
+  }
+
+  /// Most planned first, then by name.
+  static int _shareOrder(DashboardShare a, DashboardShare b) {
+    final byPlanned = b.plannedMinutes.compareTo(a.plannedMinutes);
+    return byPlanned != 0 ? byPlanned : a.name.compareTo(b.name);
+  }
+
+  /// Most hours first, then by name.
+  static int _projectOrder(DashboardProject a, DashboardProject b) {
+    final byHours = b.workedMinutes.compareTo(a.workedMinutes);
+    return byHours != 0 ? byHours : a.name.compareTo(b.name);
   }
 
   static DashboardBucketSize _sizeOf(int days) => days <= _maxDailyDays

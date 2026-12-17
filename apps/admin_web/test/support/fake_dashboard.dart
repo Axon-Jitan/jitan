@@ -49,11 +49,32 @@ const dashboardPeople = [
   ),
 ];
 
-/// A longer period's list: furthest under their planned hours first.
-const dashboardPeriodPeople = [
-  DashboardPeriodPerson(id: 4, firstName: 'Nicolas', lastName: 'Lambert', code: 'NLA', registeredMinutes: 1260, plannedMinutes: 2400),
-  DashboardPeriodPerson(id: 5, firstName: null, lastName: null, code: 'TDU', registeredMinutes: 1680, plannedMinutes: 2400),
-  DashboardPeriodPerson(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', registeredMinutes: 2460, plannedMinutes: 2400),
+/// Over and under plan: most over first, most under last.
+const dashboardOverUnder = [
+  DashboardPeriodPerson(id: 21, firstName: 'Viggo', lastName: 'Aas', code: 'JNY', registeredMinutes: 3120, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 22, firstName: 'Runa', lastName: 'Brekke', code: 'MHO', registeredMinutes: 2880, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 23, firstName: 'Sigrid', lastName: 'Dal', code: 'KVE', registeredMinutes: 2700, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 24, firstName: 'Tor', lastName: 'Eng', code: 'LBO', registeredMinutes: 2425, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 25, firstName: 'Ylva', lastName: 'Fjell', code: 'EDA', registeredMinutes: 2390, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 26, firstName: 'Arne', lastName: 'Gran', code: 'ALI', registeredMinutes: 2160, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 27, firstName: 'Brita', lastName: 'Hov', code: 'PLU', registeredMinutes: 2040, plannedMinutes: 2400),
+  DashboardPeriodPerson(id: 28, firstName: 'Odd', lastName: 'Ims', code: 'OBE', registeredMinutes: 1560, plannedMinutes: 2400),
+];
+
+const dashboardGroups = [
+  DashboardShare(name: 'Blue collar', registeredMinutes: 84720, plannedMinutes: 91200),
+  DashboardShare(name: 'White collar', registeredMinutes: 38400, plannedMinutes: 41400),
+];
+
+const dashboardCompanies = [
+  DashboardShare(name: 'Almeco', registeredMinutes: 100000, plannedMinutes: 110000),
+  DashboardShare(name: 'Bouwco', registeredMinutes: 23120, plannedMinutes: 22600),
+];
+
+const dashboardProjects = [
+  DashboardProject(id: 31, name: 'Havnegade', workedMinutes: 36720, travelMinutes: 1080, people: 6),
+  DashboardProject(id: 32, name: 'Nordhavn school', workedMinutes: 23280, travelMinutes: 1320, people: 4),
+  DashboardProject(id: 33, name: 'Workshop jobs', workedMinutes: 14400, travelMinutes: 0, people: 1),
 ];
 
 /// A Dashboard with something in every card.
@@ -69,7 +90,10 @@ Dashboard dashboardWith({
   int planned = 192000,
   int travel = 0,
   List<DashboardPerson> people = dashboardPeople,
-  List<DashboardPeriodPerson>? periodPeople,
+  List<DashboardPeriodPerson> overUnder = dashboardOverUnder,
+  List<DashboardShare> groups = dashboardGroups,
+  List<DashboardShare> companies = dashboardCompanies,
+  List<DashboardProject> projects = dashboardProjects,
   DashboardBucketSize bucketSize = DashboardBucketSize.day,
   int bars = 7,
   List<DashboardBirthday> birthdays = const [],
@@ -83,7 +107,10 @@ Dashboard dashboardWith({
   finished: finished,
   notStarted: notStarted,
   people: people,
-  periodPeople: periodPeople,
+  overUnder: overUnder,
+  groups: groups,
+  companies: companies,
+  projects: projects,
   employees: employees,
   employeesSetUp: employeesSetUp,
   registeredMinutes: registered,

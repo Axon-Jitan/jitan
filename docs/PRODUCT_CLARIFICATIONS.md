@@ -321,6 +321,20 @@ and its footer leaves the van sentence out. Question for the product owner: shou
 trip count once, and how does Jitan know who was in the van (for example: only trips
 switched at the same vehicle terminal within a few minutes)?
 
+## PRODUCT-CLARIFY-OVERTIME: What counts as overtime
+Status: `OPEN` (2026-12-17)
+
+The V10.2 Dashboard proposal had a Worked / Planned / Overtime switch on By group
+(Figma `1787:459`). Jitan has no overtime rule: registered time beyond the day's plan,
+beyond the week's, only above a threshold, only when approved, or something else. The
+ERD has no overtime type or setting, and the hours report already leaves overtime out.
+Guessing would invent a business rule (§35).
+
+Until this is decided, By group shows hours registered of planned and the switch is left
+out (product owner, 2026-12-17); Over and under plan shows each person's difference
+against plan, which is not overtime. Question for the product owner: what makes an hour
+overtime, per day or per week, and does it need HR's approval?
+
 ## PRODUCT-CLARIFY-CUSTOM-ROUNDING: Direction plus editable minutes
 Status: `CONFIRMED` (product owner, 2026-11-27)
 

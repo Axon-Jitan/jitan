@@ -290,6 +290,10 @@ class TestApp {
               for (final id in ids) id: ?dashboardActivities[id],
             };
           },
+          projectsOf: (employees, first, last) async {
+            dashboardProjectCalls.add((employees, first, last));
+            return dashboardProjects;
+          },
           now: () => now,
         ),
         // Not called by these tests: the project report is tested against MySQL.
@@ -411,6 +415,8 @@ class TestApp {
   /// Today's activity lines per user, as the Dashboard reads them.
   Map<int, List<ActivityEntry>> dashboardActivities = {};
   final dashboardActivityCalls = <(List<int>, DateTime, DateTime)>[];
+  List<ProjectReportProject> dashboardProjects = [];
+  final dashboardProjectCalls = <(List<EmployeeSummary>, DateTime, DateTime)>[];
   late final sessions = SessionTokens(
     secret: 'test-session-secret-at-least-32-characters',
     lifetime: const Duration(days: 30),

@@ -59,11 +59,28 @@ void main() {
     expect(() => Dashboard.fromJson({...dashboard.toJson(), 'bucketSize': 'hour'}), throwsFormatException);
   });
 
-  test('the period\'s people round-trip, and are absent when the period is today', () {
+  test('over and under plan, groups, companies and projects round-trip; empty when absent', () {
     const person = DashboardPeriodPerson(id: 4, firstName: 'Nicolas', lastName: 'Lambert', code: 'NLA', registeredMinutes: 1260, plannedMinutes: 2400);
     final back = DashboardPeriodPerson.fromJson(person.toJson());
-    expect((back.id, back.code, back.registeredMinutes, back.plannedMinutes), (4, 'NLA', 1260, 2400));
+    expect((back.id, back.code, back.registeredMinutes, back.plannedMinutes, back.differenceMinutes), (4, 'NLA', 1260, 2400, -1140));
     expect(DashboardPeriodPerson.fromJson({...person.toJson(), 'firstName': null}).firstName, isNull);
+
+    final full = Dashboard.fromJson({
+      ...dashboard.toJson(),
+      'overUnder': [person.toJson()],
+      'groups': [const DashboardShare(name: 'Blue collar', registeredMinutes: 600, plannedMinutes: 720).toJson()],
+      'companies': [const DashboardShare(name: 'Almeco', registeredMinutes: 900, plannedMinutes: 960).toJson()],
+      'projects': [const DashboardProject(id: 3, name: 'Havnegade', workedMinutes: 600, travelMinutes: 45, people: 2).toJson()],
+    });
+    final again = Dashboard.fromJson(full.toJson());
+    expect(again.overUnder.single.code, 'NLA');
+    expect((again.groups.single.name, again.groups.single.registeredMinutes, again.groups.single.plannedMinutes), ('Blue collar', 600, 720));
+    expect(again.companies.single.name, 'Almeco');
+    final project = again.projects.single;
+    expect((project.id, project.name, project.workedMinutes, project.travelMinutes, project.people), (3, 'Havnegade', 600, 45, 2));
+
+    final bare = Dashboard.fromJson({...dashboard.toJson()}..removeWhere((k, _) => {'overUnder', 'groups', 'companies', 'projects'}.contains(k)));
+    expect([bare.overUnder, bare.groups, bare.companies, bare.projects].every((list) => list.isEmpty), isTrue);
   });
 
   test('a person\'s day round-trips: where they are and its segments', () {

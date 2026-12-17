@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:admin_web/src/period/period_button.dart';
+import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/reports/report_view_switch.dart';
+import 'package:admin_web/src/reports/reports_controller.dart';
 import 'package:admin_web/src/reports/reports_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +48,7 @@ void main() {
       ];
   });
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {int? project, SessionStore? store}) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -58,6 +60,8 @@ void main() {
           body: ReportsScreen(
             api: api,
             companiesApi: FakeCompaniesApi(),
+            project: project,
+            store: store,
             today: () => DateTime(2026, 10, 23),
             download: (name, bytes, type) => downloads.add((name, bytes, type)),
           ),
@@ -89,6 +93,23 @@ void main() {
     expect(find.text('9'), findsOneWidget);
     expect(find.text('2'), findsOneWidget, reason: 'two projects in the totals');
     expect(find.textContaining('2 projects ·'), findsOneWidget);
+  });
+
+  testWidgets('opened for a project (from the Dashboard): Projects, the period handed over, and that project open', (tester) async {
+    final store = MemorySessionStore();
+    ReportsController.rememberPeriod(store, ChosenPeriod(PeriodPreset.last7Days, DateTime(2026, 10, 17), DateTime(2026, 10, 23)));
+
+    await pump(tester, project: 3, store: store);
+
+    expect(tester.widget<JitanTextTabs<ReportView>>(find.byType(JitanTextTabs<ReportView>)).value, ReportView.projects);
+    expect(api.projectCalls, [(DateTime(2026, 10, 17), DateTime(2026, 10, 23))]);
+    expect(find.text('17 – 23 Oct 2026 · Client site · Mouscron'), findsOneWidget, reason: 'its panel is open');
+  });
+
+  testWidgets('a project that is not in the report opens nothing', (tester) async {
+    await pump(tester, project: 99);
+    expect(find.textContaining('Client site ·'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('without trips: travel, trips and kilometres stay empty, no dashes', (tester) async {

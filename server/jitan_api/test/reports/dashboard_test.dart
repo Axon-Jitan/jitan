@@ -10,14 +10,35 @@ var _id = 0;
 RegistrationRow _row(int userId, String type, DateTime at, {bool manual = false, String? comment}) =>
     (id: ++_id, userId: userId, typeName: type, at: at, manualEntry: manual, comment: comment, active: true);
 
-EmployeeSummary _employee(int id, String code, {bool activated = true, bool active = true}) => EmployeeSummary(
+EmployeeSummary _employee(
+  int id,
+  String code, {
+  bool activated = true,
+  bool active = true,
+  List<String> groups = const [],
+  List<int> companyIds = const [],
+}) => EmployeeSummary(
   id: id,
   firstName: 'First',
   lastName: code,
   code: code,
-  groups: const [],
+  groups: groups,
   isActive: active,
   isActivated: activated,
+  companyIds: companyIds,
+);
+
+ProjectReportProject _project(int id, String name, {required int worked, int travel = 0, int people = 1}) => ProjectReportProject(
+  project: ProjectSummary(id: id, sapNumber: 'P$id', name: name, isClientSite: true, isActive: true),
+  workedMinutes: worked,
+  travelMinutes: travel,
+  trips: 0,
+  distanceMetres: 0,
+  tripsWithoutDistance: 0,
+  employees: [
+    for (var i = 0; i < people; i++)
+      ProjectReportEmployee(employeeId: i, code: 'E$i', days: 1, workedMinutes: worked, travelMinutes: travel, trips: 0),
+  ],
 );
 
 /// Local time in Brussels (UTC+2 before 25 October).
@@ -89,7 +110,7 @@ void main() {
 
   test('today\'s people: everyone, for the lists and counts', () async {
     final app = _app();
-    final ids = [for (var i = 0; i < Dashboard.peopleShown + 3; i++) 30 + i];
+    final ids = [for (var i = 0; i < 15; i++) 30 + i];
     app.employees.byCompany = {
       7: [for (final id in ids) _employee(id, 'E$id')],
     };
@@ -267,28 +288,82 @@ void main() {
     expect((await _dashboard(thursday)).people.map((p) => p.code), ['AAA']);
   });
 
-  test('the period\'s people: hours worked of planned, furthest under first', () async {
+  test('over and under plan: days that are over, today once finished; most over first, most under last', () async {
     final app = _app();
-    app.timeRecords.rows = [..._start(11, 19, 8), ..._finish(11, 19, 16, 30), ..._start(12, 19, 8), ..._finish(12, 19, 12)];
+    app.timeRecords.rows = [
+      ..._start(11, 19, 8), ..._finish(11, 19, 18), ..._start(11, 22, 8), // AAA: long Monday, still working today
+      ..._start(12, 19, 8), ..._finish(12, 19, 16, 30), ..._start(12, 22, 8), ..._finish(12, 22, 12), // BBB: finished early today
+    ];
 
-    final d = await _dashboard(app, from: '2026-10-19', to: '2026-10-21');
+    final list = (await _dashboard(app)).overUnder;
 
-    final list = d.periodPeople!;
-    expect(list.map((p) => p.code), ['CCC', 'BBB', 'AAA']);
-    expect((list.first.registeredMinutes, list.first.plannedMinutes), (0, 480));
-    expect((list.last.registeredMinutes, list.last.plannedMinutes), (480, 480));
-    expect(d.people, hasLength(3), reason: 'today is still there for the ring');
+    expect(list.map((p) => p.code), ['AAA', 'BBB', 'CCC']);
+    expect(list[0].plannedMinutes, 480, reason: 'AAA\'s today is not over: it does not count yet');
+    expect(list[0].differenceMinutes, greaterThan(0));
+    expect(list[1].plannedMinutes, 960, reason: 'BBB finished today: it counts');
+    expect(list[1].differenceMinutes, isNegative);
+    expect((list[2].registeredMinutes, list[2].plannedMinutes), (0, 480), reason: 'CCC registered nothing on Monday');
   });
 
-  test('the period\'s people: none when the period is today, never a deactivated employee', () async {
+  test('over and under plan: nobody right on plan, never a deactivated employee', () async {
     final app = _app();
-    expect((await _dashboard(app, from: '2026-10-22', to: '2026-10-22')).periodPeople, isNull);
-
     app.employees.byCompany = {
-      7: [_employee(11, 'AAA'), _employee(12, 'BBB', active: false)],
+      7: [_employee(11, 'AAA'), _employee(12, 'BBB', active: false), _employee(13, 'CCC')],
     };
+    app.timeRecords.rows = [..._start(13, 19, 8), ..._finish(13, 19, 16, 30)];
+
+    final list = (await _dashboard(app, from: '2026-10-19', to: '2026-10-21')).overUnder;
+
+    expect(list.map((p) => p.code), ['AAA'], reason: 'CCC worked as planned; BBB is deactivated');
+  });
+
+  test('by group and by company: members\' hours of planned, someone in several counted in each', () async {
+    final app = _app();
+    app.companies.existingIds = {7, 8};
+    app.companies.companies = [company(7, 'Almeco', employees: 3), company(8, 'Bouwco', employees: 1)];
+    app.employees.byCompany = {
+      7: [
+        _employee(11, 'AAA', groups: ['Blue collar'], companyIds: [7, 8]),
+        _employee(12, 'BBB', groups: ['Blue collar', 'White collar'], companyIds: [7]),
+        _employee(13, 'CCC', companyIds: [7]),
+      ],
+    };
+    app.timeRecords.rows = [..._start(11, 19, 8), ..._finish(11, 19, 16, 30), ..._start(12, 19, 8), ..._finish(12, 19, 16, 30)];
+
     final d = await _dashboard(app, from: '2026-10-19', to: '2026-10-21');
-    expect(d.periodPeople!.map((p) => p.code), ['AAA']);
+
+    expect([for (final g in d.groups) (g.name, g.registeredMinutes, g.plannedMinutes)], [
+      ('Blue collar', 960, 960),
+      ('White collar', 480, 480),
+    ]);
+    expect([for (final c in d.companies) (c.name, c.registeredMinutes, c.plannedMinutes)], [
+      ('Almeco', 960, 1440),
+      ('Bouwco', 480, 480),
+    ]);
+  });
+
+  test('hours by project: the period up to today, most hours first, projects with nothing left out', () async {
+    final app = _app()
+      ..dashboardProjects = [
+        _project(1, 'Havnegade', worked: 600, travel: 60, people: 2),
+        _project(2, 'Empty', worked: 0),
+        _project(3, 'Nordhavn school', worked: 900, people: 3),
+        _project(4, 'Only travel', worked: 0, travel: 45),
+      ];
+
+    final d = await _dashboard(app, from: '2026-10-19', to: '2026-10-25');
+
+    expect([for (final p in d.projects) (p.name, p.workedMinutes, p.travelMinutes, p.people)], [
+      ('Nordhavn school', 900, 0, 3),
+      ('Havnegade', 600, 60, 2),
+      ('Only travel', 0, 45, 1),
+    ]);
+    final (employees, first, last) = app.dashboardProjectCalls.single;
+    expect(employees.map((e) => e.code), ['AAA', 'BBB', 'CCC']);
+    expect((first, last), (DateTime.utc(2026, 10, 19), DateTime.utc(2026, 10, 22)), reason: 'nothing is worked after today');
+
+    await _dashboard(app, from: '2026-10-26', to: '2026-10-30');
+    expect(app.dashboardProjectCalls, hasLength(1), reason: 'a period still to come has no hours');
   });
 
   test('a day off is not "not started"', () async {
