@@ -44,6 +44,11 @@ import 'time_record_text.dart';
 /// day's date comes first, then its white card with a thin border; the
 /// column names are the grey top band of the first card only, never
 /// repeated. A click on a day's date (⌄ / ›) folds or opens that day.
+///
+/// Figma `HR / Time records V7c` (`1771:568`; product owner, 2026-12-17):
+/// while HR scrolls, the date of the day at the top stays there with the
+/// column names under it and a soft shadow; the rows pass beneath, and the
+/// next day's date takes its place when it arrives.
 class TimeRecordsDays extends StatefulWidget {
   const TimeRecordsDays({
     super.key,
@@ -92,15 +97,16 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
     for (final day in widget.days) {
       groups.putIfAbsent(day.date, () => []).add(day);
     }
-    final items = <Object>[];
+    final days = <_DayItems>[];
     var titles = true;
     for (final MapEntry(key: date, value: rows) in groups.entries) {
-      items.add((date, rows));
-      if (_folded.contains(date)) continue;
+      final items = <Object>[];
+      final folded = _folded.contains(date);
       // The column names head the first open day's card only.
-      final band = titles;
-      titles = false;
-      if (band) items.add(const _Titles());
+      final band = !folded && titles;
+      if (!folded) titles = false;
+      days.add((date: date, rows: rows, band: band, folded: folded, items: items));
+      if (folded) continue;
       final shown = <Object>[...rows];
       if (widget.foldNotStarted && rows.length > TimeRecordsDays.shownPerDay) {
         // What HR must act on first, then the rest that says something, then
@@ -136,22 +142,44 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
         });
       }
     }
+    final scaler = MediaQuery.textScalerOf(context);
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         final phone = constraints.crossAxisExtent < JitanDimensions.phoneBreakpoint;
-        return SliverList.builder(
-          itemCount: items.length,
-          itemBuilder: (context, i) => switch (items[i]) {
-            _Titles() => _columns(context, phone),
-            (final DateTime date, final List<TimeRecordDay> rows) => _heading(context, date, rows, first: i == 0),
-            final _Row row => _row(context, row, phone),
-            final _Fold fold => _fold(context, fold, phone),
-            _ => const SizedBox.shrink(),
-          },
+        return SliverMainAxisGroup(
+          slivers: [
+            for (final (i, day) in days.indexed)
+              SliverMainAxisGroup(
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _DayHeader(
+                      key: day.date,
+                      headingHeight: _headingHeight(scaler, first: i == 0),
+                      heading: _heading(context, day.date, day.rows, first: i == 0),
+                      titles: day.folded ? null : _columns(context, phone),
+                      titlesAtRest: day.band,
+                    ),
+                  ),
+                  SliverList.builder(
+                    itemCount: day.items.length,
+                    itemBuilder: (context, j) => switch (day.items[j]) {
+                      final _Row row => _row(context, row, phone),
+                      final _Fold fold => _fold(context, fold, phone),
+                      _ => const SizedBox.shrink(),
+                    },
+                  ),
+                ],
+              ),
+          ],
         );
       },
     );
   }
+
+  /// The date line's height: its space above, its padding, and its text.
+  static double _headingHeight(TextScaler scaler, {required bool first}) =>
+      (first ? 8 : 16) + 20 + scaler.scale(15) * 1.45;
 
   Widget _cells(List<Widget> cells, bool phone) {
     final flex = phone ? _flexPhone : _flex;
@@ -379,8 +407,75 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
 }
 
 /// The column names' band, at the top of the first open day's card.
-class _Titles {
-  const _Titles();
+/// A day's date, its rows to show, and whether its card carries the column names.
+typedef _DayItems = ({DateTime date, List<TimeRecordDay> rows, bool band, bool folded, List<Object> items});
+
+/// A day's date as a header that stays at the top while its rows pass. The
+/// first open day's card begins with the column names ([titlesAtRest]); on
+/// the other days they show under the date only while it is pinned, so they
+/// are never repeated down the page.
+class _DayHeader extends SliverPersistentHeaderDelegate {
+  const _DayHeader({
+    required this.key,
+    required this.headingHeight,
+    required this.heading,
+    required this.titles,
+    required this.titlesAtRest,
+  });
+
+  final DateTime key;
+  final double headingHeight;
+  final Widget heading;
+
+  /// The column names; `null` for a folded day.
+  final Widget? titles;
+  final bool titlesAtRest;
+
+  static const _titlesHeight = 45.0;
+
+  double get _extent => headingHeight + (titlesAtRest ? _titlesHeight : 0);
+
+  @override
+  double get minExtent => _extent;
+
+  @override
+  double get maxExtent => _extent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final pinned = shrinkOffset > 0 || overlapsContent;
+    final titles = this.titles;
+    final band = titles != null && (titlesAtRest || pinned);
+    return OverflowBox(
+      alignment: Alignment.topCenter,
+      minHeight: 0,
+      maxHeight: double.infinity,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: JitanColors.warmWhite,
+            child: SizedBox(height: headingHeight, child: Align(alignment: Alignment.bottomCenter, child: heading)),
+          ),
+          if (band)
+            DecoratedBox(
+              // A soft shadow while rows pass beneath it.
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(top: _TimeRecordsDaysState._radius),
+                boxShadow: [
+                  if (pinned) BoxShadow(color: JitanColors.ink.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3)),
+                ],
+              ),
+              child: titles,
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_DayHeader old) => true;
 }
 
 /// The thin border of a day's card, drawn piece by piece as the card is made

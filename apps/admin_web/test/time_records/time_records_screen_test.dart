@@ -145,6 +145,38 @@ void main() {
     expect(api.calls.length, calls, reason: 'nothing after today');
   });
 
+  testWidgets('scrolled, the date of the day at the top and the column names stay there (Figma 1771:568)', (tester) async {
+    final (api, _) = await _pump(tester);
+    api.succeed([
+      for (final (d, date) in [DateTime.utc(2026, 10, 22), DateTime.utc(2026, 10, 21), DateTime.utc(2026, 10, 20)].indexed)
+        for (var i = 0; i < 5; i++)
+          recordDay(d * 10 + i, 'Person$d$i', 'Test', 'P$d$i', date, TimeRecordStatus.working, start: recordTime('08:00')),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    tester.view.physicalSize = const Size(1440, 700);
+    await tester.pump();
+    final top = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+    expect(find.text('Employee'), findsOneWidget, reason: 'once, at rest');
+
+    // Past Today's rows: Today's date stays at the top with the names under it.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Today')).dy - top, inInclusiveRange(0, 30));
+    expect(tester.getTopLeft(find.text('Employee')).dy - top, inInclusiveRange(30, 120));
+
+    // Past Today's card: Yesterday's date takes its place, the names under it.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -220));
+    await tester.pump();
+    expect(find.text('Today'), findsNothing);
+    expect(find.text('Employee'), findsOneWidget, reason: 'still once');
+    final names = tester.getTopLeft(find.text('Employee')).dy;
+    expect(names - top, inInclusiveRange(0, 120), reason: 'at the top of the list');
+    final yesterday = tester.getTopLeft(find.text('Yesterday')).dy;
+    expect(yesterday, lessThan(names), reason: 'the date above the names');
+    expect(yesterday - top, inInclusiveRange(0, 60));
+  });
+
   testWidgets('loads the last 7 days for every company and shows the days grouped, newest first (Figma 1565:2)', (tester) async {
     final (api, _) = await _pump(tester);
     expect(api.calls.single, (DateTime.utc(2026, 10, 16), DateTime.utc(2026, 10, 22), null, ''));
