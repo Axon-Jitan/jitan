@@ -33,7 +33,7 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
   }
 
   Future<void> _open(Visit visit) async {
-    final checkOut = await showVisitPanel(context, visit: visit, api: widget.api);
+    final checkOut = await showVisitPanel(context, visit: visit, api: widget.api, removePhoto: _controller.removePhoto);
     if (!checkOut || !mounted) return;
     // The toast follows the server's answer, never before it.
     try {

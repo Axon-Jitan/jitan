@@ -60,6 +60,19 @@ class FakeVisitorsApi implements VisitorsApi {
     return photos[of.id];
   }
 
+  final photosRemoved = <int>[];
+  ApiClientException? failRemovePhoto;
+
+  @override
+  Future<Visit> removePhoto(Visit of) async {
+    if (failRemovePhoto case final failure?) throw failure;
+    photosRemoved.add(of.id);
+    photos.remove(of.id);
+    final now = visit(id: of.id, name: of.name, company: of.company, host: of.host, departureLocal: of.departureLocal);
+    visits = [for (final other in visits) other.id == of.id ? now : other];
+    return now;
+  }
+
   @override
   Future<Visit> checkOut(Visit left) async {
     if (failCheckOut case final failure?) throw failure;

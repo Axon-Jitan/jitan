@@ -207,6 +207,11 @@ void main() {
       await tester.tap(find.text('Sarah Johnson'));
       await _settle(tester);
       _fitsTheWindow(tester, width, 'a visit');
+      await tester.tap(find.text('Remove photo'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'remove a photo');
+      await tester.tap(find.text('Cancel'));
+      await _settle(tester);
       await tester.tap(find.byIcon(Icons.close).last);
       await _settle(tester);
 

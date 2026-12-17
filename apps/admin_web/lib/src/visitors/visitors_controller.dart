@@ -84,6 +84,14 @@ class VisitorsController extends ChangeNotifier {
     return left;
   }
 
+  /// Removes [visit]'s photo at the visitor's request; the list follows the
+  /// server's answer.
+  Future<Visit> removePhoto(Visit visit) async {
+    final now = await _api.removePhoto(visit);
+    _emit(VisitorsLoaded([for (final other in all) other.id == now.id ? now : other]));
+    return now;
+  }
+
   void updateSearch(String text) {
     _search = text.trim();
     _notify();

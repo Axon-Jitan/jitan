@@ -619,7 +619,10 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   arrival: cleared at start and every hour, and never shown after. HR sees it in the
   visit's side panel, in the drawn 96 px circle; without one, the initials. A photo the
   camera can't take, or the server refuses (not a JPEG, over 300 KB), says so on the
-  photo step. Not checked on a real tablet yet.
+  photo step. Not checked on a real tablet yet. A visitor who asks may have it removed
+  sooner: HR's Remove photo beside it in the side panel asks first (Figma `1760:2`,
+  `1760:103`), then the server clears it and audits it under HR's name, and the circle
+  shows the initials.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

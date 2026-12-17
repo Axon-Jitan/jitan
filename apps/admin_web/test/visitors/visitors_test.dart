@@ -138,6 +138,53 @@ void main() {
     expect(find.text('MP'), findsOneWidget);
   });
 
+  testWidgets('HR removes a photo at the visitor’s request: asked first, then the initials', (tester) async {
+    api.visits = [visit(hasPhoto: true)];
+    api.photos = {1: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])};
+    await pump(tester);
+    await tester.tap(find.text('Sarah Johnson'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Remove photo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove Sarah’s photo?'), findsOneWidget);
+    expect(find.text('The photo is deleted now instead of after a week. The visit stays.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(api.photosRemoved, isEmpty);
+    expect(find.byType(Image), findsOneWidget);
+
+    await tester.tap(find.text('Remove photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove photo').last);
+    await tester.pumpAndSettle();
+
+    expect(api.photosRemoved, [1]);
+    expect(find.text('Sarah Johnson’s photo is removed'), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
+    expect(find.text('SJ'), findsOneWidget);
+    expect(find.text('Remove photo'), findsNothing);
+    expect(find.text('Here now · arrived 09:48'), findsOneWidget, reason: 'the visit stays');
+  });
+
+  testWidgets('a removal that fails says so in the pop-up and keeps the photo', (tester) async {
+    api.visits = [visit(hasPhoto: true)];
+    api.photos = {1: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])};
+    api.failRemovePhoto = const ApiClientException.network('offline');
+    await pump(tester);
+    await tester.tap(find.text('Sarah Johnson'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Remove photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove photo').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Remove Sarah’s photo?'), findsOneWidget, reason: 'the pop-up stays');
+    expect(api.photosRemoved, isEmpty);
+    expect(find.textContaining('photo is removed'), findsNothing);
+  });
+
   testWidgets('a check-out that fails says so and changes nothing', (tester) async {
     api.failCheckOut = const ApiClientException.network('offline');
     await pump(tester);
