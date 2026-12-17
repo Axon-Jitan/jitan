@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -304,13 +305,15 @@ class TerminalController extends ChangeNotifier {
     if (_view is VisitorArriving || _view is VisitorLeaving) _returnIn(visitorIdleFor);
   }
 
-  /// Sends the visitor's details as typed; the server checks them.
+  /// Sends the visitor's details as typed, and their photo unless they
+  /// skipped it; the server checks them. The photo is not kept here.
   Future<void> visitorCheckIn({
     required String name,
     required String phone,
     required String host,
     String? company,
     String? plate,
+    Uint8List? photo,
   }) async {
     if (_view is! VisitorArriving || _busy) return;
     _back?.cancel();
@@ -321,6 +324,7 @@ class TerminalController extends ChangeNotifier {
       host: host,
       company: company,
       plate: plate,
+      photo: photo == null ? null : base64Encode(photo),
       at: _clock().toUtc(),
     );
     try {

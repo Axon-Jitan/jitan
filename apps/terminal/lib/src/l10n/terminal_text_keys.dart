@@ -71,7 +71,11 @@ abstract final class TerminalTextKeys {
   static const visitorHostMissing = 'tablet.visitor.host.missing';
   static const visitorPlate = 'tablet.visitor.plate';
   static const visitorContinue = 'tablet.visitor.continue';
-  static const visitorCheckIn = 'tablet.visitor.checkIn';
+  static const visitorPhotoTitle = 'tablet.visitor.photo';
+  static const visitorPhotoHint = 'tablet.visitor.photo.hint';
+  static const visitorTakePhoto = 'tablet.visitor.photo.take';
+  static const visitorSkipPhoto = 'tablet.visitor.photo.skip';
+  static const visitorPhotoFailed = 'tablet.visitor.photo.failed';
   static const visitorWelcomeName = 'tablet.visitor.welcome.name';
   static const visitorYouVisit = 'tablet.visitor.youVisit';
   static const visitorLeavingTitle = 'tablet.visitor.leaving.title';

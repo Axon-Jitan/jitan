@@ -18,6 +18,7 @@ import '../screens/visitor_arriving_screen.dart';
 import '../screens/visitor_leaving_screen.dart';
 import '../screens/visitor_welcome_screen.dart';
 import '../widgets/camera_panel.dart';
+import '../widgets/face_camera.dart';
 import '../widgets/terminal_button.dart';
 import '../widgets/terminal_page.dart';
 import '../widgets/terminal_styles.dart';
@@ -30,6 +31,7 @@ class TerminalApp extends StatefulWidget {
     required this.languagesApi,
     required this.translations,
     required this.camera,
+    required this.faceCamera,
     this.clock,
   });
 
@@ -37,6 +39,9 @@ class TerminalApp extends StatefulWidget {
   final LanguagesApi languagesApi;
   final TranslationService translations;
   final QrCamera camera;
+
+  /// A visitor's face photo (Figma `1757:63`).
+  final FaceCamera faceCamera;
   final DateTime Function()? clock;
 
   @override
@@ -182,8 +187,10 @@ class _TerminalAppState extends State<TerminalApp> {
           host: details.host,
           company: details.company,
           plate: details.plate,
+          photo: details.photo,
         ),
         onBack: controller.visitorBack,
+        faceCamera: widget.faceCamera,
       ),
       VisitorCheckedIn(:final visit) => ResultScreen(
         returnsIn: TerminalController.resultFor,

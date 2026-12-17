@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
@@ -163,6 +165,9 @@ class Harness {
   String? token;
   ValueChanged<String>? read;
 
+  /// What the visitor's camera takes: a tiny JPEG, or `null` when it can't.
+  Uint8List? photo = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+
   late final controller = TerminalController(api: api, store: store, setToken: (value) => token = value, clock: () => now);
 
   Widget app() {
@@ -174,6 +179,10 @@ class Harness {
       clock: () => now,
       camera: (onRead) {
         read = onRead;
+        return const SizedBox.expand();
+      },
+      faceCamera: (shutter) {
+        shutter.attach(() async => photo);
         return const SizedBox.expand();
       },
     );

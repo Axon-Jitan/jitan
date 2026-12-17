@@ -11,6 +11,7 @@ import 'src/device/terminal_store.dart';
 import 'src/flow/terminal_controller.dart';
 import 'src/l10n/terminal_text_keys.dart';
 import 'src/widgets/camera_panel.dart';
+import 'src/widgets/face_camera.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,6 +40,7 @@ void main() {
       languagesApi: languagesApi,
       translations: TranslationService(languagesApi),
       camera: frontCamera,
+      faceCamera: frontFaceCamera,
     ),
   );
 }

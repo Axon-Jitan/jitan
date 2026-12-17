@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -45,6 +48,12 @@ void main() {
     await tap(tester, 'Continue');
   }
 
+  /// From "Who are you visiting?" with the host typed, past the photo.
+  Future<void> checkIn(WidgetTester tester, {String photo = 'Skip'}) async {
+    await tap(tester, 'Continue');
+    await tap(tester, photo);
+  }
+
   testWidgets('only a terminal that takes visitors offers it', (tester) async {
     await open(tester, terminal: info);
     expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
@@ -56,13 +65,13 @@ void main() {
     await leave(tester);
   });
 
-  testWidgets('a visitor arrives in two short steps, and is welcomed by name', (tester) async {
+  testWidgets('a visitor arrives in three short steps, leaves a photo, and is welcomed by name', (tester) async {
     final h = await open(tester);
     await tap(tester, 'I’m a visitor');
     expect(find.text('Are you arriving or leaving?'), findsOneWidget);
     await tap(tester, 'I’m arriving');
     expect(find.text('Who are you?'), findsOneWidget);
-    expect(find.text('Step 1 of 2'), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
 
     await tap(tester, 'Continue');
     expect(find.text('Enter your name'), findsOneWidget);
@@ -74,16 +83,22 @@ void main() {
     await type(tester, 2, 'Coolair');
     await tap(tester, 'Continue');
     expect(find.text('Who are you visiting?'), findsOneWidget);
-    expect(find.text('Step 2 of 2'), findsOneWidget);
+    expect(find.text('Step 2 of 3'), findsOneWidget);
 
-    await tap(tester, 'Check in');
+    await tap(tester, 'Continue');
     expect(find.text('Enter who you’re visiting'), findsOneWidget);
-    expect(h.api.visitorsIn, isEmpty);
 
     await type(tester, 0, 'Kevin De Vos');
-    await tap(tester, 'Check in');
+    await tap(tester, 'Continue');
+    expect(find.text('A photo for reception'), findsOneWidget);
+    expect(find.text('Step 3 of 3'), findsOneWidget);
+    expect(find.text('So reception knows who you are. You can skip this.'), findsOneWidget);
+    expect(h.api.visitorsIn, isEmpty);
+
+    await tap(tester, 'Take photo');
 
     final sent = h.api.visitorsIn.single;
+    expect(sent.photo, base64Encode(h.photo!));
     expect((sent.name, sent.phone, sent.host, sent.company, sent.plate), ('Sarah Johnson', '0470 12 34 56', 'Kevin De Vos', 'Coolair', null));
     expect(sent.at, h.now.toUtc());
     expect(find.text('Welcome, Sarah'), findsOneWidget);
@@ -111,6 +126,52 @@ void main() {
     await leave(tester);
   });
 
+  testWidgets('Skip checks in without a photo; Back goes to who they are visiting', (tester) async {
+    final h = await open(tester);
+    await toSecondStep(tester);
+    await type(tester, 0, 'Kevin De Vos');
+    await tap(tester, 'Continue');
+
+    await tap(tester, 'Back');
+    expect(find.text('Who are you visiting?'), findsOneWidget);
+    expect(find.text('Kevin De Vos'), findsOneWidget);
+
+    await checkIn(tester);
+
+    expect(h.api.visitorsIn.single.photo, isNull);
+    expect(find.text('Welcome, Sarah'), findsOneWidget);
+    await leave(tester);
+  });
+
+  testWidgets('a photo the camera can’t take, or the server refuses, says so on the photo step', (tester) async {
+    final h = await open(tester);
+    await toSecondStep(tester);
+    await type(tester, 0, 'Kevin De Vos');
+    await tap(tester, 'Continue');
+    h.photo = null;
+
+    await tap(tester, 'Take photo');
+
+    expect(h.api.visitorsIn, isEmpty);
+    expect(find.text('The photo couldn’t be taken. Try again, or skip it.'), findsOneWidget);
+
+    h.photo = Uint8List.fromList([0xFF, 0xD8, 0xFF, 9]);
+    h.api.failVisitorIn = ApiClientException.server(
+      400,
+      const ApiError(code: ApiErrorCode.validationFailed, message: 'x', field: VisitCheckInRequest.fieldPhoto),
+    );
+    await tap(tester, 'Take photo');
+
+    expect(find.text('A photo for reception'), findsOneWidget);
+    expect(find.text('The photo couldn’t be taken. Try again, or skip it.'), findsOneWidget);
+
+    h.api.failVisitorIn = null;
+    await tap(tester, 'Skip');
+    expect(h.api.visitorsIn.last.photo, isNull);
+    expect(find.text('Welcome, Sarah'), findsOneWidget);
+    await leave(tester);
+  });
+
   testWidgets('a field the server refuses is marked on its own step', (tester) async {
     final h = await open(tester);
     await toSecondStep(tester);
@@ -120,7 +181,7 @@ void main() {
       const ApiError(code: ApiErrorCode.validationFailed, message: 'x', field: VisitCheckInRequest.fieldPhone),
     );
 
-    await tap(tester, 'Check in');
+    await checkIn(tester);
 
     expect(find.text('Who are you?'), findsOneWidget);
     expect(find.text('Enter your phone number'), findsOneWidget);
@@ -134,16 +195,16 @@ void main() {
     await type(tester, 0, 'Kevin De Vos');
     h.api.failVisitorIn = const ApiClientException.network('offline');
 
-    await tap(tester, 'Check in');
+    await checkIn(tester);
 
     expect(h.api.visitorsIn, hasLength(2));
     expect(find.text('That could not be saved. Try again.'), findsOneWidget);
-    expect(find.text('Who are you visiting?'), findsOneWidget);
+    expect(find.text('A photo for reception'), findsOneWidget);
 
     h.api
       ..failVisitorIn = null
       ..loseVisitorAnswers = 1;
-    await tap(tester, 'Check in');
+    await tap(tester, 'Skip');
 
     expect(h.api.visitorsIn, hasLength(4));
     expect(h.api.visitorsIn[3].at, h.api.visitorsIn[2].at, reason: 'the very same check-in');
@@ -222,9 +283,11 @@ void main() {
       await type(tester, 0, 'Sarah Johnson');
       await type(tester, 1, '0470 12 34 56');
       await tap(tester, 'Continue');
-      await tap(tester, 'Check in');
+      await tap(tester, 'Continue');
       await type(tester, 0, 'Kevin De Vos');
-      await tap(tester, 'Check in');
+      await tap(tester, 'Continue');
+      expect(find.text('A photo for reception'), findsOneWidget);
+      await tap(tester, 'Take photo');
       expect(find.text('Welcome, Sarah'), findsOneWidget);
       await tester.pump(TerminalController.resultFor);
       await tester.pump(const Duration(milliseconds: 300));

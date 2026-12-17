@@ -1,19 +1,24 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/terminal_text_keys.dart';
+import '../widgets/face_camera.dart';
 import '../widgets/terminal_button.dart';
 import '../widgets/terminal_field.dart';
 import '../widgets/terminal_styles.dart';
 
-/// What a visitor typed, sent when they check in.
-typedef VisitorDetails = ({String name, String phone, String host, String company, String plate});
+/// What a visitor typed, and their photo unless they skipped it, sent when
+/// they check in.
+typedef VisitorDetails = ({String name, String phone, String host, String company, String plate, Uint8List? photo});
 
-/// Figma `1757:29` and `1757:47`: who the visitor is, then who they came for.
-/// Two short steps of the same size, so the fields stay above the tablet's
-/// keyboard. What was typed is kept only while this screen is up. The server
-/// checks everything again; [problemField] is the field it refused.
+/// Figma `1757:29`, `1757:47` and `1757:63`: who the visitor is, who they
+/// came for, then a photo for reception, which they may skip. The two typing
+/// steps have the same size, so the fields stay above the tablet's keyboard.
+/// What was typed and the photo are kept only while this screen is up. The
+/// server checks everything again; [problemField] is the field it refused.
 class VisitorArrivingScreen extends StatefulWidget {
   const VisitorArrivingScreen({
     super.key,
@@ -23,6 +28,7 @@ class VisitorArrivingScreen extends StatefulWidget {
     required this.onTouched,
     required this.onCheckIn,
     required this.onBack,
+    required this.faceCamera,
   });
 
   final bool busy;
@@ -33,6 +39,7 @@ class VisitorArrivingScreen extends StatefulWidget {
   final VoidCallback onTouched;
   final ValueChanged<VisitorDetails> onCheckIn;
   final VoidCallback onBack;
+  final FaceCamera faceCamera;
 
   @override
   State<VisitorArrivingScreen> createState() => _VisitorArrivingScreenState();
@@ -45,8 +52,18 @@ class _VisitorArrivingScreenState extends State<VisitorArrivingScreen> {
   final _host = TextEditingController();
   final _plate = TextEditingController();
 
-  /// 0: who are you; 1: who are you visiting.
+  final _shutter = FaceShutter();
+
+  /// 0: who are you; 1: who are you visiting; 2: a photo.
   int _step = 0;
+
+  static const _steps = 3;
+
+  /// The camera is taking the photo.
+  bool _taking = false;
+
+  /// The photo couldn't be taken, or the server refused it.
+  bool _photoFailed = false;
 
   /// The fields to mark, once Continue or Check in was pressed on them.
   Set<String> _problems = const {};
@@ -63,7 +80,8 @@ class _VisitorArrivingScreenState extends State<VisitorArrivingScreen> {
     final refused = widget.problemField;
     if (refused != null && refused != old.problemField) {
       _problems = {refused};
-      _step = _firstStep.contains(refused) ? 0 : 1;
+      _photoFailed = refused == VisitCheckInRequest.fieldPhoto;
+      _step = _firstStep.contains(refused) ? 0 : (_photoFailed ? 2 : 1);
     }
   }
 
@@ -85,12 +103,14 @@ class _VisitorArrivingScreenState extends State<VisitorArrivingScreen> {
     widget.onTouched();
     final problems = _check(_step);
     if (problems.isNotEmpty) return setState(() => _problems = problems);
-    if (_step == 0) {
-      return setState(() {
-        _step = 1;
-        _problems = const {};
-      });
-    }
+    setState(() {
+      _step += 1;
+      _problems = const {};
+      _photoFailed = false;
+    });
+  }
+
+  void _checkIn(Uint8List? photo) {
     setState(() => _problems = const {});
     widget.onCheckIn((
       name: _name.text,
@@ -98,15 +118,35 @@ class _VisitorArrivingScreenState extends State<VisitorArrivingScreen> {
       host: _host.text,
       company: _company.text,
       plate: _plate.text,
+      photo: photo,
     ));
+  }
+
+  Future<void> _takePhoto() async {
+    widget.onTouched();
+    setState(() => _taking = true);
+    final photo = await _shutter.take();
+    if (!mounted) return;
+    final usable = photo != null && VisitRules.isPhoto(photo);
+    setState(() {
+      _taking = false;
+      _photoFailed = !usable;
+    });
+    if (usable) _checkIn(photo);
+  }
+
+  void _skipPhoto() {
+    widget.onTouched();
+    _checkIn(null);
   }
 
   void _back() {
     widget.onTouched();
     if (_step == 0) return widget.onBack();
     setState(() {
-      _step = 0;
+      _step -= 1;
       _problems = const {};
+      _photoFailed = false;
     });
   }
 
@@ -206,8 +246,72 @@ class _VisitorArrivingScreenState extends State<VisitorArrivingScreen> {
           ),
         ];
 
+  /// Figma `1757:63`: what it is for on the left, the camera on the right,
+  /// where the QR camera is. Take photo checks in with it; Skip without.
+  Widget _photoStep(BuildContext context) {
+    final waiting = widget.busy || _taking;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(56, 28, 56, 40),
+      child: Row(
+        spacing: 56,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.t(TerminalTextKeys.visitorStep, args: {'step': _step + 1, 'steps': _steps}),
+                          style: TerminalStyles.rowDetail,
+                        ),
+                        const SizedBox(height: 28),
+                        Text(context.t(TerminalTextKeys.visitorPhotoTitle), style: TerminalStyles.heading),
+                        const SizedBox(height: 20),
+                        Text(context.t(TerminalTextKeys.visitorPhotoHint), style: TerminalStyles.hint),
+                        if (_photoFailed || widget.failed) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            context.t(_photoFailed ? TerminalTextKeys.visitorPhotoFailed : TerminalTextKeys.chooseFailed),
+                            style: TerminalStyles.rowDetail.copyWith(color: JitanColors.warning),
+                          ),
+                        ],
+                        const SizedBox(height: 40),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 16,
+                          children: [
+                            TerminalButton(
+                              kind: TerminalButtonKind.primary,
+                              label: context.t(TerminalTextKeys.visitorTakePhoto),
+                              onPressed: waiting ? null : _takePhoto,
+                            ),
+                            TerminalButton(
+                              label: context.t(TerminalTextKeys.visitorSkipPhoto),
+                              onPressed: waiting ? null : _skipPhoto,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                TerminalButton(label: context.t(TerminalTextKeys.back), onPressed: waiting ? null : _back),
+              ],
+            ),
+          ),
+          FacePanel(camera: widget.faceCamera, shutter: _shutter),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_step == 2) return _photoStep(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Padding(
       padding: EdgeInsets.fromLTRB(56, keyboard ? 12 : 28, 56, keyboard ? 16 : 40),
@@ -228,7 +332,7 @@ class _VisitorArrivingScreenState extends State<VisitorArrivingScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),
                   child: Text(
-                    context.t(TerminalTextKeys.visitorStep, args: {'step': _step + 1, 'steps': 2}),
+                    context.t(TerminalTextKeys.visitorStep, args: {'step': _step + 1, 'steps': _steps}),
                     style: TerminalStyles.rowDetail,
                   ),
                 ),
@@ -255,7 +359,7 @@ class _VisitorArrivingScreenState extends State<VisitorArrivingScreen> {
               const Spacer(),
               TerminalButton(
                 kind: TerminalButtonKind.primary,
-                label: context.t(_step == 0 ? TerminalTextKeys.visitorContinue : TerminalTextKeys.visitorCheckIn),
+                label: context.t(TerminalTextKeys.visitorContinue),
                 onPressed: widget.busy ? null : _next,
               ),
             ],
