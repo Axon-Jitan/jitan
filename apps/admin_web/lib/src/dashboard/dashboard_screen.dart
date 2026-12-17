@@ -9,6 +9,7 @@ import '../groups/group_state_text.dart';
 import '../time_records/time_record_status_filter.dart';
 import '../l10n/admin_text_keys.dart';
 import 'dashboard_attention.dart';
+import 'dashboard_birthdays.dart';
 import 'dashboard_card.dart';
 import 'dashboard_controller.dart';
 import 'dashboard_ring.dart';
@@ -140,7 +141,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final attention = DashboardAttention(dashboard: dashboard, period: _controller.period, today: _now);
       final day = DateTime(_now.year, _now.month, _now.day);
       final ofPeriod = dashboard.periodPeople != null;
+      final across = constraints.maxWidth >= _listsAcrossFrom;
+      final birthdays = dashboard.birthdays.isEmpty
+          ? null
+          : DashboardBirthdays(birthdays: dashboard.birthdays, today: _now);
       final today = DashboardToday(
+        fill: across,
         title: ofPeriod ? _periodName(context) : context.t(AdminTextKeys.dashboardToday),
         people: dashboard.people,
         periodPeople: dashboard.periodPeople,
@@ -170,19 +176,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
           spacing: _gap,
           children: [
             _hero(context, dashboard),
-            if (constraints.maxWidth >= _listsAcrossFrom)
+            // The left column sets the height; Today is as tall and holds
+            // as many people as fit, so the bottoms line up (product owner,
+            // 2026-12-17). Its last card grows if Today needs more.
+            if (across)
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: _gap,
                   children: [
-                    Expanded(child: attention),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: _gap,
+                        children: [
+                          if (birthdays == null) Expanded(child: attention) else ...[attention, Expanded(child: birthdays)],
+                        ],
+                      ),
+                    ),
                     SizedBox(width: _todayWidth, child: today),
                   ],
                 ),
               )
             else ...[
               attention,
+              ?birthdays,
               today,
             ],
           ],

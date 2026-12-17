@@ -34,7 +34,7 @@ void main() {
   late FakeCompaniesApi companies;
   late FakeSchedulesApi schedules;
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(WidgetTester tester, {bool birthdays = false}) async {
     tester.view.physicalSize = const Size(1440, 1024);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -59,6 +59,7 @@ void main() {
                 companiesApi: companies,
                 schedulesApi: schedules,
                 assignmentsApi: FakeEmployeeAssignmentsApi(),
+                birthdays: () => birthdays,
               ),
             ),
           ),
@@ -190,6 +191,34 @@ void main() {
       expect(find.text('Enter a last name.'), findsOneWidget, reason: 'the others stay');
     },
   );
+
+  testWidgets('no Birthday field where the server keeps no birthdays', (tester) async {
+    await pumpPage(tester);
+    await openAdd(tester);
+    expect(field('Birthday'), findsNothing);
+  });
+
+  testWidgets('Birthday beside Email (Figma 1773:2): tidied when HR leaves it, refused when no day, sent', (tester) async {
+    await pumpPage(tester, birthdays: true);
+    await fillDetails(tester);
+    await loadWork(tester);
+    expect(tester.getRect(field('Birthday')).top, tester.getRect(field('Email')).top, reason: 'side by side');
+
+    await tester.enterText(field('Birthday'), '30 feb');
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
+    await tester.pump();
+    expect(tester.widget<TextField>(field('Birthday')).decoration!.errorText, 'Enter a day and month, like 14 March.');
+    expect(employees.creates, isEmpty);
+
+    await tester.enterText(field('Birthday'), '14 mar');
+    await tester.tap(field('Email'));
+    await tester.pump();
+    expect(tester.widget<TextField>(field('Birthday')).controller!.text, '14 March');
+
+    await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Add employee').last);
+    await tester.pump();
+    expect(employees.creates.single.$2.birthday, Birthday.of(14, 3));
+  });
 
   testWidgets('a phone without its country code says so in full', (tester) async {
     await pumpPage(tester);

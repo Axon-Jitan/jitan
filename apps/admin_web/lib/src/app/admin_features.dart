@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
+import 'package:jitan_models/jitan_models.dart';
 
 import '../auth/admin_session.dart';
 
@@ -18,25 +19,30 @@ class AdminFeatures extends ChangeNotifier {
   bool _disposed = false;
 
   /// Visitors need the proposed visitor table (GAP-10).
-  bool get visitors => _visitors;
-  bool _visitors = false;
+  bool get visitors => _features.visitors;
+
+  /// Birthdays need the proposed birthday columns (GAP-17).
+  bool get birthdays => _features.birthdays;
+  ServerFeatures _features = const ServerFeatures();
+
+  void _set(ServerFeatures features) {
+    if (features.visitors == visitors && features.birthdays == birthdays) return;
+    _features = features;
+    notifyListeners();
+  }
 
   Future<void> _load() async {
     if (_session.status != AdminSessionStatus.signedIn) {
       _asked = false;
-      if (_visitors) {
-        _visitors = false;
-        notifyListeners();
-      }
+      _set(const ServerFeatures());
       return;
     }
     if (_asked) return;
     _asked = true;
     try {
       final features = await _api.features();
-      if (_disposed || features.visitors == _visitors) return;
-      _visitors = features.visitors;
-      notifyListeners();
+      if (_disposed) return;
+      _set(features);
     } on ApiClientException {
       // Asked again at the next sign-in.
       _asked = false;

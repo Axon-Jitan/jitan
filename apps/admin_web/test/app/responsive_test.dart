@@ -282,6 +282,44 @@ void main() {
       _fitsTheWindow(tester, width, 'The period picker');
     });
 
+    testWidgets('Dashboard with birthdays, folded and unfolded, at $width px', (tester) async {
+      final api = FakeDashboardApi()
+        ..answer = dashboardWith(
+          birthdays: [
+            for (var i = 0; i < 4; i++)
+              DashboardBirthday(
+                id: i,
+                firstName: 'Maximiliaan-Alexander',
+                lastName: 'Vandenbroucke-Delacroix',
+                code: 'B$i',
+                date: DateTime(2026, 10, 31 + i),
+              ),
+          ],
+          people: [
+            for (var i = 0; i < 12; i++)
+              DashboardPerson(
+                id: 100 + i,
+                firstName: 'Person',
+                lastName: 'Number $i',
+                code: 'P$i',
+                status: DashboardPersonStatus.working,
+                start: '08:00',
+                birthdayToday: i == 0,
+              ),
+          ],
+        );
+      await _pump(tester, width, DashboardScreen(api: api, store: MemorySessionStore(), today: () => DateTime(2026, 10, 31, 9)));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, birthdays');
+
+      for (final see in find.text('See all 3').evaluate().toList() + find.text('See all 4').evaluate().toList()) {
+        await tester.ensureVisible(find.byWidget(see.widget));
+        await tester.tap(find.byWidget(see.widget));
+        await tester.pumpAndSettle();
+      }
+      _fitsTheWindow(tester, width, 'Dashboard, every row');
+    });
+
     testWidgets('Dashboard: a week of bars, a long name, and nothing to do, at $width px', (tester) async {
       final api = FakeDashboardApi()..answer = dashboardWith(travel: 4505);
       await _pump(
@@ -587,7 +625,18 @@ void main() {
       final groupsApi = FakeGroupsApi();
       final companiesApi = FakeCompaniesApi();
       final schedulesApi = FakeSchedulesApi();
-      await _pump(tester, width, EmployeesScreen(api: employees, groupsApi: groupsApi, companiesApi: companiesApi, schedulesApi: schedulesApi, assignmentsApi: FakeEmployeeAssignmentsApi()));
+      await _pump(
+        tester,
+        width,
+        EmployeesScreen(
+          api: employees,
+          groupsApi: groupsApi,
+          companiesApi: companiesApi,
+          schedulesApi: schedulesApi,
+          assignmentsApi: FakeEmployeeAssignmentsApi(),
+          birthdays: () => true,
+        ),
+      );
       employees.succeed([
         employee(1, 'Disan', 'Ssebowa', 'SBW', groups: ['White collar', 'Blue collar']),
         employee(2, 'Thomas', 'Vermeulen', 'TVM', active: false),

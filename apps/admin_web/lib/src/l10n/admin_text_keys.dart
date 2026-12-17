@@ -403,6 +403,8 @@ abstract final class AdminTextKeys {
   static const employeeFieldGroupsHint = 'employee.field.groups.hint';
   static const employeeFieldScheduleChoose = 'employee.field.schedule.choose';
   static const employeeFieldErrorEmail = 'employee.field.error.email';
+  static const employeeFieldBirthday = 'employee.field.birthday';
+  static const employeeFieldErrorBirthday = 'employee.field.error.birthday';
   static const employeeFieldErrorUnavailable = 'employee.field.error.unavailable';
   static const employeeAddLoading = 'employee.add.loading';
 
@@ -889,6 +891,12 @@ abstract final class AdminTextKeys {
   static const dashboardDaysToReviewNote = 'dashboard.attention.daysToReview.note';
   static const dashboardNotSetUpNote = 'dashboard.attention.notSetUp.note';
   static const dashboardSeeEveryone = 'dashboard.today.seeEveryone';
+
+  /// Argument `{count}`: a card shows a few rows of [count].
+  static const dashboardSeeAll = 'dashboard.seeAll';
+  static const dashboardShowFewer = 'dashboard.showFewer';
+  static const dashboardBirthdays = 'dashboard.birthdays';
+  static const dashboardBirthdayToday = 'dashboard.birthdays.today';
   static const dashboardPersonStarts = 'dashboard.today.starts';
   static const dashboardPersonSince = 'dashboard.today.since';
   static const dashboardTodayNobody = 'dashboard.today.nobody';

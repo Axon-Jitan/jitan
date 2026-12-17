@@ -31,6 +31,7 @@ class CompaniesScreen extends StatefulWidget {
     required this.groupsApi,
     required this.schedulesApi,
     this.clock = DateTime.now,
+    this.birthdays,
   });
 
   final CompaniesApi api;
@@ -45,6 +46,9 @@ class CompaniesScreen extends StatefulWidget {
   final GroupsApi groupsApi;
   final SchedulesApi schedulesApi;
   final DateTime Function() clock;
+
+  /// Whether the server keeps birthdays (GAP-17), asked when Add employee opens.
+  final ValueGetter<bool>? birthdays;
 
   @override
   State<CompaniesScreen> createState() => _CompaniesScreenState();
@@ -125,6 +129,7 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
       companiesApi: widget.api,
       schedulesApi: widget.schedulesApi,
       initialCompanyId: company.id,
+      birthdays: widget.birthdays?.call() ?? false,
     );
     if (added == null || !mounted) return;
     unawaited(_controller.load());

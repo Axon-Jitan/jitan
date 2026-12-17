@@ -34,6 +34,7 @@ class EmployeesScreen extends StatefulWidget {
     required this.schedulesApi,
     required this.assignmentsApi,
     this.status,
+    this.birthdays,
   });
 
   final EmployeesApi api;
@@ -41,6 +42,9 @@ class EmployeesScreen extends StatefulWidget {
   final CompaniesApi companiesApi;
   final SchedulesApi schedulesApi;
   final EmployeeAssignmentsApi assignmentsApi;
+
+  /// Whether the server keeps birthdays (GAP-17), asked when Add employee opens.
+  final ValueGetter<bool>? birthdays;
 
   /// Opened from the Dashboard: the status filter at first.
   final EmployeeStatusFilter? status;
@@ -107,6 +111,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       groupsApi: widget.groupsApi,
       companiesApi: widget.companiesApi,
       schedulesApi: widget.schedulesApi,
+      birthdays: widget.birthdays?.call() ?? false,
     );
     if (added == null || !mounted) return;
     final current = CurrentCompanyScope.of(context);

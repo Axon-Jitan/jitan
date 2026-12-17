@@ -7,6 +7,10 @@ import '../l10n/admin_text_keys.dart';
 /// The employee's details, as typed.
 typedef NewEmployeeInput = ({String firstName, String lastName, String code, String phone, String email});
 
+/// The birthday as read from its field: `valid` is false when something was
+/// typed that is no day and month.
+typedef BirthdayInput = ({Birthday? birthday, bool valid});
+
 /// The Work choices, loaded from the server.
 sealed class AssignmentOptions {
   const AssignmentOptions();
@@ -167,7 +171,7 @@ class AddEmployeeController extends ChangeNotifier {
 
   /// Checks the details, then creates the employee; the set-up screen
   /// shows their onboarding QR. Every problem is marked next to its field.
-  Future<void> create(NewEmployeeInput input) async {
+  Future<void> create(NewEmployeeInput input, {BirthdayInput birthday = (birthday: null, valid: true)}) async {
     if (_submitting || _created != null || _options is! AssignmentOptionsLoaded) return;
     final invalid = {
       CreateEmployeeRequest.fieldFirstName: ?_check(input.firstName, CreateEmployeeRequest.maxFirstNameLength),
@@ -175,6 +179,7 @@ class AddEmployeeController extends ChangeNotifier {
       CreateEmployeeRequest.fieldCode: ?_check(input.code, CreateEmployeeRequest.maxCodeLength),
       CreateEmployeeRequest.fieldPhone: ?_checkPhone(input.phone),
       CreateEmployeeRequest.fieldEmail: ?_checkEmail(input.email),
+      if (!birthday.valid) CreateEmployeeRequest.fieldBirthday: AdminTextKeys.employeeFieldErrorBirthday,
     };
     _formFailure = null;
     _fieldErrors = invalid;
@@ -197,6 +202,7 @@ class AddEmployeeController extends ChangeNotifier {
           companyIds: _companyIds,
           groupIds: _groupIds,
           scheduleGroupId: scheduleGroupId,
+          birthday: birthday.birthday,
         ),
       );
       _createdIn = through;
@@ -236,6 +242,7 @@ class AddEmployeeController extends ChangeNotifier {
         field: switch (field) {
           CreateEmployeeRequest.fieldEmail => AdminTextKeys.employeeFieldErrorEmail,
           CreateEmployeeRequest.fieldPhone => AdminTextKeys.employeeFieldErrorPhoneInvalid,
+          CreateEmployeeRequest.fieldBirthday => AdminTextKeys.employeeFieldErrorBirthday,
           CreateEmployeeRequest.fieldCompanyIds ||
           CreateEmployeeRequest.fieldGroupIds ||
           CreateEmployeeRequest.fieldScheduleGroupId => AdminTextKeys.employeeFieldErrorUnavailable,

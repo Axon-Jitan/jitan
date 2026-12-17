@@ -15,7 +15,10 @@ import 'dashboard_text.dart';
 /// opens the page to do it, already showing what was counted. One calm card
 /// when there is nothing (`1650:2`). When Jitan could not complete its own
 /// lists, one more row says so and opens them.
-class DashboardAttention extends StatelessWidget {
+///
+/// Two rows at most until HR asks for all with "See all 3 ›" (product owner,
+/// 2026-12-17, Figma `1773:437`), so the cards beside it keep their height.
+class DashboardAttention extends StatefulWidget {
   const DashboardAttention({super.key, required this.dashboard, required this.period, required this.today});
 
   final Dashboard dashboard;
@@ -36,11 +39,22 @@ class DashboardAttention extends StatelessWidget {
     return (from.isBefore(earliest) ? earliest : from, to);
   }
 
+  /// Rows shown before "See all".
+  static const foldedRows = 2;
+
+  @override
+  State<DashboardAttention> createState() => _DashboardAttentionState();
+}
+
+class _DashboardAttentionState extends State<DashboardAttention> {
+  bool _all = false;
+
   @override
   Widget build(BuildContext context) {
+    final DashboardAttention(:dashboard, :period, :today) = widget;
     DateTime date(DateTime d) => DateTime(d.year, d.month, d.day);
     DateTime back(DateTime d, int days) => DateTime(d.year, d.month, d.day - days);
-    final (from, to) = reviewDays(period);
+    final (from, to) = DashboardAttention.reviewDays(period);
     final counted = [
       (
         AdminTextKeys.dashboardCorrections,
@@ -111,24 +125,27 @@ class DashboardAttention extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 0, 28, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(context.t(AdminTextKeys.dashboardAttention), style: DashboardCard.titleStyle),
-                  ),
-                ),
-                Text(
+          if (rows.length > DashboardAttention.foldedRows)
+            DashboardCard.header(
+              title: context.t(AdminTextKeys.dashboardAttention),
+              link: _all
+                  ? context.t(AdminTextKeys.dashboardShowFewer)
+                  : context.t(AdminTextKeys.dashboardSeeAll, args: {'count': DashboardText.number(rows.length)}),
+              chevron: !_all,
+              onLink: () => setState(() => _all = !_all),
+            )
+          else
+            DashboardCard.header(
+              title: context.t(AdminTextKeys.dashboardAttention),
+              trailing: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(
                   context.tPlural(AdminTextKeys.dashboardAttentionCount, rows.length),
                   style: DashboardCard.noteStyle,
                 ),
-              ],
+              ),
             ),
-          ),
-          for (final (i, row) in rows.indexed) ...[
+          for (final (i, row) in (_all ? rows : rows.take(DashboardAttention.foldedRows)).indexed) ...[
             if (i > 0) const Divider(height: 1, color: JitanColors.inputBorder),
             InkWell(
               hoverColor: JitanColors.tableHover,

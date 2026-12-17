@@ -7,6 +7,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../common/api_failure_text.dart';
 import '../l10n/admin_text_keys.dart';
 import '../schedules/schedule_summary_text.dart';
+import 'birthday_text.dart';
 import 'employee_standing.dart';
 
 /// What HR chose in an employee's pop-up; the Employees page carries it out.
@@ -140,6 +141,16 @@ class _EmployeeDialogState extends State<EmployeeDialog> {
         ),
         _fact(context.t(AdminTextKeys.employeeFactSchedule), schedule, context.t(AdminTextKeys.employeeFactNoSchedule)),
         _fact(context.t(AdminTextKeys.employeeFactPhone), details.phone, context.t(AdminTextKeys.employeeFactNoPhone)),
+        // Under Phone, only when HR entered one (Figma `1773:223`).
+        if (details.birthday case final birthday?)
+          _fact(
+            context.t(AdminTextKeys.employeeFieldBirthday),
+            BirthdayText(
+              monthNames: [for (final key in CommonTextKeys.monthLong) context.t(key)],
+              shortMonthNames: [for (final key in CommonTextKeys.monthShort) context.t(key)],
+            ).format(birthday),
+            '',
+          ),
         _fact(
           context.t(AdminTextKeys.employeeFactAccount),
           context.t(setUp ? AdminTextKeys.employeeSetUp : AdminTextKeys.employeeNotSetUp),

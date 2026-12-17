@@ -2,6 +2,8 @@ import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/period/period_text.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
 import 'package:admin_web/src/dashboard/dashboard_today.dart';
+import 'package:admin_web/src/dashboard/dashboard_card.dart';
+import 'package:admin_web/src/dashboard/fitting_rows.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -99,12 +101,78 @@ void main() {
     expect(find.textContaining('3,127h', findRichText: true), findsOneWidget);
     expect(find.textContaining('of 3,200h planned', findRichText: true), findsOneWidget);
     expect(find.text('Needs attention'), findsOneWidget);
-    expect(find.text('3 things'), findsOneWidget);
+    expect(find.text('See all 3'), findsOneWidget, reason: 'two rows until HR asks for all');
+    expect(find.text('Employees not set up yet'), findsNothing);
     expect(find.text('Employees asked to change a time'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     for (final gone in ['Companies', 'Locations', 'Attendance', 'Employees by company', '91%', 'Dashboard']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
+  });
+
+  group('birthdays (Figma 1773:437)', () {
+    final birthdays = [
+      DashboardBirthday(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', date: DateTime(2026, 10, 31)),
+      DashboardBirthday(id: 7, firstName: 'Kevin', lastName: 'De Vos', code: 'KDV', date: DateTime(2026, 11, 3)),
+      DashboardBirthday(id: 8, firstName: 'Sofie', lastName: 'Claeys', code: 'SCL', date: DateTime(2026, 11, 5)),
+    ];
+    final people = [
+      for (var i = 0; i < 12; i++)
+        DashboardPerson(
+          id: 100 + i,
+          firstName: 'Person',
+          lastName: '$i',
+          code: 'P$i',
+          status: DashboardPersonStatus.working,
+          start: '08:00',
+          birthdayToday: i == 0,
+        ),
+    ];
+
+    testWidgets('this week\'s birthdays, two until HR asks for all; whose birthday it is has a cake in Today', (tester) async {
+      final api = FakeDashboardApi()..answer = dashboardWith(birthdays: birthdays, people: people);
+      await _pump(tester, api);
+
+      expect(find.text('Birthdays this week'), findsOneWidget);
+      expect(find.text('Today \u{1F382}'), findsOneWidget);
+      expect(find.text('Tue 3 Nov'), findsOneWidget);
+      expect(find.text('Thu 5 Nov'), findsNothing);
+      expect(find.text('Person 0 \u{1F382}'), findsOneWidget, reason: 'first in Today, with a cake');
+      expect(find.text('Person 1'), findsOneWidget);
+
+      await tester.tap(find.text('See all 3').last);
+      await tester.pump();
+      expect(find.text('Thu 5 Nov'), findsOneWidget);
+      await tester.tap(find.text('Show fewer'));
+      await tester.pump();
+      expect(find.text('Thu 5 Nov'), findsNothing);
+    });
+
+    testWidgets('no card when nobody has a birthday this week', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      expect(find.text('Birthdays this week'), findsNothing);
+    });
+
+    testWidgets('the bottoms line up: Today holds as many people as fit beside the left column', (tester) async {
+      final api = FakeDashboardApi()..answer = dashboardWith(birthdays: birthdays, people: people);
+      await _pump(tester, api);
+
+      Rect card(String title) => tester.getRect(
+        find.ancestor(of: find.text(title), matching: find.byType(DashboardCard)).first,
+      );
+      final fitting = tester.renderObject<RenderFittingRows>(find.byType(FittingRows));
+      final shown = fitting.shown;
+      expect(card('Today').bottom, moreOrLessEquals(card('Birthdays this week').bottom));
+      expect(card('Today').top, moreOrLessEquals(card('Needs attention').top));
+      expect(shown, inInclusiveRange(4, 11), reason: 'more than two, fewer than all twelve');
+      expect(fitting.size.height, greaterThan(0));
+
+      // HR opens every birthday: the left grows, so does Today, still level.
+      await tester.tap(find.text('See all 3').last);
+      await tester.pump();
+      expect(card('Today').bottom, moreOrLessEquals(card('Birthdays this week').bottom));
+      expect(fitting.shown, greaterThan(shown));
+    });
   });
 
   testWidgets('the greeting follows the hour, and is plain without a name', (tester) async {
@@ -553,7 +621,13 @@ void main() {
   });
 
   group('each attention row opens what it counted', () {
-    Future<List<Uri>> openAt(WidgetTester tester, Finder target, {FakeDashboardApi? api, SessionStore? store}) async {
+    Future<List<Uri>> openAt(
+      WidgetTester tester,
+      Finder target, {
+      FakeDashboardApi? api,
+      SessionStore? store,
+      bool unfold = false,
+    }) async {
       final opened = <Uri>[];
       tester.view.physicalSize = const Size(1440, 1400);
       tester.view.devicePixelRatio = 1;
@@ -584,12 +658,17 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      if (unfold) {
+        await tester.tap(find.text('See all 3'));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(target.first);
       await tester.pumpAndSettle();
       return opened;
     }
 
-    Future<List<Uri>> open(WidgetTester tester, String row) => openAt(tester, find.text(row));
+    Future<List<Uri>> open(WidgetTester tester, String row, {bool unfold = false}) =>
+        openAt(tester, find.text(row), unfold: unfold);
 
     testWidgets('corrections: Time records waiting for HR, the last 62 days the server counts', (tester) async {
       final uri = (await open(tester, 'Corrections waiting for you')).single;
@@ -650,7 +729,7 @@ void main() {
     });
 
     testWidgets('not set up: Employees filtered on it', (tester) async {
-      final uri = (await open(tester, 'Employees not set up yet')).single;
+      final uri = (await open(tester, 'Employees not set up yet', unfold: true)).single;
       expect(uri.toString(), '/employees?status=not_set_up');
     });
   });

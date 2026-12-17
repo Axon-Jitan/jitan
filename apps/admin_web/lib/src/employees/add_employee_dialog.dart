@@ -10,6 +10,7 @@ import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
 import '../schedules/schedule_summary_text.dart';
 import 'add_employee_controller.dart';
+import 'birthday_text.dart';
 import 'phone_number_input_formatter.dart';
 import 'temporary_qr/temporary_qr_dialog.dart';
 
@@ -33,6 +34,7 @@ Future<AddedEmployee?> showAddEmployeeDialog(
   required CompaniesApi companiesApi,
   required SchedulesApi schedulesApi,
   int? initialCompanyId,
+  bool birthdays = false,
 }) async {
   final created = await showJitanSidePanel<_Created>(
     context,
@@ -44,6 +46,7 @@ Future<AddedEmployee?> showAddEmployeeDialog(
       companiesApi: companiesApi,
       schedulesApi: schedulesApi,
       initialCompanyId: initialCompanyId,
+      birthdays: birthdays,
     ),
   );
   if (created == null) return null;
@@ -81,6 +84,7 @@ class AddEmployeeDialog extends StatefulWidget {
     required this.companiesApi,
     required this.schedulesApi,
     this.initialCompanyId,
+    this.birthdays = false,
   });
 
   final EmployeesApi employeesApi;
@@ -90,6 +94,10 @@ class AddEmployeeDialog extends StatefulWidget {
 
   /// Chosen under Work when the panel opens (opened from a company).
   final int? initialCompanyId;
+
+  /// The server keeps birthdays (GAP-17): Birthday stands beside Email
+  /// (Figma `1773:2`).
+  final bool birthdays;
 
   @override
   State<AddEmployeeDialog> createState() => _AddEmployeeDialogState();
@@ -109,6 +117,8 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   final _code = TextEditingController();
   final _phone = TextEditingController();
   final _email = TextEditingController();
+  final _birthday = TextEditingController();
+  final _birthdayFocus = FocusNode();
 
   @override
   void initState() {
@@ -120,30 +130,53 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       (_code, CreateEmployeeRequest.fieldCode),
       (_phone, CreateEmployeeRequest.fieldPhone),
       (_email, CreateEmployeeRequest.fieldEmail),
+      (_birthday, CreateEmployeeRequest.fieldBirthday),
     ]) {
       field.addListener(() => _controller.clearError(name));
     }
+    // Leaving the field tidies what HR typed: "14 mar" becomes "14 March".
+    _birthdayFocus.addListener(() {
+      if (!_birthdayFocus.hasFocus) _tidyBirthday();
+    });
     _controller.loadOptions();
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    for (final field in [_firstName, _lastName, _code, _phone, _email]) {
+    for (final field in [_firstName, _lastName, _code, _phone, _email, _birthday]) {
       field.dispose();
     }
+    _birthdayFocus.dispose();
     super.dispose();
+  }
+
+  BirthdayText get _birthdayText => BirthdayText(
+    monthNames: [for (final key in CommonTextKeys.monthLong) context.t(key)],
+    shortMonthNames: [for (final key in CommonTextKeys.monthShort) context.t(key)],
+  );
+
+  void _tidyBirthday() {
+    if (!mounted) return;
+    final birthday = _birthdayText.parse(_birthday.text);
+    if (birthday == null) return;
+    final tidy = _birthdayText.format(birthday);
+    if (tidy != _birthday.text) _birthday.value = TextEditingValue(text: tidy, selection: TextSelection.collapsed(offset: tidy.length));
   }
 
   /// Created in a company: the panel closes and the QR pop-up follows.
   Future<void> _create() async {
-    await _controller.create((
-      firstName: _firstName.text,
-      lastName: _lastName.text,
-      code: _code.text,
-      phone: _phone.text,
-      email: _email.text,
-    ));
+    _tidyBirthday();
+    await _controller.create(
+      (
+        firstName: _firstName.text,
+        lastName: _lastName.text,
+        code: _code.text,
+        phone: _phone.text,
+        email: _email.text,
+      ),
+      birthday: widget.birthdays ? _birthdayText.read(_birthday.text) : (birthday: null, valid: true),
+    );
     final created = _controller.created;
     final companyId = _controller.createdIn;
     if (mounted && created != null && companyId != null) {
@@ -227,7 +260,8 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     });
   }
 
-  /// Details: names, then code and phone, then email (phone and email optional).
+  /// Details: names, then code and phone, then email and birthday (phone,
+  /// email and birthday optional).
   List<Widget> _details(BuildContext context) {
     final optional = context.t(AdminTextKeys.employeeFieldOptional);
     final firstName = JitanTextField(
@@ -261,8 +295,8 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       note: optional,
       controller: _email,
       keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.done,
-      onSubmitted: (_) => _create(),
+      textInputAction: widget.birthdays ? TextInputAction.next : TextInputAction.done,
+      onSubmitted: widget.birthdays ? null : (_) => _create(),
       errorText: _error(CreateEmployeeRequest.fieldEmail),
     );
     return [
@@ -271,7 +305,21 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       // No empty half beside the code: Phone stands there, Email takes the width.
       _pair(code, phone),
       const SizedBox(height: 16),
-      email,
+      if (widget.birthdays)
+        _pair(
+          email,
+          JitanTextField(
+            label: context.t(AdminTextKeys.employeeFieldBirthday),
+            note: optional,
+            controller: _birthday,
+            focusNode: _birthdayFocus,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _create(),
+            errorText: _error(CreateEmployeeRequest.fieldBirthday),
+          ),
+        )
+      else
+        email,
     ];
   }
 

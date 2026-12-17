@@ -23,6 +23,41 @@ class DashboardCard extends StatelessWidget {
 
   static final noteStyle = JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.inkMuted);
 
+  /// A card's heading with its quiet link at the right ("See everyone ›",
+  /// "See all 3 ›", "Show fewer").
+  static Widget header({required String title, String? link, VoidCallback? onLink, bool chevron = true, Widget? trailing}) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(28, 0, 20, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: titleStyle),
+              ),
+            ),
+            ?trailing,
+            if (link != null)
+              TextButton(
+                onPressed: onLink,
+                style: TextButton.styleFrom(
+                  foregroundColor: JitanColors.inkMuted,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                  textStyle: noteStyle,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(link),
+                    if (chevron) ...[const SizedBox(width: 4), const Icon(Icons.chevron_right, size: 16)],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(

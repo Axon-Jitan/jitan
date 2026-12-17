@@ -97,10 +97,21 @@ void main() {
       expect(inModal(label), findsOneWidget, reason: label);
       expect(inModal(value), findsOneWidget, reason: value);
     }
+    expect(inModal('Birthday'), findsNothing, reason: 'none entered');
     expect(inModal('Proceq'), findsNothing, reason: 'only their companies');
     expect(inModal('—'), findsNothing, reason: 'what is missing is said in words');
     expect(inModal('Deactivate employee'), findsOneWidget, reason: 'its own block, with what it does');
     expect(inModal('Disan can no longer sign in or register time.'), findsOneWidget);
+  });
+
+  testWidgets('a birthday stands under Phone (Figma 1773:223)', (tester) async {
+    await open(tester);
+    employees.detailsSucceed(_details(phone: '+32 470 12 34 56').copyWith(birthday: Birthday.of(14, 3)));
+    await settle(tester);
+
+    expect(inModal('Birthday'), findsOneWidget);
+    expect(inModal('14 March'), findsOneWidget);
+    expect(tester.getTopLeft(inModal('Birthday')).dy, greaterThan(tester.getTopLeft(inModal('Phone')).dy));
   });
 
   testWidgets('with a company chosen, the details are asked through it', (tester) async {

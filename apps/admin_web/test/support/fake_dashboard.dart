@@ -32,7 +32,9 @@ Dashboard dashboardWith({
   List<DashboardPeriodPerson>? periodPeople,
   DashboardBucketSize bucketSize = DashboardBucketSize.day,
   int bars = 7,
+  List<DashboardBirthday> birthdays = const [],
 }) => Dashboard(
+  birthdays: birthdays,
   working: working,
   finished: finished,
   notStarted: notStarted,

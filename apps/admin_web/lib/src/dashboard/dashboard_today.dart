@@ -5,6 +5,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
 import 'dashboard_text.dart';
+import 'fitting_rows.dart';
 
 /// The Dashboard's people (Figma `1646:2`, a longer period `1652:2`): the
 /// first few. When the period is today, everyone scheduled today, who has not
@@ -19,6 +20,7 @@ class DashboardToday extends StatelessWidget {
     this.periodPeople,
     required this.onOpen,
     required this.onSeeEveryone,
+    this.fill = false,
   });
 
   final String title;
@@ -31,22 +33,27 @@ class DashboardToday extends StatelessWidget {
   final ValueChanged<String> onOpen;
   final VoidCallback onSeeEveryone;
 
+  /// Beside the other cards: as tall as they are, with as many people as fit
+  /// (product owner, 2026-12-17). Otherwise the first few.
+  final bool fill;
+
   @override
   Widget build(BuildContext context) {
     final period = periodPeople;
     final rows = [
       if (period == null)
         for (final p in people)
-          _PersonRow(
+          DashboardPersonRow(
             firstName: p.firstName,
             lastName: p.lastName,
             code: p.code,
+            birthday: p.birthdayToday,
             trailing: _DayStatus(p),
             onOpen: () => onOpen(p.code),
           )
       else
         for (final p in period)
-          _PersonRow(
+          DashboardPersonRow(
             firstName: p.firstName,
             lastName: p.lastName,
             code: p.code,
@@ -63,40 +70,16 @@ class DashboardToday extends StatelessWidget {
             onOpen: () => onOpen(p.code),
           ),
     ];
+    final list = FittingRows(children: rows);
     return DashboardCard(
       padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 0, 20, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: DashboardCard.titleStyle),
-                  ),
-                ),
-                TextButton(
-                  onPressed: onSeeEveryone,
-                  style: TextButton.styleFrom(
-                    foregroundColor: JitanColors.inkMuted,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 32),
-                    textStyle: DashboardCard.noteStyle,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(context.t(AdminTextKeys.dashboardSeeEveryone)),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.chevron_right, size: 16),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          DashboardCard.header(
+            title: title,
+            link: context.t(AdminTextKeys.dashboardSeeEveryone),
+            onLink: onSeeEveryone,
           ),
           if (rows.isEmpty)
             Padding(
@@ -105,29 +88,39 @@ class DashboardToday extends StatelessWidget {
                 context.t(period == null ? AdminTextKeys.dashboardTodayNobody : AdminTextKeys.dashboardPeriodNobody),
                 style: DashboardCard.noteStyle,
               ),
-            ),
-          ...rows,
+            )
+          else if (fill)
+            Expanded(child: list)
+          else
+            list,
         ],
       ),
     );
   }
 }
 
-/// A person: initials, name, code, and what the list says about them.
-class _PersonRow extends StatelessWidget {
-  const _PersonRow({
+/// A person: initials, name (with a 🎂 on their birthday), code, and what
+/// the list says about them.
+class DashboardPersonRow extends StatelessWidget {
+  const DashboardPersonRow({
+    super.key,
     required this.firstName,
     required this.lastName,
     required this.code,
     required this.trailing,
-    required this.onOpen,
+    this.onOpen,
+    this.birthday = false,
   });
 
   final String? firstName;
   final String? lastName;
   final String code;
   final Widget trailing;
-  final VoidCallback onOpen;
+  final VoidCallback? onOpen;
+  final bool birthday;
+
+  /// Beside the name on someone's birthday (Figma `1773:437`).
+  static const cake = '\u{1F382}';
 
   List<String> get _names => [firstName, lastName].whereType<String>().where((n) => n.isNotEmpty).toList();
 
@@ -160,7 +153,7 @@ class _PersonRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _name,
+                  birthday ? '$_name $cake' : _name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
