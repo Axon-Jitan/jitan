@@ -248,6 +248,26 @@ void main() {
     expect((await visits.photo(visit.id)).photo, face, reason: 'a photo within the week stays');
   });
 
+  test('HR removes a photo at the visitor’s request, under their own name; the visit stays', () async {
+    if (notHere() case final reason?) return markTestSkipped(reason);
+    final face = base64Encode([0xFF, 0xD8, 0xFF, 0xE0, 5, 6]);
+    final visit = await visits.checkIn(
+      reception,
+      VisitCheckInRequest(name: 'Sarah Johnson', phone: phone(), host: 'Kevin De Vos', photo: face, at: testNow),
+    );
+
+    final after = await visits.removePhoto(hr, visit.id);
+    final again = await visits.removePhoto(hr, visit.id);
+
+    expect((after.hasPhoto, again.hasPhoto, after.isHere), (false, false, true));
+    await expectLater(visits.photo(visit.id), refusedWith(404, ApiErrorCode.notFound));
+    expect(await eventsOf(visit.id), [
+      {'actor': null, 'device': reception.id},
+      {'actor': hr, 'device': null},
+    ], reason: 'the check-in, then one removal: a repeat is not audited again');
+    await expectLater(visits.removePhoto(hr, 2000000000), refusedWith(404, ApiErrorCode.notFound));
+  });
+
   test('a photo must be a JPEG of at most 300 KB', () async {
     if (notHere() case final reason?) return markTestSkipped(reason);
     Matcher invalidPhoto() => throwsA(isA<ApiException>().having((e) => e.field, 'field', 'photo'));

@@ -296,7 +296,10 @@ in the visit's side panel (`GET /visitors/{id}/photo`, `no-store`), and never af
 from arrival (`VisitRules.photoKeptFor`): the server clears it at start and every hour, and
 reads leave an older one out meanwhile. The visit itself stays. The tablet keeps the photo
 only until it is sent. Clearing a photo is not audited: no person does it, and the check-in
-already is. Not decided, so not built: removing a photo earlier on a visitor's request.
+already is. **Removing it earlier** (product owner, 2026-12-17): a visitor who asks has it
+removed by HR, with Remove photo in the visit's side panel (Figma `1760:2`, `1760:103`);
+`DELETE /visitors/{id}/photo`, audited as `visitor.photo_removed` under HR's name. The visit
+stays.
 
 Also open for visitors: how long visits themselves are kept (HR sees the last 30 days and
 everyone still inside; nothing is removed).

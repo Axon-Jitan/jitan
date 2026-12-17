@@ -176,7 +176,10 @@ enum AuditEventType {
   visitorCheckedIn('visitor.checked_in'),
 
   /// A visitor checked out at a tablet (no actor), or HR did it for them.
-  visitorCheckedOut('visitor.checked_out');
+  visitorCheckedOut('visitor.checked_out'),
+
+  /// HR removed a visitor's photo at their request, before the week was out.
+  visitorPhotoRemoved('visitor.photo_removed');
 
   const AuditEventType(this.typeName);
 

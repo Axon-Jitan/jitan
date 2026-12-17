@@ -21,4 +21,13 @@ void main() {
     expect(response.statusCode, 404);
     expect(app.permissions.checked, [(7, Permission.viewVisitors, null)]);
   });
+
+  test('removing a photo needs the right to manage visitors', () async {
+    final app = TestApp(devUserId: 7, activeUserIds: {7});
+
+    final response = await app.delete('/visitors/12/photo');
+
+    expect(response.statusCode, 404);
+    expect(app.permissions.checked, [(7, Permission.manageVisitors, null)]);
+  });
 }

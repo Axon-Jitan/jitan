@@ -138,6 +138,28 @@ class VisitService {
   /// many were cleared.
   Future<int> clearOldPhotos() => _visits.clearPhotos(_executor, _photosSince());
 
+  /// HR removes a visitor's photo at their request (product owner,
+  /// 2026-12-17), audited under HR's name. The visit stays. A visit with no
+  /// photo left is answered as it is, so a repeat is harmless.
+  Future<Visit> removePhoto(int actorUserId, int visitId) async {
+    final row = await _transactions.transaction((tx) async {
+      if (!await _visits.lock(tx, visitId)) throw const ApiException.notFound('No such visit.');
+      final visit = (await _visits.find(tx, visitId))!;
+      if (!visit.hasPhoto) return visit;
+      await _visits.clearPhoto(tx, visitId);
+      await _audit.record(
+        tx,
+        AuditEvent(
+          type: AuditEventType.visitorPhotoRemoved,
+          actorUserId: actorUserId,
+          references: {EventLogReference.visit: visitId},
+        ),
+      );
+      return (await _visits.find(tx, visitId))!;
+    });
+    return _forHr(row, _now().toUtc());
+  }
+
   DateTime _photosSince() => _now().toUtc().subtract(VisitRules.photoKeptFor);
 
   /// HR checks out a visitor who left without doing so.

@@ -107,6 +107,10 @@ class VisitRepository {
     {'before': TimeRecordRepository.sqlDateTime(before)},
   )).affectedRows;
 
+  /// Clears one visit's photo.
+  Future<void> clearPhoto(SqlExecutor tx, int visitId) =>
+      tx.execute('UPDATE tblVisit SET visitPhoto = NULL WHERE visitID = :id', {'id': visitId});
+
   Future<void> setDeparture(SqlExecutor tx, int visitId, DateTime departure) => tx.execute(
     'UPDATE tblVisit SET visitDeparture = :departure WHERE visitID = :id AND visitDeparture IS NULL',
     {'id': visitId, 'departure': TimeRecordRepository.sqlDateTime(departure)},

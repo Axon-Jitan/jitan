@@ -23,7 +23,8 @@ void main() {
     baseUri: Uri.parse('http://api.test/'),
     httpClient: MockClient((r) async {
       requests.add(r);
-      final (status, body) = switch (r.url.path) {
+      final (status, body) = switch (r.method == 'DELETE' ? 'DELETE ${r.url.path}' : r.url.path) {
+        'DELETE /visitors/7/photo' => (200, visit.toJson()),
         '/features' => (features, features == 200 ? const ServerFeatures(visitors: true).toJson() : {'code': 'not_found', 'message': 'x'}),
         '/visitors' => (200, VisitListResponse(visits: [visit]).toJson()),
         '/visitors/7/photo' => (200, VisitPhotoResponse(photo: base64Encode([0xFF, 0xD8, 0xFF])).toJson()),
@@ -52,6 +53,10 @@ void main() {
     final api = VisitorsApi(transport([]));
 
     expect(await api.photo(visit), [0xFF, 0xD8, 0xFF]);
+    final requests = <http.Request>[];
+    expect((await VisitorsApi(transport(requests)).removePhoto(visit)).id, 7);
+    expect(requests.single.method, 'DELETE');
+    expect(requests.single.url.path, '/visitors/7/photo');
     expect(
       await api.photo(Visit(
         id: 8,

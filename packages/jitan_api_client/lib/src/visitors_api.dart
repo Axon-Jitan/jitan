@@ -51,6 +51,17 @@ class VisitorsApi {
     }
   }
 
+  /// Removes [visit]'s photo at the visitor's request; the visit as it is
+  /// now.
+  Future<Visit> removePhoto(Visit visit) async {
+    final json = await _transport.deleteJson('visitors/${visit.id}/photo');
+    try {
+      return Visit.fromJson(json);
+    } on FormatException catch (e) {
+      throw ApiClientException.invalidResponse(200, 'Visit: ${e.message}');
+    }
+  }
+
   /// Checks out a visitor who left without doing so.
   Future<Visit> checkOut(Visit visit) async {
     final json = await _transport.postJson('visitors/${visit.id}/check-out', const {});
