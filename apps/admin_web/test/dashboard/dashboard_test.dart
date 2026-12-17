@@ -3,6 +3,7 @@ import 'package:admin_web/src/period/period_text.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
 import 'package:admin_web/src/period/period_button.dart';
 import 'package:admin_web/src/dashboard/dashboard_card.dart';
+import 'package:admin_web/src/dashboard/dashboard_right_now.dart';
 import 'package:admin_web/src/dashboard/dashboard_worked_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -328,14 +329,29 @@ void main() {
       );
     });
 
-    testWidgets('beside Needs you, both columns end on one line', (tester) async {
-      await _pump(tester, FakeDashboardApi());
+    testWidgets('beside Needs you: Needs you ends at its last row, the chart takes the side\'s height', (tester) async {
+      Rect needsCard() => tester.getRect(find.ancestor(of: find.text('Needs you'), matching: find.byType(DashboardCard)).first);
+      Rect chart() => tester.getRect(find.byType(DashboardWorkedChart));
 
-      final chart = tester.getRect(find.byType(DashboardWorkedChart));
-      final needs = tester.getRect(find.ancestor(of: find.text('Needs you'), matching: find.byType(DashboardCard)).first);
-      expect(needs.left, greaterThan(chart.right));
-      expect(chart.top, moreOrLessEquals(needs.top));
-      expect(chart.bottom, moreOrLessEquals(needs.bottom));
+      // Three rows: shorter than the chart's least height; nothing stretched.
+      await _pump(tester, FakeDashboardApi());
+      expect(needsCard().left, greaterThan(chart().right));
+      expect(chart().top, moreOrLessEquals(needsCard().top));
+      expect(needsCard().bottom, lessThan(chart().bottom));
+      final last = tester.getRect(find.text('Not set up yet'));
+      expect(needsCard().bottom - last.bottom, lessThan(40), reason: 'no empty room under the last row');
+
+      // Every row and its names open: the chart grows to the side's height.
+      const mia = DashboardEmployee(id: 9, firstName: 'Mia', lastName: 'Holm', code: 'MHO');
+      final named = DashboardNamed(20, [for (var i = 0; i < 20; i++) mia]);
+      await tester.pumpWidget(const SizedBox());
+      await _pump(
+        tester,
+        FakeDashboardApi()..answer = dashboardWith(needs: DashboardNeeds(resetPending: named, withoutGroupOrSchedule: named)),
+      );
+      await tester.tap(find.text('No group or schedule'));
+      await tester.pump();
+      expect(chart().bottom, moreOrLessEquals(needsCard().bottom));
     });
   });
 
@@ -385,12 +401,30 @@ void main() {
       expect(find.text('Mia Holm'), findsNothing);
     });
 
-    testWidgets('a clear day is one calm line', (tester) async {
+    testWidgets('nothing waits: no card, and the chart takes the whole width', (tester) async {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(toReview: 0, corrections: 0, employeesSetUp: 124));
 
-      expect(find.text('Needs you'), findsOneWidget);
-      expect(find.text('Nothing waits for you. Corrections, setup and schedules are all in order.'), findsOneWidget);
+      expect(find.text('Needs you'), findsNothing);
       expect(find.textContaining(' thing'), findsNothing);
+      final chart = tester.getRect(find.byType(DashboardWorkedChart));
+      final today = tester.getRect(find.byType(DashboardRightNow));
+      expect(chart.width, moreOrLessEquals(today.width));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('nothing waits but birthdays: they sit beside the chart alone', (tester) async {
+      final api = FakeDashboardApi()
+        ..answer = dashboardWith(
+          toReview: 0,
+          corrections: 0,
+          employeesSetUp: 124,
+          birthdays: [DashboardBirthday(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', date: DateTime(2026, 11, 2))],
+        );
+      await _pump(tester, api);
+
+      expect(find.text('Needs you'), findsNothing);
+      final birthdays = tester.getRect(find.ancestor(of: find.text('Birthdays this week'), matching: find.byType(DashboardCard)).first);
+      expect(birthdays.left, greaterThan(tester.getRect(find.byType(DashboardWorkedChart)).right));
     });
 
     testWidgets('rows with nothing to do are left out', (tester) async {
@@ -421,7 +455,7 @@ void main() {
       DashboardBirthday(id: 8, firstName: 'Sofie', lastName: 'Claeys', code: 'SCL', date: DateTime(2026, 11, 5)),
     ];
 
-    testWidgets('this week\'s birthdays, two until HR asks for all, under Needs you and level with the chart', (tester) async {
+    testWidgets('this week\'s birthdays, two until HR asks for all, under Needs you', (tester) async {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(birthdays: birthdays));
 
       expect(find.text('Birthdays this week'), findsOneWidget);
@@ -431,7 +465,7 @@ void main() {
       Rect card(String title) =>
           tester.getRect(find.ancestor(of: find.text(title), matching: find.byType(DashboardCard)).first);
       expect(card('Birthdays this week').top, greaterThan(card('Needs you').bottom));
-      expect(card('Birthdays this week').bottom, moreOrLessEquals(tester.getRect(find.byType(DashboardWorkedChart)).bottom));
+      expect(card('Birthdays this week').bottom, lessThanOrEqualTo(tester.getRect(find.byType(DashboardWorkedChart)).bottom + 0.5));
 
       await tester.tap(find.text('See all 3'));
       await tester.pump();

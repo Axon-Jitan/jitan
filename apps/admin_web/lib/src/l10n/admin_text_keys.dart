@@ -896,7 +896,6 @@ abstract final class AdminTextKeys {
   static const dashboardCorrections = 'dashboard.attention.corrections';
   static const dashboardDaysToReview = 'dashboard.attention.daysToReview';
   static const dashboardNotSetUp = 'dashboard.attention.notSetUp';
-  static const dashboardClearText = 'dashboard.attention.clearText';
   static const periodToday = 'dashboard.period.today';
   static const periodYesterday = 'dashboard.period.yesterday';
   static const periodLast7Days = 'dashboard.period.last7Days';

@@ -21,7 +21,9 @@ import 'dashboard_text.dart';
 
 /// HR/Admin Dashboard (Figma V10.2: morning `1782:2`, afternoon `1786:35`):
 /// Today first, with who needs HR in this part of the day; then Worked vs
-/// planned beside what needs HR and the week's birthdays. Only what Jitan
+/// planned beside what needs HR and the week's birthdays. A card with
+/// nothing in it is left out, and the chart then takes the whole width
+/// (product owner, 2026-12-17). Only what Jitan
 /// can calculate, and every number from the server. Today is always now;
 /// the hours and the days to review follow the period.
 class DashboardScreen extends StatefulWidget {
@@ -130,11 +132,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _content(BuildContext context, Dashboard dashboard) => LayoutBuilder(
     builder: (context, constraints) {
       final day = DateTime(_now.year, _now.month, _now.day);
-      final across = constraints.maxWidth >= _middleAcrossFrom;
-      final attention = DashboardAttention(dashboard: dashboard, period: _controller.period, today: _now);
+
+      final attention = DashboardAttention.hasAny(dashboard)
+          ? DashboardAttention(dashboard: dashboard, period: _controller.period, today: _now)
+          : null;
       final birthdays = dashboard.birthdays.isEmpty
           ? null
           : DashboardBirthdays(birthdays: dashboard.birthdays, today: _now);
+      final side = <Widget>[?attention, ?birthdays];
+      final across = constraints.maxWidth >= _middleAcrossFrom && side.isNotEmpty;
       final worked = DashboardWorkedChart(
         dashboard: dashboard,
         periodName: _periodName(context),
@@ -156,8 +162,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // Their day in Time records, where HR fixes and approves.
               onOpenPerson: (code) => _open(AdminRoutes.timeRecordsOf(from: day, to: day, search: code)),
             ),
-            // Worked vs planned beside what needs HR; the side's last card
-            // grows so both columns end on one line.
+            // Worked vs planned beside what needs HR. The side's cards end
+            // at their last row; the chart takes the side's height, at
+            // least its own least height.
             if (across)
               IntrinsicHeight(
                 child: Row(
@@ -170,9 +177,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: _gap,
-                        children: [
-                          if (birthdays == null) Expanded(child: attention) else ...[attention, Expanded(child: birthdays)],
-                        ],
+                        children: side,
                       ),
                     ),
                   ],
@@ -180,8 +185,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               )
             else ...[
               worked,
-              attention,
-              ?birthdays,
+              ...side,
             ],
           ],
         ),

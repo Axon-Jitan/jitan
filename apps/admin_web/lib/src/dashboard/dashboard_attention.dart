@@ -15,8 +15,9 @@ import 'dashboard_text.dart';
 /// its count at the right, corrections and days to review in vermilion.
 /// A row about records opens them in Time records or Employees; a row about
 /// people opens under itself and names them, each opening their employee.
-/// One calm line when nothing waits (`1786:35`). When Jitan could not
-/// complete its own lists, one more row says so and opens them.
+/// When Jitan could not complete its own lists, one more row says so and
+/// opens them. Not shown when nothing waits ([hasAny], product owner,
+/// 2026-12-17: a card with nothing in it is left out, like Birthdays).
 ///
 /// [foldedRows] rows at most until HR asks for all with "See all 7 ›".
 class DashboardAttention extends StatefulWidget {
@@ -42,6 +43,21 @@ class DashboardAttention extends StatefulWidget {
 
   /// Rows shown before "See all".
   static const foldedRows = 5;
+
+  /// Whether anything waits for HR: the card is left out otherwise.
+  static bool hasAny(Dashboard dashboard) {
+    final needs = dashboard.needs;
+    return !dashboard.setupFinished ||
+        [
+          dashboard.correctionsWaiting,
+          dashboard.toReview,
+          dashboard.employeesNotSetUp,
+          needs.resetPending.count,
+          needs.withoutGroupOrSchedule.count,
+          needs.needsScheduleSource.count,
+          needs.addedAfterwards.count,
+        ].any((n) => n > 0);
+  }
 
   @override
   State<DashboardAttention> createState() => _DashboardAttentionState();
@@ -146,23 +162,7 @@ class _DashboardAttentionState extends State<DashboardAttention> {
     final needs = _needs(context);
     final setup = !widget.dashboard.setupFinished;
     final total = needs.length + (setup ? 1 : 0);
-    if (total == 0) {
-      return DashboardCard(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(context.t(AdminTextKeys.dashboardAttention), style: DashboardCard.titleStyle),
-            ),
-            const SizedBox(height: 8),
-            Text(context.t(AdminTextKeys.dashboardClearText), style: DashboardCard.noteStyle.copyWith(fontSize: 14)),
-          ],
-        ),
-      );
-    }
+    if (total == 0) return const SizedBox.shrink();
     final shown = _all ? needs : needs.take(DashboardAttention.foldedRows).toList();
     final folded = total > DashboardAttention.foldedRows;
     final value = JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500, color: JitanColors.inkMuted);

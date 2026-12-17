@@ -1543,7 +1543,6 @@ const builtInEnglish = <String, String>{
   'dashboard.attention.corrections': 'Corrections waiting',
   'dashboard.attention.daysToReview': 'Days to review',
   'dashboard.attention.notSetUp': 'Not set up yet',
-  'dashboard.attention.clearText': 'Nothing waits for you. Corrections, setup and schedules are all in order.',
   'dashboard.period.today': 'Today',
   'dashboard.period.yesterday': 'Yesterday',
   'dashboard.period.last7Days': 'Last 7 days',
