@@ -84,7 +84,7 @@ void main() {
         translations: Translations.english(),
         child: MaterialApp(
           theme: JitanTheme.light(),
-          home: Scaffold(body: TemporaryQrDialog(employeesApi: employees, employee: _disan, purpose: purpose, clock: clock)),
+          home: Scaffold(body: TemporaryQrDialog(employeesApi: employees, employee: qrEmployeeOf(_disan), purpose: purpose, clock: clock)),
         ),
       ),
     );

@@ -114,6 +114,7 @@ void main() {
   }
 
   Finder inModal(String text) => find.descendant(of: find.byType(JitanSidePanel), matching: find.text(text));
+  Finder inPopUp(String text) => find.descendant(of: find.byType(JitanModal), matching: find.text(text));
 
   testWidgets('save with no companies, then finish without losing employee details', (tester) async {
     await pumpPage(tester);
@@ -254,8 +255,10 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    expect(inModal('Kevin De Vos is added'), findsOneWidget, reason: '1634:654');
-    expect(inModal('Back'), findsNothing, reason: 'the employee exists now');
+    await tester.pump(const Duration(milliseconds: 400));
+    // The panel closed; the QR is in the pop-up (Figma 1771:2).
+    expect(find.byType(JitanSidePanel), findsNothing);
+    expect(inPopUp('Kevin De Vos is added'), findsOneWidget, reason: '1771:2');
     expect(employees.qrRequests.single, (7, 2, TemporaryQrPurpose.onboarding));
     employees.qrSucceeds(
       'header.payload.signature',
@@ -264,7 +267,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(JitanQrCode), findsOneWidget);
-    expect(inModal('Ask Kevin to scan it in the Jitan app.'), findsOneWidget);
+    expect(inPopUp('Ask Kevin to scan it in the Jitan app.'), findsOneWidget);
     expect(find.text('header.payload.signature'), findsNothing, reason: 'a credential: shown only as a QR');
 
     await tester.tap(find.widgetWithText(JitanSecondaryButton, 'Done'));
@@ -287,6 +290,7 @@ void main() {
     employees.createSucceeds(employee(2, 'Kevin', 'De Vos', 'KDV', companyIds: [7]));
     await tester.pump();
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     employees.qrSucceeds('qr', expiresAt: DateTime.now().toUtc().add(const Duration(minutes: 10)));
     await tester.pump();
 
@@ -308,7 +312,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(inModal('Kevin De Vos is added'), findsNothing, reason: 'closed by itself');
+    expect(inPopUp('Kevin De Vos is added'), findsNothing, reason: 'closed by itself');
     employees.succeed([employee(2, 'Kevin', 'De Vos', 'KDV', activated: true)]);
     await tester.pump();
     expect(find.text('Kevin De Vos is added and set up.'), findsOneWidget);

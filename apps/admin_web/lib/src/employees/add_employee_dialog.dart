@@ -11,16 +11,21 @@ import '../l10n/admin_text_keys.dart';
 import '../schedules/schedule_summary_text.dart';
 import 'add_employee_controller.dart';
 import 'phone_number_input_formatter.dart';
-import 'temporary_qr/temporary_qr_controller.dart';
-import 'temporary_qr/temporary_qr_panel.dart';
+import 'temporary_qr/temporary_qr_dialog.dart';
 
 /// What Add employee ended with: the employee, and whether they already
 /// finished setting up with the set-up QR.
 typedef AddedEmployee = ({EmployeeSummary employee, bool setUp});
 
+/// The panel's outcome: the employee, and the company they can be set up
+/// in (`null` when they are in none yet).
+typedef _Created = ({EmployeeSummary employee, int? companyId});
+
 /// Opens Add employee. HR chooses the employee's companies under Work.
-/// Completes with the created employee once HR is done, `null` when closed
-/// before the employee was created.
+/// Once the employee is created the panel closes and their onboarding QR
+/// opens in the QR pop-up (Figma `1771:2`), titled "… is added". Completes
+/// with the employee once HR is done, `null` when closed before the
+/// employee was created.
 Future<AddedEmployee?> showAddEmployeeDialog(
   BuildContext context, {
   required EmployeesApi employeesApi,
@@ -28,26 +33,46 @@ Future<AddedEmployee?> showAddEmployeeDialog(
   required CompaniesApi companiesApi,
   required SchedulesApi schedulesApi,
   int? initialCompanyId,
-}) => showJitanSidePanel<AddedEmployee>(
-  context,
-  // A click beside the dialog must not throw away what HR entered.
-  barrierDismissible: false,
-  builder: (_) => AddEmployeeDialog(
+}) async {
+  final created = await showJitanSidePanel<_Created>(
+    context,
+    // A click beside the dialog must not throw away what HR entered.
+    barrierDismissible: false,
+    builder: (_) => AddEmployeeDialog(
+      employeesApi: employeesApi,
+      groupsApi: groupsApi,
+      companiesApi: companiesApi,
+      schedulesApi: schedulesApi,
+      initialCompanyId: initialCompanyId,
+    ),
+  );
+  if (created == null) return null;
+  final (:employee, :companyId) = created;
+  if (companyId == null || !context.mounted) return (employee: employee, setUp: false);
+  final fullName = [employee.firstName, employee.lastName].whereType<String>().join(' ');
+  final setUp = await showTemporaryQrDialog(
+    context,
     employeesApi: employeesApi,
-    groupsApi: groupsApi,
-    companiesApi: companiesApi,
-    schedulesApi: schedulesApi,
-    initialCompanyId: initialCompanyId,
-  ),
-);
+    employee: (
+      companyId: companyId,
+      id: employee.id,
+      code: employee.code,
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+    ),
+    purpose: TemporaryQrPurpose.onboarding,
+    title: context.t(AdminTextKeys.employeeAddAdded, args: {'name': fullName.isEmpty ? employee.code : fullName}),
+  );
+  return (employee: employee, setUp: setUp);
+}
 
 /// Figma Add employee, one page (`1679:2`): Details and Work under their
-/// headings, one "Add employee"; then Set up (`1634:654`).
+/// headings, one "Add employee". Once created, the panel closes with the
+/// employee and [showAddEmployeeDialog] shows their QR in a pop-up.
 ///
 /// Decided with the product owner: no "Employee type" under Details (it is
 /// the group, chosen under Work); no default company until IT adds it
-/// (GAP-03); the hours come from the groups chosen. Set up has no Back: the
-/// employee exists; its QR closes the panel by itself once they are set up.
+/// (GAP-03); the hours come from the groups chosen.
 class AddEmployeeDialog extends StatefulWidget {
   const AddEmployeeDialog({
     super.key,
@@ -85,9 +110,6 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
 
-  /// The set-up QR, made once the employee exists.
-  TemporaryQrController? _qr;
-
   @override
   void initState() {
     super.initState();
@@ -106,9 +128,6 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
 
   @override
   void dispose() {
-    _qr
-      ?..removeListener(_closeWhenSetUp)
-      ..dispose();
     _controller.dispose();
     for (final field in [_firstName, _lastName, _code, _phone, _email]) {
       field.dispose();
@@ -116,27 +135,23 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     super.dispose();
   }
 
-  void _create() => _controller.create((
-    firstName: _firstName.text,
-    lastName: _lastName.text,
-    code: _code.text,
-    phone: _phone.text,
-    email: _email.text,
-  ));
-
-  TemporaryQrController _qrFor(EmployeeSummary created) => _qr ??= TemporaryQrController(
-    api: widget.employeesApi,
-    companyId: _controller.createdIn!,
-    userId: created.id,
-    purpose: TemporaryQrPurpose.onboarding,
-  )..addListener(_closeWhenSetUp);
-
-  void _closeWhenSetUp() {
+  /// Created in a company: the panel closes and the QR pop-up follows.
+  Future<void> _create() async {
+    await _controller.create((
+      firstName: _firstName.text,
+      lastName: _lastName.text,
+      code: _code.text,
+      phone: _phone.text,
+      email: _email.text,
+    ));
     final created = _controller.created;
-    if (_qr?.used == true && created != null && mounted) Navigator.of(context).pop((employee: created, setUp: true));
+    final companyId = _controller.createdIn;
+    if (mounted && created != null && companyId != null) {
+      Navigator.of(context).pop<_Created>((employee: created, companyId: companyId));
+    }
   }
 
-  void _done() => Navigator.of(context).pop((employee: _controller.created!, setUp: false));
+  void _done() => Navigator.of(context).pop<_Created>((employee: _controller.created!, companyId: null));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -145,7 +160,8 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
       final c = _controller;
       final created = c.created;
       final failure = c.formFailure;
-      if (created != null) return _setUp(context, created);
+      // In a company the panel closes at once (see [_create]); in none, it says so.
+      if (created != null && c.createdIn == null) return _setUp(context, created);
       return JitanSidePanel(
         onClose: c.submitting ? null : () => Navigator.of(context).pop(),
         title: context.t(AdminTextKeys.employeeAddTitle),
@@ -186,39 +202,13 @@ class _AddEmployeeDialogState extends State<AddEmployeeDialog> {
     },
   );
 
-  /// Set up (`1634:654`): added; the onboarding QR, as in the QR pop-up.
-  Widget _setUp(BuildContext context, EmployeeSummary created) {
-    if (_controller.createdIn == null) {
-      return JitanSidePanel(
-        onClose: _done,
-        title: context.t(AdminTextKeys.employeeAddTitle),
-        body: Text(context.t(AdminTextKeys.employeeAddCompanyLater)),
-        actions: [JitanPrimaryButton(label: context.t(AdminTextKeys.temporaryQrDone), onPressed: _done)],
-      );
-    }
-    final qr = _qrFor(created);
-    final fullName = [created.firstName, created.lastName].whereType<String>().join(' ');
-    return ListenableBuilder(
-      listenable: qr,
-      builder: (context, _) => JitanSidePanel(
-        // The employee exists now: closing is "Done", so the list shows them.
-        onClose: _done,
-        title: context.t(AdminTextKeys.employeeAddAdded, args: {'name': fullName.isEmpty ? created.code : fullName}),
-        subtitle: TemporaryQrPanel.instruction(
-          context,
-          TemporaryQrPurpose.onboarding,
-          created.firstName ?? (fullName.isEmpty ? created.code : fullName),
-        ),
-        body: TemporaryQrPanel(
-          controller: qr,
-          fullName: fullName,
-          callName: created.firstName ?? (fullName.isEmpty ? created.code : fullName),
-          size: 208,
-        ),
-        actions: TemporaryQrPanel.actions(context, qr, onDone: _done),
-      ),
-    );
-  }
+  /// Added, but in no company yet, so there is no QR to show.
+  Widget _setUp(BuildContext context, EmployeeSummary created) => JitanSidePanel(
+    onClose: _done,
+    title: context.t(AdminTextKeys.employeeAddTitle),
+    body: Text(context.t(AdminTextKeys.employeeAddCompanyLater)),
+    actions: [JitanPrimaryButton(label: context.t(AdminTextKeys.temporaryQrDone), onPressed: _done)],
+  );
 
   String? _error(String field) {
     final key = _controller.fieldErrors[field];

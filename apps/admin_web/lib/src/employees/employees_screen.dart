@@ -157,7 +157,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         final used = await showTemporaryQrDialog(
           context,
           employeesApi: widget.api,
-          employee: details,
+          employee: qrEmployeeOf(details),
           purpose: recovery ? TemporaryQrPurpose.recovery : TemporaryQrPurpose.onboarding,
         );
         if (used) _say(done);
@@ -171,7 +171,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         final used = await showTemporaryQrDialog(
           context,
           employeesApi: widget.api,
-          employee: details,
+          employee: qrEmployeeOf(details),
           purpose: TemporaryQrPurpose.recovery,
         );
         if (used) _say(done);
