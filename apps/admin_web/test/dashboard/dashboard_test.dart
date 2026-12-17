@@ -424,6 +424,40 @@ void main() {
       expect(find.text('Jan'), findsNothing, reason: 'the chooser closed');
     });
 
+    testWidgets('each side keeps its own month: Jan 2025 on the left, Dec 2025 on the right', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      await tester.tap(find.text('Last 7 days'));
+      await tester.pumpAndSettle();
+
+      Future<void> choose(String shown, String month, {int yearsBack = 1}) async {
+        await tester.tap(find.text(shown));
+        await tester.pump();
+        for (var i = 0; i < yearsBack; i++) {
+          await tester.tap(find.byTooltip('Previous year'));
+          await tester.pump();
+        }
+        await tester.tap(find.text(month));
+        await tester.pump();
+      }
+
+      await choose('September 2026', 'Jan');
+      expect(find.text('January 2025'), findsOneWidget);
+      expect(find.text('October 2026'), findsOneWidget, reason: 'the right side stayed');
+
+      await choose('October 2026', 'Dec');
+      expect(find.text('January 2025'), findsOneWidget, reason: 'the left side stayed');
+      expect(find.text('December 2025'), findsOneWidget);
+
+      // A period from one to the other, in two clicks.
+      await tester.tap(find.text('20').first);
+      await tester.pump();
+      await tester.tap(find.text('10').last);
+      await tester.pump();
+      expect(find.textContaining('20 Jan – 10 Dec 2025', findRichText: true), findsOneWidget);
+      expect(find.text('January 2025'), findsOneWidget);
+      expect(find.text('December 2025'), findsOneWidget);
+    });
+
     testWidgets('a shortcut reached with the keyboard gets an outline, not the fill of the chosen one', (tester) async {
       await _pump(tester, FakeDashboardApi());
       await tester.tap(find.text('Last 7 days'));

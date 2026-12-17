@@ -78,6 +78,17 @@ class _PeriodPickerState extends State<_PeriodPicker> {
   /// The month on the right (the only one when narrow).
   late DateTime _month = DateTime(_to.year, _to.month);
 
+  /// The month on the left when wide. Its own, always before [_month] but
+  /// not always just before: Start and End can be months or years apart,
+  /// and choosing one side's month never moves the other's to its year.
+  late DateTime _left = _leftFor(_from, _month);
+
+  /// The start's month when it is before [right], else the month before it.
+  static DateTime _leftFor(DateTime from, DateTime right) {
+    final start = DateTime(from.year, from.month);
+    return start.isBefore(right) ? start : DateTime(right.year, right.month - 1);
+  }
+
   /// The end the next click on a day sets; its field has the dark border.
   _End _active = _End.start;
 
@@ -147,13 +158,27 @@ class _PeriodPickerState extends State<_PeriodPicker> {
     if (_mayApply) Navigator.of(context).pop(_draft);
   }
 
-  /// Brings [date]'s month into view; a start goes to the left month.
+  /// Brings [date]'s month into view; a start goes to the left month, an
+  /// end to the right one, and the other side stays where it is.
   void _show(DateTime date, {required bool asStart}) {
     final month = DateTime(date.year, date.month);
-    final left = DateTime(_month.year, _month.month - 1);
-    if (month == _month || (widget.wide && month == left)) return;
-    final target = widget.wide && asStart ? DateTime(month.year, month.month + 1) : month;
-    _month = target.isAfter(_thisMonth) ? _thisMonth : target;
+    if (month == _month || (widget.wide && month == _left)) return;
+    widget.wide && asStart ? _showLeft(month) : _showRight(month);
+  }
+
+  /// The right month becomes [month] (never after this one); the left one
+  /// moves only when it would no longer be before it.
+  void _showRight(DateTime month) {
+    _month = month.isAfter(_thisMonth) ? _thisMonth : month;
+    if (!_left.isBefore(_month)) _left = DateTime(_month.year, _month.month - 1);
+  }
+
+  /// The left month becomes [month] (never this one or later); the right one
+  /// moves only when it would no longer be after it.
+  void _showLeft(DateTime month) {
+    final latest = DateTime(_thisMonth.year, _thisMonth.month - 1);
+    _left = month.isAfter(latest) ? latest : month;
+    if (!_month.isAfter(_left)) _month = DateTime(_left.year, _left.month + 1);
   }
 
   void _pickPreset(PeriodPreset preset) => setState(() {
@@ -166,6 +191,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
       _from = period.from;
       _to = period.to;
       _month = DateTime(_to.year, _to.month);
+      _left = _leftFor(_from, _month);
       _fillFields();
     }
   });
@@ -284,6 +310,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
   void _moveMonth(int by) => setState(() {
     _chooserOnLeft = null;
     _month = DateTime(_month.year, _month.month + by);
+    _left = DateTime(_left.year, _left.month + by);
   });
 
   bool get _atThisMonth => _month == _thisMonth;
@@ -477,8 +504,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
   Widget _monthChooser(DateTime shown, {required bool left}) {
     void choose(int month) => setState(() {
       final chosen = DateTime(_chooserYear, month);
-      final target = left && widget.wide ? DateTime(chosen.year, chosen.month + 1) : chosen;
-      _month = target.isAfter(_thisMonth) ? _thisMonth : target;
+      left && widget.wide ? _showLeft(chosen) : _showRight(chosen);
       _chooserOnLeft = null;
     });
     return DecoratedBox(
@@ -517,7 +543,10 @@ class _PeriodPickerState extends State<_PeriodPicker> {
                         child: _monthCell(
                           month,
                           selected: shown.year == _chooserYear && shown.month == month,
-                          enabled: !DateTime(_chooserYear, month).isAfter(_thisMonth),
+                          // The left month is always before the right one, so never this month.
+                          enabled: left && widget.wide
+                              ? DateTime(_chooserYear, month).isBefore(_thisMonth)
+                              : !DateTime(_chooserYear, month).isAfter(_thisMonth),
                           onTap: () => choose(month),
                         ),
                       ),
@@ -659,7 +688,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
                       children: [
                         Expanded(
                           child: _monthView(
-                            DateTime(_month.year, _month.month - 1),
+                            _left,
                             left: true,
                             previous: true,
                             next: false,
