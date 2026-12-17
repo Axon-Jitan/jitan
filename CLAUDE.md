@@ -277,7 +277,7 @@ no schedule; several: kept while it belongs to one, else HR picks "Schedules com
 Modules waiting on ERD gaps, not to be built until resolved: `devices` (GAP-05),
 `exceptions` (GAP-08, detection-only is fine). `visitors` runs on a proposed table in the local
 database only (GAP-10) and exists only with `JITAN_DEV_VISITORS=true`: a visitor is not a user
-and has no company, checks in and out at an office terminal (`/terminal/visits…`, the tablet's
+and has no company, checks in and out at any terminal for now (`/terminal/visits…`, the tablet's
 secret), and is found again only by the phone number given on arrival, compared by its digits
 in the server. HR sees them at `/visitors` (not company-scoped, like terminals). `GET
 /features` and `TerminalInfo.visitors` tell clients whether visitors exist; without them the

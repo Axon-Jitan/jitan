@@ -282,11 +282,12 @@ void main() {
     );
   });
 
-  test('visitors check in only at an office terminal that is switched on', () async {
+  test('visitors check in at every terminal that is switched on', () async {
     if (notHere() case final reason?) return markTestSkipped(reason);
     expect(VisitService.offeredAt(reception), isTrue);
-    expect(VisitService.offeredAt(van), isFalse);
-    await expectLater(visits.checkIn(van, arriving(phone())), refusedWith(404, ApiErrorCode.notFound));
+    expect(VisitService.offeredAt(van), isTrue);
+    final inVan = await visits.checkIn(van, arriving(phone()));
+    expect(inVan.name, 'Sarah Johnson');
 
     await terminals.setActive(hr, reception.id, active: false);
     final off = (await const TerminalRepository().find(db, reception.id))!;

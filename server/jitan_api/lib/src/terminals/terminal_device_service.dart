@@ -47,8 +47,8 @@ class TerminalDeviceService {
   /// (D42), so a scan is sent when it happens (review H1).
   final Duration maxScanAge;
 
-  /// Whether this server has visitors (GAP-10); the office terminals then
-  /// offer them.
+  /// Whether this server has visitors (GAP-10); every terminal then offers
+  /// them (for now, product owner 2026-12-17).
   final bool visitors;
 
   /// How far ahead of the server's clock a scan may be.

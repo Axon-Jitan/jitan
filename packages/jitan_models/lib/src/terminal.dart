@@ -191,8 +191,8 @@ class TerminalInfo {
   final String name;
   final bool canScan;
 
-  /// Whether visitors can check in here: an office terminal, on a server
-  /// that has the proposed visitor table (GAP-10, D18).
+  /// Whether visitors can check in here: for now any terminal, on a server
+  /// that has the proposed visitor table (GAP-10).
   final bool visitors;
 
   Map<String, Object?> toJson() => {'id': id, 'name': name, 'canScan': canScan, 'visitors': visitors};

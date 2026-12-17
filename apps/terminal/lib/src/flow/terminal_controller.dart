@@ -269,7 +269,7 @@ class TerminalController extends ChangeNotifier {
     }
   }
 
-  /// Whether visitors check in here: an office terminal that is switched on,
+  /// Whether visitors check in here: a terminal that is switched on,
   /// on a server that has visitors.
   bool get offersVisitors => (_terminal?.visitors ?? false) && (_terminal?.canScan ?? false);
 

@@ -11,7 +11,7 @@ import '../terminals/terminal_repository.dart';
 import '../time_registration/workplace_clock.dart';
 import 'visit_repository.dart';
 
-/// Visitors (roadmap §29, D18): they check in and out at an office terminal,
+/// Visitors (roadmap §29, D18): they check in and out at a terminal (for now any),
 /// and HR sees who is inside. A visitor is not a user and belongs to no
 /// company. The tablet learns nothing it wasn't told: a visit is found again
 /// only by the phone number given on arrival, compared by its digits here,
@@ -47,8 +47,9 @@ class VisitService {
   final WorkplaceClock _clock;
   final DateTime Function() _now;
 
-  /// Whether visitors check in at [terminal]: the office terminals (D18).
-  static bool offeredAt(TerminalRow terminal) => terminal.type.name == TerminalRepository.officeTypeName;
+  /// Whether visitors check in at [terminal]: for now every terminal, office,
+  /// workshop and vehicle alike (product owner, 2026-12-17; was office only, D18).
+  static bool offeredAt(TerminalRow terminal) => true;
 
   Future<TabletVisit> checkIn(TerminalRow terminal, VisitCheckInRequest request) async {
     _checkTerminal(terminal);

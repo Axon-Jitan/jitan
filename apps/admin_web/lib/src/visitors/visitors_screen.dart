@@ -11,8 +11,8 @@ import 'visitors_controller.dart';
 import 'visitors_table.dart';
 
 /// HR/Admin "Visitors" (Figma `1758:2`, a visit `1758:252`): who is inside,
-/// who came today and who came earlier. Visitors check in at an office
-/// terminal themselves, so nothing is added here; HR only checks out someone
+/// who came today and who came earlier. Visitors check in at a terminal
+/// themselves, so nothing is added here; HR only checks out someone
 /// who left without doing so. A visitor belongs to no company.
 class VisitorsScreen extends StatefulWidget {
   const VisitorsScreen({super.key, required this.api});

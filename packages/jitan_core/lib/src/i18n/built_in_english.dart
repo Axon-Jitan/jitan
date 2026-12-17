@@ -1364,7 +1364,7 @@ const builtInEnglish = <String, String>{
   'visitors.loading': 'Loading visitors…',
   'visitors.loadFailed': 'Visitors could not be loaded.',
   'visitors.empty.title': 'No visitors yet',
-  'visitors.empty.text': 'Visitors check in at an office terminal. They appear here when they do.',
+  'visitors.empty.text': 'Visitors check in at a terminal. They appear here when they do.',
   'visitors.none.here.title': 'Nobody is visiting right now',
   'visitors.none.here.text': 'Everyone who came has checked out.',
   'visitors.none.today.title': 'No visitors today',

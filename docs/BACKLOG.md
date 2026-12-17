@@ -600,7 +600,7 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   list, `1758:252` a visit; GAP-10). Built on a proposed table, `tblVisit` and
   `tblEventLog.visitID`, in the local database only (PROPOSED_TABLES), and only with
   `JITAN_DEV_VISITORS=true`, which production refuses: IT's database has no such table
-  yet. A visitor is not a user and has no company. **Tablet** (office terminals only):
+  yet. A visitor is not a user and has no company. **Tablet** (office terminals only; every terminal since 2026-12-17):
   "I'm a visitor" under the camera, then arriving or leaving. Arriving is two steps of
   one size (who are you: name, phone, company optional; who are you visiting: their name
   as typed, number plate optional), then "Welcome, Sarah". Leaving: the phone number
@@ -623,6 +623,9 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   sooner: HR's Remove photo beside it in the side panel asks first (Figma `1760:2`,
   `1760:103`), then the server clears it and audits it under HR's name, and the circle
   shows the initials.
+- 2026-12-17, **Visitors at every terminal, for now** (product owner). Office, workshop
+  and vehicle terminals all offer "I'm a visitor" (was office only, D18). The rule stays
+  in one place, `VisitService.offeredAt`, so it can be narrowed again later.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 
