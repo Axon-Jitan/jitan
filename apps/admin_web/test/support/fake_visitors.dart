@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 
@@ -12,6 +14,7 @@ Visit visit({
   String day = '2026-12-16',
   String arrivalLocal = '09:48',
   String? departureLocal,
+  bool hasPhoto = false,
 }) => Visit(
   id: id,
   name: name,
@@ -26,6 +29,7 @@ Visit visit({
   arrivalLocal: arrivalLocal,
   departureLocal: departureLocal,
   terminalName: 'Almeco Reception',
+  hasPhoto: hasPhoto,
 );
 
 /// Stand-in for [VisitorsApi].
@@ -37,6 +41,10 @@ class FakeVisitorsApi implements VisitorsApi {
   ApiClientException? failCheckOut;
   final checkedOut = <int>[];
 
+  /// The photos the server still keeps, by visit.
+  Map<int, Uint8List> photos = {};
+  final photosAsked = <int>[];
+
   @override
   Future<ServerFeatures> features() async => ServerFeatures(visitors: offered);
 
@@ -44,6 +52,12 @@ class FakeVisitorsApi implements VisitorsApi {
   Future<List<Visit>> list() async {
     if (fail case final failure?) throw failure;
     return visits;
+  }
+
+  @override
+  Future<Uint8List?> photo(Visit of) async {
+    photosAsked.add(of.id);
+    return photos[of.id];
   }
 
   @override

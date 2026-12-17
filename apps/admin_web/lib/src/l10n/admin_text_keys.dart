@@ -761,6 +761,7 @@ abstract final class AdminTextKeys {
   static const visitorsPlate = 'visitors.plate';
   static const visitorsNotYet = 'visitors.notYet';
   static const visitorsTerminal = 'visitors.terminal';
+  static const visitorsPhoto = 'visitors.photo';
   static const visitorsCheckOut = 'visitors.checkOut';
   static const visitorsCheckedOut = 'visitors.checkedOut';
   static const visitorsCheckOutFailed = 'visitors.checkOutFailed';

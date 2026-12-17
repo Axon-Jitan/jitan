@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'dart:convert';
 
@@ -186,8 +187,9 @@ void main() {
 
     testWidgets('Visitors, a visit, no matches and no visitors at $width px', (tester) async {
       final api = FakeVisitorsApi()
+        ..photos = {1: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])}
         ..visits = [
-          visit(),
+          visit(hasPhoto: true),
           visit(
             id: 2,
             name: 'A visitor with a really rather long name indeed, and then some more of it',

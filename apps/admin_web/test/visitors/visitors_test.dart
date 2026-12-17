@@ -1,4 +1,5 @@
 import 'package:admin_web/src/visitors/visitors_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -115,6 +116,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Left at 10:05'), findsOneWidget);
     expect(find.text('Check out'), findsNothing);
+  });
+
+  testWidgets('the panel shows their face while the server keeps it, and their initials otherwise', (tester) async {
+    api.visits = [visit(hasPhoto: true), visit(id: 2, name: 'Marc Peeters', company: null)];
+    api.photos = {1: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0])};
+    await pump(tester);
+
+    await tester.tap(find.text('Sarah Johnson'));
+    await tester.pumpAndSettle();
+    expect(api.photosAsked, [1]);
+    final face = tester.widget<Image>(find.byType(Image));
+    expect(face.semanticLabel, 'Photo of Sarah Johnson');
+    expect((face.image as MemoryImage).bytes, api.photos[1]);
+    await tester.tap(find.byIcon(Icons.close).last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Marc Peeters'));
+    await tester.pumpAndSettle();
+    expect(api.photosAsked, [1], reason: 'no photo, so nothing is asked');
+    expect(find.text('MP'), findsOneWidget);
   });
 
   testWidgets('a check-out that fails says so and changes nothing', (tester) async {
