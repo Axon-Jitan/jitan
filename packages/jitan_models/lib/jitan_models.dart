@@ -3,6 +3,7 @@ library;
 
 export 'src/activity.dart';
 export 'src/api_error.dart';
+export 'src/birthday.dart';
 export 'src/auth.dart';
 export 'src/company_summary.dart';
 export 'src/create_employee_request.dart';

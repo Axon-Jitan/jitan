@@ -74,6 +74,7 @@ class DashboardPerson {
     this.plannedStart,
     this.start,
     this.finish,
+    this.birthdayToday = false,
   });
 
   factory DashboardPerson.fromJson(Map<String, Object?> json) => DashboardPerson(
@@ -85,6 +86,7 @@ class DashboardPerson {
     plannedStart: json.readOptionalString('plannedStart'),
     start: json.readOptionalString('start'),
     finish: json.readOptionalString('finish'),
+    birthdayToday: json.readOptionalBool('birthdayToday') ?? false,
   );
 
   final int id;
@@ -92,6 +94,9 @@ class DashboardPerson {
   final String? lastName;
   final String code;
   final DashboardPersonStatus status;
+
+  /// It is their birthday today: they come first, with a 🎂.
+  final bool birthdayToday;
 
   /// When their schedule starts today; `null` without a start in it.
   final String? plannedStart;
@@ -109,6 +114,43 @@ class DashboardPerson {
     'plannedStart': plannedStart,
     'start': start,
     'finish': finish,
+    if (birthdayToday) 'birthdayToday': true,
+  };
+}
+
+/// Someone whose birthday falls in the next [Dashboard.birthdayDays] days.
+class DashboardBirthday {
+  const DashboardBirthday({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    required this.code,
+    required this.date,
+  });
+
+  factory DashboardBirthday.fromJson(Map<String, Object?> json) => DashboardBirthday(
+    id: json.readInt('id'),
+    firstName: json.readOptionalString('firstName'),
+    lastName: json.readOptionalString('lastName'),
+    code: json.readString('code'),
+    date: TimeRecordDay.parseDate(json.readString('date')),
+  );
+
+  final int id;
+  final String? firstName;
+  final String? lastName;
+  final String code;
+
+  /// The workplace day they celebrate it (29 February falls on 28 February
+  /// in other years).
+  final DateTime date;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'firstName': firstName,
+    'lastName': lastName,
+    'code': code,
+    'date': TimeRecordDay.dateText(date),
   };
 }
 
@@ -169,6 +211,7 @@ class Dashboard {
     required this.correctionsWaiting,
     this.travelMinutes = 0,
     this.setupFinished = true,
+    this.birthdays = const [],
   });
 
   factory Dashboard.fromJson(Map<String, Object?> json) => Dashboard(
@@ -189,6 +232,9 @@ class Dashboard {
     correctionsWaiting: json.readInt('correctionsWaiting'),
     travelMinutes: json.readOptionalInt('travelMinutes') ?? 0,
     setupFinished: json.readOptionalBool('setupFinished') ?? true,
+    birthdays: json['birthdays'] == null
+        ? const []
+        : json.readObjectList('birthdays').map(DashboardBirthday.fromJson).toList(),
   );
 
   /// The longest period the Dashboard takes.
@@ -199,14 +245,17 @@ class Dashboard {
   static const correctionsDays = 62;
 
   /// How many people the Today list holds at most; Time records has everyone.
-  static const peopleShown = 7;
+  static const peopleShown = 12;
+
+  /// The days the Birthdays card looks ahead, today included.
+  static const birthdayDays = 7;
 
   // Today, whatever the period.
   final int working;
   final int finished;
   final int notStarted;
 
-  /// The first [peopleShown] of today: who has not started, then who is
+  /// The first [peopleShown] of today: birthdays first, then who has not started, then who is
   /// working, then who finished.
   final List<DashboardPerson> people;
 
@@ -237,6 +286,10 @@ class Dashboard {
   /// so, once (product owner, 2026-11-12).
   final bool setupFinished;
 
+  /// Birthdays from today to [birthdayDays] days on, soonest first; empty
+  /// where the server has no birthdays.
+  final List<DashboardBirthday> birthdays;
+
   int get employeesNotSetUp => employees - employeesSetUp;
 
   /// Everyone scheduled today.
@@ -258,5 +311,6 @@ class Dashboard {
     'correctionsWaiting': correctionsWaiting,
     'travelMinutes': travelMinutes,
     'setupFinished': setupFinished,
+    'birthdays': [for (final birthday in birthdays) birthday.toJson()],
   };
 }

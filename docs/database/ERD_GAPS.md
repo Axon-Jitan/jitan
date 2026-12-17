@@ -327,6 +327,26 @@ Built on IT's tables on 2026-11-10 (that ERD is in `jitandev`); the proposed `tb
    photo is kept one week in `tblVisit.visitPhoto` (product owner, 2026-12-17,
    PRODUCT-CLARIFY-VISITOR-PHOTO). Still open with IT: the table itself.
 
+## GAP-17: Birthdays
+**ERD GAP — IT will add it** (product owner, 2026-12-17) · Status: `OPEN` · proposed columns
+added to the **local** database only (`dev/local-db/proposals/birthdays.sql`)
+
+1. **Requirement:** HR enters an employee's birthday in Add employee (day and month, no
+   year: product owner, 2026-12-17). The Dashboard shows the birthdays of the next 7 days
+   and puts whose birthday it is first in Today with a 🎂; the employee's app and website
+   wish them a happy birthday on the day (Figma `1773:2`, `1773:223`, `1773:437`, `1773:603`).
+2. **Considered:** `tblUser` (no date of birth), `tblConfiguration` /
+   `tblUserConfiguration` (settings, not personal data; CLARIFY-15), `tblEventLog` (audit).
+3. **Why not:** nothing in the ERD holds a date of birth.
+4. **Proposed:** `tblUser.userBirthDay TINYINT NULL` and `tblUser.userBirthMonth TINYINT
+   NULL`, both NULL when unknown. The server uses them only with `JITAN_DEV_BIRTHDAYS=true`,
+   which production refuses; without it Add employee has no Birthday field and the Dashboard
+   no Birthdays card. If IT prefers one `DATE` column, the repository
+   (`birthdays/birthday_repository.dart`) is the only place that changes.
+5. **Decisions:** 29 February is celebrated on 28 February in other years. A birthday is
+   personal data: never logged; an employee's own account (`GET /me`) carries only their
+   own. It cannot be changed after Add employee until employee details can be edited.
+
 ## GAP-11: Employee location
 **Status:** `DEFERRED` · not needed now (product owner, 2026-11-09). Nothing to ask IT; the
 Location column stays empty.

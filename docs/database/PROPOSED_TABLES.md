@@ -60,6 +60,15 @@ the activity types are `Activity – Work`, `Activity – Client on site`,
 To ask IT: whether they add these as they are, or prefer another shape (for instance the
 host as a `userID`, or the face photo kept outside the database).
 
+## Birthdays (GAP-17, product owner 2026-12-17), IT will add them
+
+[birthdays.sql](../../dev/local-db/proposals/birthdays.sql), local database only:
+
+- `tblUser.userBirthDay TINYINT NULL` (1..31) and `tblUser.userBirthMonth TINYINT NULL`
+  (1..12): day and month of birth, no year. Both NULL when HR entered none.
+
+To ask IT: whether they add these as they are or as one `DATE` column.
+
 ## Not needed
 
 Kilometres are calculated, never stored (D23). Reports are calculated when opened (D24).

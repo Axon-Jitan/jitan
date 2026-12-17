@@ -105,6 +105,39 @@ void main() {
     expect(d.people, hasLength(Dashboard.peopleShown));
   });
 
+  test('birthdays: the next 7 days, soonest first; whose birthday it is comes first today', () async {
+    final app = _app();
+    app.timeRecords.rows = [..._start(11, 22, 8)];
+    app.birthdays.birthdays.addAll({
+      12: Birthday.of(25, 10)!, // Sunday
+      13: Birthday.of(22, 10)!, // today
+      11: Birthday.of(28, 10)!, // the 7th day
+    });
+    final d = await _dashboard(app);
+    expect(d.birthdays.map((b) => (b.code, TimeRecordDay.dateText(b.date))), [
+      ('CCC', '2026-10-22'),
+      ('BBB', '2026-10-25'),
+      ('AAA', '2026-10-28'),
+    ]);
+    expect(d.people.map((p) => (p.code, p.birthdayToday)), [('CCC', true), ('BBB', false), ('AAA', false)]);
+
+    app.birthdays.birthdays[11] = Birthday.of(29, 10)!;
+    expect((await _dashboard(app)).birthdays.map((b) => b.code), ['CCC', 'BBB'], reason: 'the 8th day is next week');
+  });
+
+  test('birthdays: 29 February falls on 28 February in a year without one, and the year turns', () async {
+    final app = _app()..now = DateTime.utc(2027, 2, 26, 10);
+    app.birthdays.birthdays.addAll({11: Birthday.of(29, 2)!, 12: Birthday.of(1, 3)!});
+    expect((await _dashboard(app, from: '2027-02-26', to: '2027-02-26')).birthdays.map((b) => (b.code, TimeRecordDay.dateText(b.date))), [
+      ('AAA', '2027-02-28'),
+      ('BBB', '2027-03-01'),
+    ]);
+
+    final december = _app()..now = DateTime.utc(2026, 12, 30, 10);
+    december.birthdays.birthdays[11] = Birthday.of(2, 1)!;
+    expect((await _dashboard(december, from: '2026-12-30', to: '2026-12-30')).birthdays.map((b) => TimeRecordDay.dateText(b.date)), ['2027-01-02']);
+  });
+
   test('today\'s people: nobody on a day off, and never a deactivated employee', () async {
     final app = _app()..now = _at(23, 10);
     expect((await _dashboard(app)).people, isEmpty, reason: 'nobody is scheduled on Friday');

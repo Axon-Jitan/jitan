@@ -1,3 +1,4 @@
+import 'birthday.dart';
 import 'json_reading.dart';
 
 /// One employee as shown in the HR/Admin "Employee details" modal, within a
@@ -22,6 +23,7 @@ class EmployeeDetails {
     required this.isActive,
     required this.isActivated,
     this.accessResetPending = false,
+    this.birthday,
   });
 
   factory EmployeeDetails.fromJson(Map<String, Object?> json) => EmployeeDetails(
@@ -36,6 +38,7 @@ class EmployeeDetails {
         isActive: json.readBool('isActive'),
         isActivated: json.readBool('isActivated'),
         accessResetPending: json.readOptionalBool('accessResetPending') ?? false,
+        birthday: json.readOptionalBirthday('birthday'),
       );
 
   final int id;
@@ -55,7 +58,11 @@ class EmployeeDetails {
   /// password yet: a temporary **recovery** QR applies, not an onboarding QR.
   final bool accessResetPending;
 
-  EmployeeDetails copyWith({bool? accessResetPending}) => EmployeeDetails(
+  /// Day and month of birth, when HR entered one and the server has
+  /// birthdays.
+  final Birthday? birthday;
+
+  EmployeeDetails copyWith({bool? accessResetPending, Birthday? birthday}) => EmployeeDetails(
         id: id,
         companyId: companyId,
         companyName: companyName,
@@ -67,6 +74,7 @@ class EmployeeDetails {
         isActive: isActive,
         isActivated: isActivated,
         accessResetPending: accessResetPending ?? this.accessResetPending,
+        birthday: birthday ?? this.birthday,
       );
 
   Map<String, Object?> toJson() => {
@@ -81,5 +89,6 @@ class EmployeeDetails {
         'isActive': isActive,
         'isActivated': isActivated,
         'accessResetPending': accessResetPending,
+        if (birthday case final birthday?) 'birthday': birthday.toJson(),
       };
 }

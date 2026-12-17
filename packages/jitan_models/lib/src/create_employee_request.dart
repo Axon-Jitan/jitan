@@ -1,3 +1,4 @@
+import 'birthday.dart';
 import 'json_reading.dart';
 
 /// Body of `POST /companies/{companyId}/employees`.
@@ -15,6 +16,7 @@ class CreateEmployeeRequest {
     this.companyIds = const [],
     this.groupIds = const [],
     this.scheduleGroupId,
+    this.birthday,
   });
 
   factory CreateEmployeeRequest.fromJson(Map<String, Object?> json) => CreateEmployeeRequest(
@@ -26,6 +28,7 @@ class CreateEmployeeRequest {
         companyIds: json[fieldCompanyIds] == null ? const [] : json.readIntList(fieldCompanyIds),
         groupIds: json[fieldGroupIds] == null ? const [] : json.readIntList(fieldGroupIds),
         scheduleGroupId: json.readOptionalInt(fieldScheduleGroupId),
+        birthday: json.readOptionalBirthday(fieldBirthday),
       );
 
   /// `tblUser.userName`.
@@ -56,6 +59,10 @@ class CreateEmployeeRequest {
   /// employee follows it anyway.
   final int? scheduleGroupId;
 
+  /// Day and month of birth (proposed `tblUser.userBirthDay`/`userBirthMonth`),
+  /// only where the server has birthdays ([ServerFeatures.birthdays]).
+  final Birthday? birthday;
+
   /// Field names, for [ApiError.field].
   static const fieldFirstName = 'firstName';
   static const fieldLastName = 'lastName';
@@ -65,6 +72,7 @@ class CreateEmployeeRequest {
   static const fieldCompanyIds = 'companyIds';
   static const fieldGroupIds = 'groupIds';
   static const fieldScheduleGroupId = 'scheduleGroupId';
+  static const fieldBirthday = 'birthday';
 
   /// Longest values the database stores, in characters (Unicode code points,
   /// as MySQL counts them: use `value.runes.length`). From IT's `tblUser`:
@@ -85,5 +93,6 @@ class CreateEmployeeRequest {
         if (companyIds.isNotEmpty) fieldCompanyIds: companyIds,
         if (groupIds.isNotEmpty) fieldGroupIds: groupIds,
         fieldScheduleGroupId: scheduleGroupId,
+        if (birthday case final birthday?) fieldBirthday: birthday.toJson(),
       };
 }

@@ -9,6 +9,7 @@ import 'package:jitan_api/src/activities/activity_service.dart';
 import 'package:jitan_api/src/activities/trip_kilometres.dart';
 import 'package:jitan_api/src/audit/audit_log_repository.dart';
 import 'package:jitan_api/src/auth/authorizer.dart';
+import 'package:jitan_api/src/birthdays/birthday_repository.dart';
 import 'package:jitan_api/src/auth/development_identity_middleware.dart';
 import 'package:jitan_api/src/auth/development_permission_evaluator.dart';
 import 'package:jitan_api/src/auth/credential_repository.dart';
@@ -308,7 +309,14 @@ Future<void> main() async {
   );
   // Which tablets checked in lately: kept in memory only (GAP-09).
   final terminalPresence = TerminalPresence();
+  // PROPOSAL (ERD_GAPS GAP-17): birthdays, on two tblUser columns only in
+  // the local development database.
+  final birthdays = config.devBirthdays ? BirthdayRepository(db) : null;
+  if (birthdays != null) {
+    _log.warning('JITAN_DEV_BIRTHDAYS: using the proposed tblUser birthday columns (GAP-17, local database only).');
+  }
   final employeeService = EmployeeService(
+    birthdays: birthdays,
     employees: EmployeeRepository(db),
     companies: companyRepository,
     groups: groupRepository,
@@ -483,7 +491,7 @@ Future<void> main() async {
     ),
     lists: FixedListRoutes(authorizer, fixedLists),
     terminalDevices: TerminalDeviceRoutes(terminalDeviceService),
-    visitors: VisitRoutes(authorizer, visitService),
+    visitors: VisitRoutes(authorizer, visitService, birthdays: birthdays != null),
     visitorDevices: VisitDeviceRoutes(terminalDeviceService, visitService),
     schedules: ScheduleRoutes(
       authorizer,
@@ -521,6 +529,7 @@ Future<void> main() async {
         companies: companyRepository,
         clock: workplaceClock,
         setupFinished: () async => (await fixedLists.overview()).lists.every((list) => list.isReady),
+        birthdays: birthdays,
       ),
       ProjectReportService(
         days: timeRecordService,
@@ -545,6 +554,7 @@ Future<void> main() async {
         sessions: sessions,
         hasher: hasher,
       ),
+      birthdays,
     ),
     authentication: authentication,
   );

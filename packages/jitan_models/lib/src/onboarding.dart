@@ -1,3 +1,4 @@
+import 'birthday.dart';
 import 'json_reading.dart';
 
 /// Body of `POST /onboarding/start`: the scanned temporary onboarding QR
@@ -69,6 +70,7 @@ class EmployeeAccount {
     required this.code,
     required this.companies,
     this.roles = const [],
+    this.birthday,
   });
 
   factory EmployeeAccount.fromJson(Map<String, Object?> json) => EmployeeAccount(
@@ -77,6 +79,7 @@ class EmployeeAccount {
         code: json.readString('code'),
         companies: json.readStringList('companies'),
         roles: json['roles'] == null ? const [] : json.readStringList('roles'),
+        birthday: json.readOptionalBirthday('birthday'),
       );
 
   final String? firstName;
@@ -92,12 +95,17 @@ class EmployeeAccount {
   /// level first: "HR", "Admin". Shown, never used to decide access (§18).
   final List<String> roles;
 
+  /// The person's own birthday, for the greeting on that day. Only their own
+  /// (`GET /me`), only where the server has birthdays.
+  final Birthday? birthday;
+
   Map<String, Object?> toJson() => {
         'firstName': firstName,
         'lastName': lastName,
         'code': code,
         'companies': companies,
         'roles': roles,
+        if (birthday case final birthday?) 'birthday': birthday.toJson(),
       };
 }
 

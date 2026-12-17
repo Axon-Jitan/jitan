@@ -85,7 +85,9 @@ class TestApp {
     Set<int> activeUserIds = const {1},
     bool allowPermissions = true,
     Set<String> corsOrigins = const {},
+    bool birthdaysOn = true,
   }) {
+    final birthdayStore = birthdaysOn ? birthdays : null;
     permissions = FixedPermissionEvaluator(allow: allowPermissions);
     users = FakeUserRepository(activeUserIds, passwordHashes: onboarding.passwordHashes, onboarding: onboarding);
     onboarding.audit = audit;
@@ -102,6 +104,7 @@ class TestApp {
       accounts: onboarding,
       personalQrCode: () => 'QR-${++_qrCounter}',
       scheduleSync: scheduleSync,
+      birthdays: birthdayStore,
     );
     final terminalDeviceService = TerminalDeviceService(
     terminals: const TerminalRepository(),
@@ -247,7 +250,7 @@ class TestApp {
         ),
       ),
       terminalDevices: TerminalDeviceRoutes(terminalDeviceService),
-      visitors: VisitRoutes(Authorizer(permissions), null),
+      visitors: VisitRoutes(Authorizer(permissions), null, birthdays: birthdaysOn),
       visitorDevices: VisitDeviceRoutes(terminalDeviceService, null),
       // Not called by these tests: projects are tested against MySQL.
       projects: ProjectRoutes(
@@ -276,6 +279,7 @@ class TestApp {
           employees: employees,
           companies: companies,
           clock: WorkplaceClock('Europe/Brussels'),
+          birthdays: birthdayStore,
           now: () => now,
         ),
         // Not called by these tests: the project report is tested against MySQL.
@@ -308,6 +312,7 @@ class TestApp {
           sessions: sessions,
           hasher: hasher,
         ),
+        birthdayStore,
       ),
       authentication: [
         TokenAuthenticationMiddleware(tokens: sessions, users: users).middleware,
@@ -365,6 +370,7 @@ class TestApp {
   final onboarding = FakeOnboardingRepository();
   late final credentials = FakeCredentialRepository(onboarding);
   final unusedExecutor = UnusedExecutor();
+  final birthdays = FakeBirthdayRepository();
 
   /// Group-page reads; replace with a fake to test them.
   late GroupMemberRepository groupMembers = GroupMemberRepository(unusedExecutor);

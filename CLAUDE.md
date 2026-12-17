@@ -77,7 +77,9 @@ recorded in [PROPOSED_TABLES.md](docs/database/PROPOSED_TABLES.md) for IT to add
 one: a project is a `tblAddress` row of the kind "Project location", and an activity is a
 `tblTimeReg` row of an "Activity – …" type whose `addressID` is its project or place (D44).
 Visitors are built on one (2026-12-16, GAP-10): `tblVisit` and `tblEventLog.visitID`, used only
-with `JITAN_DEV_VISITORS=true`, which production refuses. Anything else still follows the
+with `JITAN_DEV_VISITORS=true`, which production refuses. Birthdays too (2026-12-17, GAP-17):
+`tblUser.userBirthDay`/`userBirthMonth`, only with `JITAN_DEV_BIRTHDAYS=true`; personal data, never
+logged; `GET /me` carries only the person's own. Anything else still follows the
 steps below.
 
 Before adding any model, service, endpoint or query, map the concept to the ERD:

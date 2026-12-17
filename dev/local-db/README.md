@@ -11,6 +11,7 @@ that arrives, point the same settings at it and rerun the same tests.
 | `proposals/gap15_group_schedule.sql` | **Proposal, not in IT's database:** `tblGroupSchedule` and `tblEventLog.groupScheduleID` (ERD_GAPS GAP-15), sent to IT on 2026-10-21. Local only; changed or deleted when IT answers. To add it to an existing local database: `docker exec -i jitan-local-db-mysql-1 sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' < proposals/gap15_group_schedule.sql` |
 | `../../docs/database/reference_data.sql` | The fixed lists (registration and schedule types, days, roles, languages, event names). Loaded last; it skips rows that exist |
 | `proposals/gap10_visitors.sql` | **Proposal, not in IT's database:** `tblVisit` and `tblEventLog.visitID` (ERD_GAPS GAP-10, visitors, 2026-12-16). Local only; used with `JITAN_DEV_VISITORS=true`. Added to an existing local database the same way |
+| `proposals/birthdays.sql` | **Proposal, not in IT's database:** `tblUser.userBirthDay` and `userBirthMonth` (ERD_GAPS GAP-17, birthdays, 2026-12-17). Local only; used with `JITAN_DEV_BIRTHDAYS=true`. Added to an existing local database the same way |
 | `docker-compose.yml` | MySQL 8.4 on `127.0.0.1` only; loads schema + seed on first start |
 | `.env.example` | Connection settings; copy to `.env` (git-ignored) |
 | `with_local_db.py` | Runs a command with `JITAN_DB_*` / `JITAN_TEST_DB_*` set from `.env` |

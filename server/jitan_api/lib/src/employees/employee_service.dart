@@ -3,6 +3,7 @@ import 'package:jitan_models/jitan_models.dart';
 import '../audit/audit_event.dart';
 import '../audit/audit_log_repository.dart';
 import '../auth/credential_repository.dart';
+import '../birthdays/birthday_repository.dart';
 import '../companies/company_repository.dart';
 import '../database/database_exception.dart';
 import '../database/sql_executor.dart';
@@ -34,6 +35,7 @@ class EmployeeService {
     this._personalQrCode = newPersonalQrCode,
     required this._scheduleSync,
     this._schedules,
+    this._birthdays,
   });
 
   final EmployeeRepository _employees;
@@ -49,6 +51,10 @@ class EmployeeService {
 
   /// Reads each employee's hours for the list; `null` leaves them out.
   final ScheduleService? _schedules;
+
+  /// Birthdays (proposed columns, GAP-17); `null` where the server has none:
+  /// a birthday is then refused.
+  final BirthdayRepository? _birthdays;
 
   /// Longest accepted search text. Longer input is rejected, not truncated.
   static const maxSearchLength = 100;
@@ -98,9 +104,10 @@ class EmployeeService {
     await _requireCompany(companyId);
     final details =
         await _employees.findDetails(companyId, userId) ?? (throw ApiException.notFound('Employee $userId is not in company $companyId.'));
-    if (details.isActivated) return details;
+    final birthday = await _birthdays?.of(userId);
+    if (details.isActivated) return details.copyWith(birthday: birthday);
     final state = await _transactions.transaction((tx) => _setupState(tx, userId));
-    return details.copyWith(accessResetPending: state == AccountSetupState.resetPending);
+    return details.copyWith(accessResetPending: state == AccountSetupState.resetPending, birthday: birthday);
   }
 
   Future<AccountSetupState?> _setupState(SqlExecutor executor, int userId) async {
@@ -293,6 +300,10 @@ class EmployeeService {
     final otherCompanies = ({...request.companyIds}..remove(companyId)).toList()..sort();
     final groupIds = request.groupIds.toSet().toList()..sort();
     final scheduleGroupId = request.scheduleGroupId;
+    final birthday = request.birthday;
+    if (birthday != null && _birthdays == null) {
+      throw const ApiException.validation(CreateEmployeeRequest.fieldBirthday, 'Birthdays are not available yet.');
+    }
 
     if (companyId != null) {
       await _requireCompany(companyId);
@@ -336,6 +347,7 @@ class EmployeeService {
           groupIds: groupIds,
           scheduleGroupId: scheduleGroupId,
         );
+        if (birthday != null) await _birthdays!.set(tx, userId, birthday);
         return (companyId == null ? await _employees.findUnassigned(tx, userId) : await _employees.findInCompany(tx, companyId, userId)) ??
             (throw StateError('Created user $userId is not readable in company $companyId.'));
       });

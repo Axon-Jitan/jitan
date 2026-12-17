@@ -6,6 +6,7 @@ import '../auth/request_identity.dart';
 import '../http/api_exception.dart';
 import '../http/json_request.dart';
 import '../http/json_response.dart';
+import '../birthdays/birthday_repository.dart';
 import 'account_service.dart';
 import 'user_repository.dart';
 
@@ -18,11 +19,16 @@ import 'user_repository.dart';
 ///   response is a new session for this device (all others end)
 /// - `GET /me/terminal-qr`: the employee's Terminal QR (`TerminalQr`, My QR)
 ///   with `cache-control: no-store`; 404 when the account has none
+///
+/// The account carries the person's own birthday where the server has
+/// birthdays ([_birthdays], GAP-17), for the greeting on that day; nobody
+/// else's.
 class MeRoutes {
-  const MeRoutes(this._users, this._accounts);
+  const MeRoutes(this._users, this._accounts, [this._birthdays]);
 
   final UserRepository _users;
   final AccountService _accounts;
+  final BirthdayRepository? _birthdays;
 
   Router get router => Router()
     ..get('/me', _me)
@@ -49,6 +55,17 @@ class MeRoutes {
   Future<Response> _me(Request request) async {
     final account = await _users.account(request.identity.userId) ??
         (throw const ApiException.unauthenticated('The session is not valid. Sign in again.'));
-    return jsonResponse(account.toJson()).change(headers: const {'cache-control': 'no-store'});
+    final birthday = await _birthdays?.of(request.identity.userId);
+    final body = birthday == null
+        ? account
+        : EmployeeAccount(
+            firstName: account.firstName,
+            lastName: account.lastName,
+            code: account.code,
+            companies: account.companies,
+            roles: account.roles,
+            birthday: birthday,
+          );
+    return jsonResponse(body.toJson()).change(headers: const {'cache-control': 'no-store'});
   }
 }

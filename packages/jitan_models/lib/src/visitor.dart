@@ -304,15 +304,21 @@ class VisitListResponse {
 /// Response of `GET /features`: what this installation offers beyond IT's
 /// database, so a client shows only what works.
 class ServerFeatures {
-  const ServerFeatures({this.visitors = false});
+  const ServerFeatures({this.visitors = false, this.birthdays = false});
 
-  factory ServerFeatures.fromJson(Map<String, Object?> json) =>
-      ServerFeatures(visitors: json.readOptionalBool('visitors') ?? false);
+  factory ServerFeatures.fromJson(Map<String, Object?> json) => ServerFeatures(
+    visitors: json.readOptionalBool('visitors') ?? false,
+    birthdays: json.readOptionalBool('birthdays') ?? false,
+  );
 
   /// Visitors need the proposed `tblVisit` (GAP-10).
   final bool visitors;
 
-  Map<String, Object?> toJson() => {'visitors': visitors};
+  /// Birthdays need the proposed `tblUser.userBirthDay`/`userBirthMonth`
+  /// (GAP-16).
+  final bool birthdays;
+
+  Map<String, Object?> toJson() => {'visitors': visitors, 'birthdays': birthdays};
 }
 
 String? _blankToNull(String? value) {

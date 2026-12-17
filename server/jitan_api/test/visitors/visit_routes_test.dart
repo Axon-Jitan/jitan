@@ -10,7 +10,7 @@ void main() {
   test('GET /features says there are no visitors', () async {
     final app = TestApp();
 
-    expect(await jsonBody(await app.get('/features')), {'visitors': false});
+    expect(await jsonBody(await app.get('/features')), containsPair('visitors', false));
   });
 
   test('a visitor\'s photo needs the right to see visitors, and is not there without them', () async {

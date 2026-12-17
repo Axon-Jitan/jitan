@@ -3,6 +3,7 @@ import 'package:jitan_api/src/time_records/time_record_repository.dart';
 import 'package:jitan_api/src/time_registration/time_registration_write_repository.dart';
 import 'package:jitan_api/src/employees/employee_assignment_repository.dart';
 import 'package:jitan_api/src/auth/sign_in_throttle.dart';
+import 'package:jitan_api/src/birthdays/birthday_repository.dart';
 import 'package:jitan_api/src/auth/credential_repository.dart';
 import 'package:jitan_api/src/audit/audit_event.dart';
 import 'package:jitan_api/src/audit/audit_log_repository.dart';
@@ -549,6 +550,20 @@ class FakeTransactions implements TransactionRunner {
       rethrow;
     }
   }
+}
+
+/// Birthdays in memory.
+class FakeBirthdayRepository implements BirthdayRepository {
+  final birthdays = <int, Birthday>{};
+
+  @override
+  Future<void> set(SqlExecutor tx, int userId, Birthday birthday) async => birthdays[userId] = birthday;
+
+  @override
+  Future<Birthday?> of(int userId) async => birthdays[userId];
+
+  @override
+  Future<Map<int, Birthday>> ofUsers(Iterable<int> userIds) async => {for (final id in userIds) id: ?birthdays[id]};
 }
 
 /// Fakes never run SQL; reaching this means a fake is missing.

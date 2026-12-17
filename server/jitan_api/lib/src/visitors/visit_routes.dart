@@ -26,12 +26,14 @@ import 'visit_service.dart';
 /// - `POST /visitors/{id}/check-out`: for a visitor who left without it.
 ///
 /// [_visits] is `null` on a database without the proposed `tblVisit`
-/// (GAP-10): the visitor paths then answer 404.
+/// (GAP-10): the visitor paths then answer 404. [_birthdays]: the server
+/// has the proposed birthday columns (GAP-17).
 class VisitRoutes {
-  const VisitRoutes(this._authorizer, this._visits);
+  const VisitRoutes(this._authorizer, this._visits, {this._birthdays = false});
 
   final Authorizer _authorizer;
   final VisitService? _visits;
+  final bool _birthdays;
 
   Router get router => Router()
     ..get('/features', _features)
@@ -42,7 +44,7 @@ class VisitRoutes {
 
   Future<Response> _features(Request request) async {
     request.identity;
-    return jsonResponse(ServerFeatures(visitors: _visits != null).toJson());
+    return jsonResponse(ServerFeatures(visitors: _visits != null, birthdays: _birthdays).toJson());
   }
 
   Future<Response> _list(Request request) async {

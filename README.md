@@ -154,6 +154,10 @@ and every protected route answers 401/403 until real auth and permissions exist.
 database (`dev/local-db/proposals/gap10_visitors.sql`, GAP-10). Without it the tablet shows
 no visitor button and the website no Visitors page.
 
+**Birthdays** exist only with `JITAN_DEV_BIRTHDAYS=true` and the proposed columns in the local
+database (`dev/local-db/proposals/birthdays.sql`, GAP-17). Without them Add employee has no
+Birthday field and the Dashboard no Birthdays card.
+
 **Translations.** English is built into the apps (`builtInEnglish` in `jitan_core`) and
 always works, even with no API or database. Other languages come from `tblTranslation`;
 missing texts fall back to English.

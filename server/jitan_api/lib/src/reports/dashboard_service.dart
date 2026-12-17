@@ -1,5 +1,6 @@
 import 'package:jitan_models/jitan_models.dart';
 
+import '../birthdays/birthday_repository.dart';
 import '../companies/company_repository.dart';
 import '../employees/employee_repository.dart';
 import '../http/api_exception.dart';
@@ -19,6 +20,7 @@ class DashboardService {
     required this._companies,
     required this._clock,
     this._setupFinished,
+    this._birthdays,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -30,6 +32,9 @@ class DashboardService {
 
   /// Whether Jitan's fixed lists are complete; finished when not given.
   final Future<bool> Function()? _setupFinished;
+
+  /// Birthdays (proposed columns, GAP-17); `null` where the server has none.
+  final BirthdayRepository? _birthdays;
   final DateTime Function() _now;
 
   static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -83,6 +88,7 @@ class DashboardService {
     final loadTo = last.isAfter(today) ? last : today;
     final days = await _days.daysOf(employees, loadFrom, loadTo);
     final byEmployeeDate = {for (final d in days) (d.employeeId, d.date): d};
+    final birthdayOf = await _birthdays?.ofUsers([for (final e in active) e.id]) ?? const <int, Birthday>{};
 
     // Today, and corrections, whatever the period.
     var working = 0, finished = 0, notStarted = 0, corrections = 0;
@@ -122,10 +128,25 @@ class DashboardService {
           plannedStart: plan?.start,
           start: day?.start?.actualLocal,
           finish: day?.finish?.actualLocal,
+          birthdayToday: birthdayOf[employee.id]?.isOn(today) ?? false,
         ),
       );
     }
     people.sort(_todayOrder);
+
+    // Birthdays from today on, soonest first.
+    final lastBirthday = DateTime.utc(today.year, today.month, today.day + Dashboard.birthdayDays - 1);
+    final birthdays = [
+      for (final employee in active)
+        if (birthdayOf[employee.id]?.next(today) case final date? when !date.isAfter(lastBirthday))
+          DashboardBirthday(
+            id: employee.id,
+            firstName: employee.firstName,
+            lastName: employee.lastName,
+            code: employee.code,
+            date: date,
+          ),
+    ]..sort(_birthdayOrder);
     for (final day in days) {
       if (!day.date.isBefore(waitingFrom)) corrections += day.pending.length;
     }
@@ -206,12 +227,24 @@ class DashboardService {
       toReview: toReview,
       correctionsWaiting: corrections,
       travelMinutes: travel,
+      birthdays: birthdays,
     );
   }
 
-  /// Who has not started first (earliest scheduled start on top), then who
-  /// is working and who finished, each with the latest first; then by name.
+  /// Soonest first; then by name.
+  static int _birthdayOrder(DashboardBirthday a, DashboardBirthday b) {
+    final byDate = a.date.compareTo(b.date);
+    if (byDate != 0) return byDate;
+    final byName = (a.firstName ?? '').compareTo(b.firstName ?? '');
+    if (byName != 0) return byName;
+    return a.code.compareTo(b.code);
+  }
+
+  /// Whose birthday it is first (product owner, 2026-12-17); then who has
+  /// not started (earliest scheduled start on top), then who is working and
+  /// who finished, each with the latest first; then by name.
   static int _todayOrder(DashboardPerson a, DashboardPerson b) {
+    if (a.birthdayToday != b.birthdayToday) return a.birthdayToday ? -1 : 1;
     final byStatus = a.status.index.compareTo(b.status.index);
     if (byStatus != 0) return byStatus;
     final byTime = switch (a.status) {
