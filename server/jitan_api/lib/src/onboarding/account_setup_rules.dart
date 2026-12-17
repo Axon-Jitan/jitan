@@ -44,6 +44,16 @@ abstract final class AccountSetupRules {
     };
   }
 
+  /// Of [userIds], all without a password, those whose access HR/Admin
+  /// reset ([AccountSetupState.resetPending]), in one query.
+  static Future<Set<int>> resetPendingAmong(OnboardingRepository accounts, SqlExecutor executor, List<int> userIds) async {
+    final resetName = AuditEventType.accountAccessReset.typeName;
+    return {
+      for (final MapEntry(:key, :value) in (await accounts.latestAccessEvents(executor, userIds, _accessEvents)).entries)
+        if (value == resetName) key,
+    };
+  }
+
   static ApiException notReset() => const ApiException(
         409,
         ApiErrorCode.accountNotReset,

@@ -9,6 +9,7 @@ export 'src/company_summary.dart';
 export 'src/create_employee_request.dart';
 export 'src/create_group_request.dart';
 export 'src/dashboard.dart';
+export 'src/dashboard_needs.dart';
 export 'src/employee_assignments.dart';
 export 'src/employee_code.dart';
 export 'src/fixed_list.dart';

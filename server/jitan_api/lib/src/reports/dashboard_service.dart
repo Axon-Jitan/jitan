@@ -21,6 +21,8 @@ class DashboardService {
     required this._clock,
     this._setupFinished,
     this._birthdays,
+    this._resetPendingOf,
+    this._scheduleSourceOf,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -35,17 +37,26 @@ class DashboardService {
 
   /// Birthdays (proposed columns, GAP-17); `null` where the server has none.
   final BirthdayRepository? _birthdays;
+
+  /// Of the given users without a password, those whose access HR/Admin
+  /// reset (`AccountSetupRules.resetPendingAmong`); none when not given.
+  final Future<Set<int>> Function(List<int> userIds)? _resetPendingOf;
+
+  /// The group an employee in several groups has their schedule from
+  /// (`EmployeeScheduleSync.currentSource`), `null` when none; not asked
+  /// when not given.
+  final Future<int?> Function(int userId)? _scheduleSourceOf;
   final DateTime Function() _now;
 
   static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-  /// A period up to this long gets a bar per day (two weeks).
-  static const _maxDailyDays = 14;
+  /// A period up to this long (three months) gets a point per day on the
+  /// Worked vs planned line (product owner, 2026-12-17, Figma V10.2).
+  static const _maxDailyDays = 92;
 
-  /// Up to this long (13 weeks), a bar per calendar week; longer, a bar per
-  /// month. So there are never more than 14 bars, each wide enough to carry
-  /// its hours (product owner, 2026-12-11).
-  static const _maxWeeklyDays = 91;
+  /// Longer, a point per calendar week (a year has 53 at most); the longest
+  /// period is [Dashboard.maxDays].
+  static const _maxWeeklyDays = Dashboard.maxDays;
 
   static const _toReview = {
     TimeRecordStatus.missingStart,
@@ -92,7 +103,9 @@ class DashboardService {
 
     // Today, and corrections, whatever the period.
     var working = 0, finished = 0, notStarted = 0, corrections = 0;
+    final nowMinute = local.hour * 60 + local.minute;
     final people = <DashboardPerson>[];
+    final starts = <int>[], finishes = <int>[];
     for (final employee in active) {
       final day = byEmployeeDate[(employee.id, today)];
       final plan = plans[employee.id]?[today.weekday];
@@ -118,6 +131,19 @@ class DashboardService {
         case DashboardPersonStatus.finished:
           finished++;
       }
+      final plannedStart = _minuteOf(plan?.start), plannedFinish = _minuteOf(plan?.finish);
+      if (scheduled) {
+        starts.add(plannedStart!);
+        finishes.add(plannedFinish!);
+      }
+      final start = _minuteOf(day?.start?.actualLocal), finish = _minuteOf(day?.finish?.actualLocal);
+      final late = start != null && plannedStart != null && start - plannedStart > plan!.startMargin
+          ? start - plannedStart
+          : null;
+      final early = finish != null && plannedFinish != null && plannedFinish - finish > plan!.finishMargin
+          ? plannedFinish - finish
+          : null;
+      final travellingSince = status == DashboardPersonStatus.working ? day?.travellingSince : null;
       people.add(
         DashboardPerson(
           id: employee.id,
@@ -126,9 +152,27 @@ class DashboardService {
           code: employee.code,
           status: status,
           plannedStart: plan?.start,
+          plannedFinish: plan?.finish,
           start: day?.start?.actualLocal,
           finish: day?.finish?.actualLocal,
           birthdayToday: birthdayOf[employee.id]?.isOn(today) ?? false,
+          startPassed: status == DashboardPersonStatus.notStarted && plannedStart != null && nowMinute >= plannedStart,
+          minutesLate: late,
+          minutesEarly: early,
+          pastFinish:
+              status == DashboardPersonStatus.working &&
+              plannedFinish != null &&
+              nowMinute > plannedFinish + plan!.finishMargin,
+          travellingSince: travellingSince == null ? null : _hhmm(_clock.wallClockOf(travellingSince)),
+          registeredBy: switch (day?.start) {
+            null => null,
+            final s when s.enteredByHand => DashboardRegisteredBy.afterwards,
+            final s => switch (s.method) {
+              TimeRecordMethod.geofence => DashboardRegisteredBy.automatic,
+              TimeRecordMethod.qr => DashboardRegisteredBy.tablet,
+              TimeRecordMethod.manual => DashboardRegisteredBy.app,
+            },
+          },
         ),
       );
     }
@@ -203,12 +247,18 @@ class DashboardService {
     }
 
     int sum(List<int> values) => values.fold(0, (total, v) => total + v);
+    final named = {for (final e in employees) e.id: e};
     return Dashboard(
+      dayPart: _dayPart(nowMinute, starts, finishes),
+      needs: await _needs(active, plans, [
+        for (final day in days)
+          if (!day.date.isBefore(first) && !day.date.isAfter(end) && named.containsKey(day.employeeId)) day,
+      ], named),
       setupFinished: await _setupFinished?.call() ?? true,
       working: working,
       finished: finished,
       notStarted: notStarted,
-      people: people.take(Dashboard.peopleShown).toList(),
+      people: people,
       periodPeople: periodPeople?.take(Dashboard.peopleShown).toList(),
       employees: active.length,
       employeesSetUp: active.where((e) => e.isActivated).length,
@@ -230,6 +280,94 @@ class DashboardService {
       birthdays: birthdays,
     );
   }
+
+  /// Which part of today it is by today's schedules: morning while a
+  /// planned start is still to come, midday until the first planned finish,
+  /// afternoon until the last, then evening (product owner, 2026-12-17).
+  static DashboardDayPart _dayPart(int now, List<int> starts, List<int> finishes) {
+    if (starts.isEmpty) return DashboardDayPart.midday;
+    int max(List<int> v) => v.reduce((a, b) => a > b ? a : b);
+    int min(List<int> v) => v.reduce((a, b) => a < b ? a : b);
+    if (now < max(starts)) return DashboardDayPart.morning;
+    if (now < min(finishes)) return DashboardDayPart.midday;
+    if (now < max(finishes)) return DashboardDayPart.afternoon;
+    return DashboardDayPart.evening;
+  }
+
+  /// Who cannot sign in after a reset, who has no group or schedule, who
+  /// needs "Schedules come from", and the times added afterwards in [days].
+  Future<DashboardNeeds> _needs(
+    List<EmployeeSummary> active,
+    Map<int, Map<int, DayPlan>> plans,
+    List<TimeRecordDay> days,
+    Map<int, EmployeeSummary> named,
+  ) async {
+    DashboardEmployee of(EmployeeSummary e) =>
+        DashboardEmployee(id: e.id, firstName: e.firstName, lastName: e.lastName, code: e.code);
+    DashboardNamed<T> first<T>(List<T> all) => DashboardNamed(all.length, all.take(DashboardNeeds.shown).toList());
+    final byName = [...active]..sort(_employeeOrder);
+
+    final reset = await _resetPendingOf?.call([
+      for (final e in byName)
+        if (!e.isActivated) e.id,
+    ]) ?? const <int>{};
+    final withoutGroupOrSchedule = [
+      for (final e in byName)
+        if (e.groups.isEmpty || (e.groups.length == 1 && (plans[e.id]?.isEmpty ?? true))) of(e),
+    ];
+    final needsSource = <DashboardEmployee>[];
+    if (_scheduleSourceOf case final sourceOf?) {
+      for (final e in byName) {
+        if (e.groups.length > 1 && await sourceOf(e.id) == null) needsSource.add(of(e));
+      }
+    }
+    final entries = <DashboardEntry>[
+      for (final day in days)
+        for (final (boundary, time) in [
+          (RegistrationBoundary.start, day.start),
+          (RegistrationBoundary.finish, day.finish),
+        ])
+          if (time != null && time.enteredByHand && time.correctedBy == null)
+            DashboardEntry(
+              employee: of(named[day.employeeId]!),
+              date: day.date,
+              boundary: boundary,
+              time: time.actualLocal,
+            ),
+    ]..sort(_entryOrder);
+    return DashboardNeeds(
+      resetPending: first([
+        for (final e in byName)
+          if (reset.contains(e.id)) of(e),
+      ]),
+      withoutGroupOrSchedule: first(withoutGroupOrSchedule),
+      needsScheduleSource: first(needsSource),
+      addedAfterwards: first(entries),
+    );
+  }
+
+  static int _employeeOrder(EmployeeSummary a, EmployeeSummary b) {
+    final byName = (a.lastName ?? '').compareTo(b.lastName ?? '');
+    if (byName != 0) return byName;
+    final byFirst = (a.firstName ?? '').compareTo(b.firstName ?? '');
+    return byFirst != 0 ? byFirst : a.code.compareTo(b.code);
+  }
+
+  /// Newest first: the latest day, the latest time.
+  static int _entryOrder(DashboardEntry a, DashboardEntry b) {
+    final byDate = b.date.compareTo(a.date);
+    if (byDate != 0) return byDate;
+    final byTime = b.time.compareTo(a.time);
+    return byTime != 0 ? byTime : a.employee.code.compareTo(b.employee.code);
+  }
+
+  static int? _minuteOf(String? hhmm) {
+    final match = RegExp(r'^(\d\d):(\d\d)$').firstMatch(hhmm ?? '');
+    return match == null ? null : int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!);
+  }
+
+  static String _hhmm(DateTime local) =>
+      '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
 
   /// Soonest first; then by name.
   static int _birthdayOrder(DashboardBirthday a, DashboardBirthday b) {

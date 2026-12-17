@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:jitan_models/jitan_models.dart';
+import 'package:jitan_api/src/onboarding/account_setup_rules.dart';
 import 'package:jitan_api/src/app.dart';
 import 'package:jitan_api/src/auth/authorizer.dart';
 import 'package:jitan_api/src/auth/development_identity_middleware.dart';
@@ -281,6 +282,8 @@ class TestApp {
           companies: companies,
           clock: WorkplaceClock('Europe/Brussels'),
           birthdays: birthdayStore,
+          resetPendingOf: (ids) => AccountSetupRules.resetPendingAmong(onboarding, unusedExecutor, ids),
+          scheduleSourceOf: (id) => scheduleSync.currentSource(unusedExecutor, id),
           now: () => now,
         ),
         // Not called by these tests: the project report is tested against MySQL.

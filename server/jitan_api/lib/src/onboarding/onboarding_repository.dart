@@ -54,6 +54,31 @@ class OnboardingRepository {
     );
   }
 
+  /// The name of the newest of [eventNames] for each of [userIds] that has
+  /// one: [latestAccessEvent] for many users in one query (the Dashboard's
+  /// "Reset, no new password yet").
+  Future<Map<int, String>> latestAccessEvents(SqlExecutor executor, List<int> userIds, List<String> eventNames) async {
+    if (userIds.isEmpty) return const {};
+    final rows = await executor.query(
+      'SELECT l.userIDTarget, t.eventTypeName FROM tblEventLog l '
+      'JOIN tblEventLogEventType et ON et.eventLogID = l.eventLogID '
+      'AND et.eventLogEventTypeActive = 1 AND et.eventLogEventTypeMFD = 0 '
+      'JOIN tblEventType t ON t.eventTypeID = et.eventTypeID '
+      'WHERE l.userIDTarget IN (${[for (var i = 0; i < userIds.length; i++) ':u$i'].join(', ')}) '
+      'AND t.eventTypeName IN (${[for (var i = 0; i < eventNames.length; i++) ':n$i'].join(', ')}) '
+      'ORDER BY l.eventLogID DESC',
+      {
+        for (final (i, id) in userIds.indexed) 'u$i': id,
+        for (final (i, name) in eventNames.indexed) 'n$i': name,
+      },
+    );
+    final newest = <int, String>{};
+    for (final row in rows) {
+      newest.putIfAbsent(row.readInt('userIDTarget'), () => row.readString('eventTypeName'));
+    }
+    return newest;
+  }
+
   /// The name of the newest account-access event of [userId] among
   /// [eventNames] (onboarding completed, access reset, access recovered), or
   /// `null` when there is none. These events are written in the same

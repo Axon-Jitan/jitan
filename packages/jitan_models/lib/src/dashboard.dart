@@ -1,4 +1,5 @@
 import 'json_reading.dart';
+import 'dashboard_needs.dart';
 import 'time_record.dart';
 
 /// How the hours chart groups a period.
@@ -72,9 +73,16 @@ class DashboardPerson {
     required this.code,
     required this.status,
     this.plannedStart,
+    this.plannedFinish,
     this.start,
     this.finish,
     this.birthdayToday = false,
+    this.startPassed = false,
+    this.minutesLate,
+    this.minutesEarly,
+    this.pastFinish = false,
+    this.travellingSince,
+    this.registeredBy,
   });
 
   factory DashboardPerson.fromJson(Map<String, Object?> json) => DashboardPerson(
@@ -84,9 +92,19 @@ class DashboardPerson {
     code: json.readString('code'),
     status: DashboardPersonStatus.fromWire(json.readString('status')),
     plannedStart: json.readOptionalString('plannedStart'),
+    plannedFinish: json.readOptionalString('plannedFinish'),
     start: json.readOptionalString('start'),
     finish: json.readOptionalString('finish'),
     birthdayToday: json.readOptionalBool('birthdayToday') ?? false,
+    startPassed: json.readOptionalBool('startPassed') ?? false,
+    minutesLate: json.readOptionalInt('minutesLate'),
+    minutesEarly: json.readOptionalInt('minutesEarly'),
+    pastFinish: json.readOptionalBool('pastFinish') ?? false,
+    travellingSince: json.readOptionalString('travellingSince'),
+    registeredBy: switch (json.readOptionalString('registeredBy')) {
+      null => null,
+      final by => DashboardRegisteredBy.fromWire(by),
+    },
   );
 
   final int id;
@@ -98,12 +116,31 @@ class DashboardPerson {
   /// It is their birthday today: they come first, with a 🎂.
   final bool birthdayToday;
 
-  /// When their schedule starts today; `null` without a start in it.
+  /// When their schedule starts and finishes today; `null` without one.
   final String? plannedStart;
+  final String? plannedFinish;
 
   /// The actual start and finish, once registered.
   final String? start;
   final String? finish;
+
+  /// Not started, and their planned start has passed.
+  final bool startPassed;
+
+  /// Started later than planned, beyond the schedule's arrival margin (D11b).
+  final int? minutesLate;
+
+  /// Finished earlier than planned, beyond the leaving margin (D11b).
+  final int? minutesEarly;
+
+  /// Still working after their planned finish and its margin.
+  final bool pastFinish;
+
+  /// Travelling now, since this workplace-local `HH:mm`.
+  final String? travellingSince;
+
+  /// How today's start was registered; `null` before a start.
+  final DashboardRegisteredBy? registeredBy;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -112,9 +149,16 @@ class DashboardPerson {
     'code': code,
     'status': status.wireName,
     'plannedStart': plannedStart,
+    'plannedFinish': plannedFinish,
     'start': start,
     'finish': finish,
     if (birthdayToday) 'birthdayToday': true,
+    if (startPassed) 'startPassed': true,
+    'minutesLate': ?minutesLate,
+    'minutesEarly': ?minutesEarly,
+    if (pastFinish) 'pastFinish': true,
+    'travellingSince': ?travellingSince,
+    'registeredBy': ?registeredBy?.wireName,
   };
 }
 
@@ -212,6 +256,8 @@ class Dashboard {
     this.travelMinutes = 0,
     this.setupFinished = true,
     this.birthdays = const [],
+    this.dayPart = DashboardDayPart.morning,
+    this.needs = const DashboardNeeds(),
   });
 
   factory Dashboard.fromJson(Map<String, Object?> json) => Dashboard(
@@ -235,6 +281,11 @@ class Dashboard {
     birthdays: json['birthdays'] == null
         ? const []
         : json.readObjectList('birthdays').map(DashboardBirthday.fromJson).toList(),
+    dayPart: switch (json.readOptionalString('dayPart')) {
+      null => DashboardDayPart.morning,
+      final part => DashboardDayPart.fromWire(part),
+    },
+    needs: json['needs'] == null ? const DashboardNeeds() : DashboardNeeds.fromJson(json.readObject('needs')),
   );
 
   /// The longest period the Dashboard takes.
@@ -255,9 +306,16 @@ class Dashboard {
   final int finished;
   final int notStarted;
 
-  /// The first [peopleShown] of today: birthdays first, then who has not started, then who is
-  /// working, then who finished.
+  /// Everyone scheduled or registered today: birthdays first, then who has
+  /// not started, then who is working, then who finished. The Dashboard
+  /// shows a few; Time records has everyone.
   final List<DashboardPerson> people;
+
+  /// Which part of today Right now speaks to.
+  final DashboardDayPart dayPart;
+
+  /// What else waits for HR.
+  final DashboardNeeds needs;
 
   /// The period's list when the period is not just today: the first
   /// [peopleShown] active employees, furthest under their planned hours
@@ -312,5 +370,7 @@ class Dashboard {
     'travelMinutes': travelMinutes,
     'setupFinished': setupFinished,
     'birthdays': [for (final birthday in birthdays) birthday.toJson()],
+    'dayPart': dayPart.wireName,
+    'needs': needs.toJson(),
   };
 }

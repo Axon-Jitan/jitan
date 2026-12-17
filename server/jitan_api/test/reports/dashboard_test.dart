@@ -87,7 +87,7 @@ void main() {
     expect(d.people.first.lastName, 'CCC');
   });
 
-  test('today\'s people: at most ${Dashboard.peopleShown}, the counts still everyone', () async {
+  test('today\'s people: everyone, for the lists and counts', () async {
     final app = _app();
     final ids = [for (var i = 0; i < Dashboard.peopleShown + 3; i++) 30 + i];
     app.employees.byCompany = {
@@ -102,7 +102,93 @@ void main() {
     final d = await _dashboard(app);
 
     expect(d.notStarted, ids.length);
-    expect(d.people, hasLength(Dashboard.peopleShown));
+    expect(d.people, hasLength(ids.length));
+  });
+
+  test('today against the plan: late beyond the margin, early finish, start passed', () async {
+    final app = _app();
+    app.timeRecords.rows = [
+      ..._start(11, 22, 8, 10), // 10 minutes late: beyond the 5-minute margin
+      ..._start(12, 22, 8, 3), // within the margin
+      ..._finish(12, 22, 12),
+    ];
+
+    final d = await _dashboard(app);
+    final byCode = {for (final p in d.people) p.code: p};
+
+    expect((byCode['AAA']!.minutesLate, byCode['AAA']!.minutesEarly, byCode['AAA']!.startPassed), (10, null, false));
+    expect((byCode['BBB']!.minutesLate, byCode['BBB']!.minutesEarly), (null, 270));
+    expect((byCode['CCC']!.startPassed, byCode['CCC']!.plannedFinish), (true, '16:30'));
+    expect(byCode['AAA']!.pastFinish, isFalse);
+  });
+
+  test('how today\'s start was registered', () async {
+    final app = _app();
+    app.timeRecords.rows = [
+      _row(11, 'Start – actual – QR', _at(22, 8)),
+      _row(12, 'Start – actual – Geofence', _at(22, 8)),
+      _row(13, 'Start – actual – Manual', _at(22, 8), manual: true),
+    ];
+
+    final d = await _dashboard(app);
+
+    expect({for (final p in d.people) p.code: p.registeredBy}, {
+      'AAA': DashboardRegisteredBy.tablet,
+      'BBB': DashboardRegisteredBy.automatic,
+      'CCC': DashboardRegisteredBy.afterwards,
+    });
+  });
+
+  test('the part of the day follows today\'s schedules', () async {
+    final app = _app()..now = _at(22, 7, 30);
+    expect((await _dashboard(app)).dayPart, DashboardDayPart.morning);
+    app.now = _at(22, 13);
+    expect((await _dashboard(app)).dayPart, DashboardDayPart.midday);
+    app.now = _at(22, 17);
+    app.timeRecords.rows = [..._start(11, 22, 8)];
+    final evening = await _dashboard(app);
+    expect(evening.dayPart, DashboardDayPart.evening);
+    expect(evening.people.firstWhere((p) => p.code == 'AAA').pastFinish, isTrue);
+  });
+
+  test('needs: no group or schedule, a reset without a new password, the schedule source', () async {
+    final app = _app();
+    app.employees.byCompany = {
+      7: [
+        EmployeeSummary(id: 11, firstName: 'A', lastName: 'AAA', code: 'AAA', groups: const ['Blue'], isActive: true, isActivated: true),
+        EmployeeSummary(id: 12, firstName: 'B', lastName: 'BBB', code: 'BBB', groups: const ['Blue', 'White'], isActive: true, isActivated: true),
+        _employee(13, 'CCC', activated: false),
+        _employee(14, 'DDD', activated: false),
+      ],
+    };
+    app.onboarding.earlierAccessEvents[13] = 'employee.access.reset';
+    app.onboarding.earlierAccessEvents[14] = 'employee.onboarding.completed';
+
+    final needs = (await _dashboard(app)).needs;
+
+    expect(needs.resetPending.items.map((e) => e.code), ['CCC']);
+    expect(needs.withoutGroupOrSchedule.items.map((e) => e.code), ['CCC', 'DDD']);
+    expect(needs.needsScheduleSource.items.map((e) => e.code), ['BBB']);
+    app.scheduleSync.currentSourceGroupId = 3;
+    expect((await _dashboard(app)).needs.needsScheduleSource.count, 0);
+  });
+
+  test('needs: times added afterwards in the period, newest first; a correction request is not one', () async {
+    final app = _app();
+    app.timeRecords.rows = [
+      _row(11, 'Start – actual – Manual', _at(19, 8), manual: true),
+      _row(13, 'Start – actual – Manual', _at(19, 8), manual: true, comment: 'Forgot my phone'),
+      _row(12, 'Start – actual – Manual', _at(22, 8, 5), manual: true),
+      _row(12, 'Start – actual – Manual', _at(12, 8), manual: true), // before the period
+    ];
+
+    final entries = (await _dashboard(app)).needs.addedAfterwards;
+
+    expect(entries.count, 2);
+    expect(entries.items.map((e) => (e.employee.code, e.date.day, e.time)), [
+      ('BBB', 22, '08:05'),
+      ('AAA', 19, '08:00'),
+    ]);
   });
 
   test('birthdays: the next 7 days, soonest first; whose birthday it is comes first today', () async {
@@ -267,33 +353,26 @@ void main() {
     expect(d.correctionsWaiting, 1);
   });
 
-  group('long periods get wider bars', () {
-    test('14 days: per day', () async {
-      final d = await _dashboard(_app(), from: '2026-09-01', to: '2026-09-14');
-      expect((d.bucketSize, d.buckets.length), (DashboardBucketSize.day, 14));
+  group('the Worked vs planned line', () {
+    test('three months: a point per day', () async {
+      final d = await _dashboard(_app(), from: '2026-07-22', to: '2026-10-21');
+      expect((d.bucketSize, d.buckets.length), (DashboardBucketSize.day, 92));
     });
 
-    test('15 days: per week, Monday to Sunday, cut at the ends', () async {
-      final d = await _dashboard(_app(), from: '2026-09-01', to: '2026-09-15');
+    test('longer: per week, Monday to Sunday, cut at the ends', () async {
+      final d = await _dashboard(_app(), from: '2026-07-22', to: '2026-10-22');
 
       expect(d.bucketSize, DashboardBucketSize.week);
-      expect((d.buckets.first.from, d.buckets.first.to), (DateTime.utc(2026, 9, 1), DateTime.utc(2026, 9, 6)));
-      expect((d.buckets.last.from, d.buckets.last.to), (DateTime.utc(2026, 9, 14), DateTime.utc(2026, 9, 15)));
-      expect(d.buckets, hasLength(3));
+      expect((d.buckets.first.from, d.buckets.first.to), (DateTime.utc(2026, 7, 22), DateTime.utc(2026, 7, 26)));
+      expect(d.buckets.last.from, DateTime.utc(2026, 10, 19));
+      expect(d.buckets.last.to, DateTime.utc(2026, 10, 22));
     });
 
-    test('30 days: five weeks; 91 days: at most 14 bars; 92 days: per month', () async {
-      expect((await _dashboard(_app(), from: '2026-09-23', to: '2026-10-22')).buckets, hasLength(5));
-      final weeks = await _dashboard(_app(), from: '2026-07-22', to: '2026-10-20');
-      expect((weeks.bucketSize, weeks.buckets.length), (DashboardBucketSize.week, 14));
-      expect((await _dashboard(_app(), from: '2026-07-22', to: '2026-10-21')).bucketSize, DashboardBucketSize.month);
-    });
-
-    test('a year: per month', () async {
+    test('a year: per week', () async {
       final d = await _dashboard(_app(), from: '2026-01-01', to: '2026-10-22');
 
-      expect(d.bucketSize, DashboardBucketSize.month);
-      expect(d.buckets, hasLength(10));
+      expect(d.bucketSize, DashboardBucketSize.week);
+      expect(d.buckets, hasLength(43));
     });
   });
 

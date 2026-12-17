@@ -252,6 +252,16 @@ class FakeOnboardingRepository implements OnboardingRepository {
     return earlier != null && eventNames.contains(earlier) ? earlier : null;
   }
 
+  @override
+  Future<Map<int, String>> latestAccessEvents(SqlExecutor executor, List<int> userIds, List<String> eventNames) async {
+    final newest = <int, String>{};
+    for (final id in userIds) {
+      final name = await latestAccessEvent(executor, id, eventNames);
+      if (name != null) newest[id] = name;
+    }
+    return newest;
+  }
+
   /// When true, [setPasswordIfNotSet] acts as if another device won the race.
   bool loseRace = false;
 

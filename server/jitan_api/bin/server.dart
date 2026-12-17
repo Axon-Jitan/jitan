@@ -79,6 +79,7 @@ import 'package:jitan_api/src/languages/language_service.dart';
 import 'package:jitan_api/src/languages/user_language_repository.dart';
 import 'package:jitan_api/src/languages/user_language_service.dart';
 import 'package:jitan_api/src/languages/translation_repository.dart';
+import 'package:jitan_api/src/onboarding/account_setup_rules.dart';
 import 'package:jitan_api/src/onboarding/onboarding_repository.dart';
 import 'package:jitan_api/src/onboarding/onboarding_routes.dart';
 import 'package:jitan_api/src/recovery/recovery_routes.dart';
@@ -530,6 +531,8 @@ Future<void> main() async {
         clock: workplaceClock,
         setupFinished: () async => (await fixedLists.overview()).lists.every((list) => list.isReady),
         birthdays: birthdays,
+        resetPendingOf: (ids) => AccountSetupRules.resetPendingAmong(const OnboardingRepository(), db, ids),
+        scheduleSourceOf: (id) => scheduleSync.currentSource(db, id),
       ),
       ProjectReportService(
         days: timeRecordService,
