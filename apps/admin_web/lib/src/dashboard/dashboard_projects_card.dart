@@ -7,11 +7,14 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
 import 'dashboard_fold_header.dart';
+import 'dashboard_hairline.dart';
 import 'dashboard_text.dart';
 
-/// Hours by project (Figma V10.3 `1787:493`): the hours worked on each
-/// project in the period, most first, with how many people and their travel
-/// for it, counted apart (D46). A row opens the project's report.
+/// Hours by project (Figma V10.5 `1795:2`): a quiet table of the projects
+/// worked on in the period, most hours first: each with how many people and
+/// their travel, counted apart (D46), its share of the hours on a hairline
+/// bar, and its hours. The total sits in the heading. A row opens the
+/// project's report.
 class DashboardProjectsCard extends StatefulWidget {
   const DashboardProjectsCard({
     super.key,
@@ -29,6 +32,9 @@ class DashboardProjectsCard extends StatefulWidget {
   /// Rows shown until See all.
   static const foldedRows = 5;
 
+  /// From this width a row shows its share bar.
+  static const _barFrom = 640.0;
+
   @override
   State<DashboardProjectsCard> createState() => _DashboardProjectsCardState();
 }
@@ -36,35 +42,64 @@ class DashboardProjectsCard extends StatefulWidget {
 class _DashboardProjectsCardState extends State<DashboardProjectsCard> {
   bool _all = false;
 
+  static String _hours(BuildContext context, int minutes) =>
+      context.t(AdminTextKeys.dashboardWholeHours, args: {'hours': DashboardText.number((minutes / 60).round())});
+
   @override
   Widget build(BuildContext context) {
+    final projects = widget.projects;
+    final total = projects.fold(0, (sum, p) => sum + p.workedMinutes);
+    final most = projects.fold(1, (m, p) => math.max(m, p.workedMinutes));
     final header = DashboardFoldHeader(
       title: context.t(AdminTextKeys.dashboardProjectsTitle),
       note: context.t(AdminTextKeys.dashboardProjectsNote),
       folded: widget.folded,
       onFold: widget.onFold,
+      noteBelow: true,
+      trailing: Text(
+        context.t(
+          AdminTextKeys.dashboardProjectsTotal,
+          args: {'hours': _hours(context, total), 'projects': context.tPlural(AdminTextKeys.dashboardProjectCount, projects.length)},
+        ),
+        style: DashboardCard.noteStyle,
+      ),
     );
-    final projects = widget.projects;
     final shown = _all ? projects : projects.take(DashboardProjectsCard.foldedRows).toList();
-    final most = projects.fold(1, (m, p) => math.max(m, p.workedMinutes));
     return DashboardCard(
-      padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
+      padding: const EdgeInsets.fromLTRB(28, 24, 20, 16),
       child: widget.folded
           ? header
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 header,
-                const SizedBox(height: 8),
-                for (final project in shown) _row(context, project, most),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final bar = constraints.maxWidth >= DashboardProjectsCard._barFrom;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final project in shown) ...[
+                            const DashboardHairline(),
+                            _row(context, project, total: total, most: most, bar: bar),
+                          ],
+                          const DashboardHairline(),
+                        ],
+                      );
+                    },
+                  ),
+                ),
                 if (projects.length > DashboardProjectsCard.foldedRows)
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: Alignment.centerLeft,
                     child: TextButton(
                       onPressed: () => setState(() => _all = !_all),
                       style: TextButton.styleFrom(
                         foregroundColor: JitanColors.inkMuted,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: EdgeInsets.zero,
                         textStyle: DashboardCard.noteStyle.copyWith(fontWeight: FontWeight.w500),
                       ),
                       child: Text(
@@ -73,80 +108,67 @@ class _DashboardProjectsCardState extends State<DashboardProjectsCard> {
                             : context.t(AdminTextKeys.dashboardSeeAll, args: {'count': DashboardText.number(projects.length)}),
                       ),
                     ),
-                  ),
+                  )
+                else
+                  const SizedBox(height: 8),
               ],
             ),
     );
   }
 
-  static String _hours(BuildContext context, int minutes) =>
-      context.t(AdminTextKeys.dashboardWholeHours, args: {'hours': DashboardText.number((minutes / 60).round())});
-
-  Widget _row(BuildContext context, DashboardProject project, int most) {
+  Widget _row(BuildContext context, DashboardProject project, {required int total, required int most, required bool bar}) {
     final people = context.tPlural(AdminTextKeys.dashboardProjectPeople, project.people);
     final note = project.travelMinutes == 0
         ? people
         : '$people · ${context.t(AdminTextKeys.dashboardProjectTravel, args: {'duration': _hours(context, project.travelMinutes)})}';
     final hours = _hours(context, project.workedMinutes);
+    final percent = context.t(
+      AdminTextKeys.dashboardPercent,
+      args: {'percent': DashboardText.number(total == 0 ? 0 : (project.workedMinutes * 100 / total).round())},
+    );
+    final figures = JitanTextStyles.tableCell.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     return Semantics(
       button: true,
-      label: '${project.name}, $note, $hours',
+      label: '${project.name}, $note, $hours, $percent',
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
         hoverColor: JitanColors.tableHover,
         onTap: () => widget.onOpenProject(project.id),
         child: SizedBox(
-          height: 48,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final nameWidth = constraints.maxWidth < 480 ? 140.0 : 200.0;
-              return Row(
-                children: [
-                  SizedBox(
-                    width: nameWidth,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          project.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
-                        ),
-                        const SizedBox(height: 1),
-                        Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: DashboardCard.noteStyle.copyWith(fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: math.max(0.01, project.workedMinutes / most),
-                        child: Container(
-                          height: 10,
-                          decoration: BoxDecoration(color: JitanColors.ink, borderRadius: BorderRadius.circular(3)),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 72,
-                    child: Text(
-                      hours,
-                      textAlign: TextAlign.right,
+          height: 64,
+          child: Row(
+            spacing: 24,
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 3,
+                  children: [
+                    Text(project.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: JitanTextStyles.tableCell),
+                    Text(
+                      note,
                       maxLines: 1,
-                      style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis,
+                      style: DashboardCard.noteStyle.copyWith(fontSize: 12, color: JitanColors.ink.withValues(alpha: 0.45)),
                     ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(Icons.chevron_right, size: 16, color: JitanColors.inkMuted),
-                ],
-              );
-            },
+                  ],
+                ),
+              ),
+              if (bar) SizedBox(width: 240, child: DashboardShareBar(share: project.workedMinutes / most)),
+              SizedBox(
+                width: 44,
+                child: Text(
+                  percent,
+                  textAlign: TextAlign.right,
+                  style: figures.copyWith(fontSize: 13, color: JitanColors.ink.withValues(alpha: 0.45)),
+                ),
+              ),
+              SizedBox(
+                width: 64,
+                child: Text(hours, textAlign: TextAlign.right, style: figures.copyWith(fontWeight: FontWeight.w500)),
+              ),
+            ],
           ),
         ),
       ),

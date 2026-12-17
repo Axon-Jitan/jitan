@@ -2,6 +2,7 @@ import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/period/period_text.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
 import 'package:admin_web/src/period/period_button.dart';
+import 'package:admin_web/src/dashboard/dashboard_attention.dart';
 import 'package:admin_web/src/dashboard/dashboard_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_over_under_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_projects_card.dart';
@@ -428,6 +429,11 @@ void main() {
         expect(inCard(DashboardOverUnderCard, value), findsOneWidget, reason: value);
       }
       expect(inCard(DashboardOverUnderCard, 'Tor Eng'), findsNothing);
+      expect(inCard(DashboardOverUnderCard, 'Over plan'), findsOneWidget);
+      expect(inCard(DashboardOverUnderCard, '4'), findsNWidgets(2), reason: 'four over plan, four under');
+      double top(String name) => tester.getTopLeft(inCard(DashboardOverUnderCard, name)).dy;
+      expect(top('Odd Ims'), lessThan(top('Arne Gran')), reason: 'most under first in its column');
+      expect(top('Viggo Aas'), top('Odd Ims'), reason: 'side by side');
       expect(
         tester.getTopLeft(find.byType(DashboardOverUnderCard)).dy,
         greaterThan(tester.getBottomLeft(find.byType(DashboardWorkedChart)).dy),
@@ -470,7 +476,8 @@ void main() {
 
       expect(inCard(DashboardSharesCard, 'By group'), findsOneWidget);
       expect(inCard(DashboardSharesCard, 'Blue collar'), findsOneWidget);
-      expect(inCard(DashboardSharesCard, '1,412 h of 1,520 h'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, '1,412 of 1,520 h'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, '93%'), findsNWidgets(2), reason: 'both groups at 93%');
       expect(inCard(DashboardSharesCard, 'Someone in several groups counts in each'), findsOneWidget);
       expect(find.text('Overtime'), findsNothing, reason: 'overtime has no rule (PRODUCT-CLARIFY-OVERTIME)');
 
@@ -480,7 +487,8 @@ void main() {
       await tester.pump();
       expect(inCard(DashboardSharesCard, 'By company'), findsOneWidget);
       expect(inCard(DashboardSharesCard, 'Bouwco'), findsOneWidget);
-      expect(inCard(DashboardSharesCard, '385 h of 377 h'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, '385 of 377 h'), findsOneWidget);
+      expect(inCard(DashboardSharesCard, '102%'), findsOneWidget, reason: 'over its plan');
       expect(inCard(DashboardSharesCard, 'Someone in several companies counts in each'), findsOneWidget);
     });
 
@@ -505,6 +513,8 @@ void main() {
       expect(inCard(DashboardProjectsCard, 'Hours by project'), findsOneWidget);
       expect(inCard(DashboardProjectsCard, 'Travel counted apart'), findsOneWidget);
       expect(inCard(DashboardProjectsCard, '612 h'), findsOneWidget);
+      expect(inCard(DashboardProjectsCard, '49%'), findsOneWidget, reason: 'its share of the projects\' hours');
+      expect(inCard(DashboardProjectsCard, '1,240 h · 3 projects'), findsOneWidget);
       expect(inCard(DashboardProjectsCard, '6 people · travel 18 h'), findsOneWidget);
       expect(inCard(DashboardProjectsCard, '1 person'), findsOneWidget, reason: 'no travel, no travel note');
 
@@ -609,9 +619,9 @@ void main() {
       expect(find.text('No group or schedule'), findsOneWidget);
       expect(find.text('Several groups, schedule to choose'), findsNothing);
       expect(find.text('Added afterwards'), findsNothing);
-      expect(tester.widget<Text>(find.text('2')).style?.color, JitanColors.vermilion);
-      expect(tester.widget<Text>(find.text('4')).style?.color, JitanColors.vermilion);
-      expect(tester.widget<Text>(find.text('15')).style?.color, isNot(JitanColors.vermilion));
+      expect(tester.widget<Text>(find.descendant(of: find.byType(DashboardAttention), matching: find.text('2'))).style?.color, JitanColors.vermilion);
+      expect(tester.widget<Text>(find.descendant(of: find.byType(DashboardAttention), matching: find.text('4'))).style?.color, JitanColors.vermilion);
+      expect(tester.widget<Text>(find.descendant(of: find.byType(DashboardAttention), matching: find.text('15'))).style?.color, isNot(JitanColors.vermilion));
 
       await tester.tap(find.text('See all 7'));
       await tester.pump();

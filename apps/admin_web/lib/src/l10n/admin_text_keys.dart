@@ -991,6 +991,9 @@ abstract final class AdminTextKeys {
   static const dashboardProjectsNote = 'dashboard.projects.note';
   static const dashboardProjectTravel = 'dashboard.projects.travel';
   static const dashboardProjectPeople = 'dashboard.projects.people';
+  static const dashboardProjectCount = 'dashboard.projects.count';
+  static const dashboardProjectsTotal = 'dashboard.projects.total';
+  static const dashboardPercent = 'dashboard.percent';
   static const dashboardWorkedTitle = 'dashboard.worked.title';
   static const dashboardWorkedNote = 'dashboard.worked.note';
   static const dashboardWorkedNothingPlanned = 'dashboard.worked.nothingPlanned';
