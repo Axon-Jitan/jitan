@@ -65,4 +65,35 @@ void main() {
     expect((back.id, back.code, back.registeredMinutes, back.plannedMinutes), (4, 'NLA', 1260, 2400));
     expect(DashboardPeriodPerson.fromJson({...person.toJson(), 'firstName': null}).firstName, isNull);
   });
+
+  test('a person\'s day round-trips: where they are and its segments', () {
+    const person = DashboardPerson(
+      id: 1,
+      firstName: 'Hanne',
+      lastName: 'Claes',
+      code: 'HCL',
+      status: DashboardPersonStatus.working,
+      start: '07:30',
+      place: 'Havnegade',
+      segments: [
+        DashboardSegment(from: '07:30', to: '09:10', kind: DashboardSegmentKind.work, place: 'Workshop'),
+        DashboardSegment(from: '09:10', to: '09:40', kind: DashboardSegmentKind.travel, place: 'Havnegade'),
+        DashboardSegment(from: '09:40', kind: DashboardSegmentKind.work, place: 'Havnegade'),
+      ],
+    );
+    final back = DashboardPerson.fromJson(person.toJson());
+    expect(back.place, 'Havnegade');
+    expect([for (final s in back.segments) (s.from, s.to, s.kind, s.place)], [
+      ('07:30', '09:10', DashboardSegmentKind.work, 'Workshop'),
+      ('09:10', '09:40', DashboardSegmentKind.travel, 'Havnegade'),
+      ('09:40', null, DashboardSegmentKind.work, 'Havnegade'),
+    ]);
+    final bare = DashboardPerson.fromJson((person.toJson()..remove('segments'))..remove('place'));
+    expect(bare.segments, isEmpty);
+    expect(bare.place, isNull);
+    expect(
+      () => DashboardSegment.fromJson({'from': '07:30', 'kind': 'lunch'}),
+      throwsFormatException,
+    );
+  });
 }

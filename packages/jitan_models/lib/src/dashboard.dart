@@ -83,6 +83,8 @@ class DashboardPerson {
     this.pastFinish = false,
     this.travellingSince,
     this.registeredBy,
+    this.place,
+    this.segments = const [],
   });
 
   factory DashboardPerson.fromJson(Map<String, Object?> json) => DashboardPerson(
@@ -105,6 +107,10 @@ class DashboardPerson {
       null => null,
       final by => DashboardRegisteredBy.fromWire(by),
     },
+    place: json.readOptionalString('place'),
+    segments: json['segments'] == null
+        ? const []
+        : json.readObjectList('segments').map(DashboardSegment.fromJson).toList(),
   );
 
   final int id;
@@ -142,6 +148,14 @@ class DashboardPerson {
   /// How today's start was registered; `null` before a start.
   final DashboardRegisteredBy? registeredBy;
 
+  /// Where they work now: the project or place of their latest activity,
+  /// while working and not travelling; `null` when Jitan doesn't know.
+  final String? place;
+
+  /// Their day so far, oldest first: work (at a project or place when an
+  /// activity says so) and travel. Empty before a start.
+  final List<DashboardSegment> segments;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'firstName': firstName,
@@ -159,7 +173,45 @@ class DashboardPerson {
     if (pastFinish) 'pastFinish': true,
     'travellingSince': ?travellingSince,
     'registeredBy': ?registeredBy?.wireName,
+    'place': ?place,
+    if (segments.isNotEmpty) 'segments': [for (final s in segments) s.toJson()],
   };
+}
+
+/// One stretch of someone's day on the Dashboard's timeline.
+enum DashboardSegmentKind {
+  work('work'),
+  travel('travel');
+
+  const DashboardSegmentKind(this.wireName);
+
+  final String wireName;
+
+  static DashboardSegmentKind fromWire(String value) => values.firstWhere(
+    (k) => k.wireName == value,
+    orElse: () => throw FormatException('Unknown segment kind "$value".'),
+  );
+}
+
+/// From [from] to [to] (workplace-local `HH:mm`; [to] `null` while it goes
+/// on), working or travelling. [place] is the project or place worked at,
+/// or a trip's destination, when Jitan knows it.
+class DashboardSegment {
+  const DashboardSegment({required this.from, this.to, required this.kind, this.place});
+
+  factory DashboardSegment.fromJson(Map<String, Object?> json) => DashboardSegment(
+    from: json.readString('from'),
+    to: json.readOptionalString('to'),
+    kind: DashboardSegmentKind.fromWire(json.readString('kind')),
+    place: json.readOptionalString('place'),
+  );
+
+  final String from;
+  final String? to;
+  final DashboardSegmentKind kind;
+  final String? place;
+
+  Map<String, Object?> toJson() => {'from': from, 'to': ?to, 'kind': kind.wireName, 'place': ?place};
 }
 
 /// Someone whose birthday falls in the next [Dashboard.birthdayDays] days.

@@ -64,6 +64,26 @@ class ActivityEntries {
     };
   }
 
+  /// The lines of [userIds] from [from] up to [to] (UTC), within one
+  /// workplace day, oldest first; who has none is left out. One read for
+  /// everyone, and no driving distances: a trip names where it went, never
+  /// how far (the HR Dashboard's timeline, Figma V10.3).
+  Future<Map<int, List<ActivityEntry>>> ofUsers(List<int> userIds, DateTime from, DateTime to) async {
+    final rows = await _activities.ofUsers(_executor, userIds, from, to);
+    if (rows.isEmpty) return const {};
+    final names = await _names();
+    final places = await _kilometres.placesOf(rows.keys.toList(), from, to);
+    return {
+      for (final MapEntry(key: userId, value: day) in rows.entries)
+        userId: await _linesOf(
+          day,
+          names,
+          places[(userId, _kilometres.dateOf(day.first.at))] ?? TripKilometres.noPlaces,
+          distances: false,
+        ),
+    };
+  }
+
   /// Project names (every project, so an old day still names one that was
   /// switched off since) and place names, by `addressID`.
   Future<({Map<int, String> projects, Map<int, String> places})> _names() async => (
@@ -71,13 +91,17 @@ class ActivityEntries {
     places: {for (final l in await _locations.all(_executor)) l.id: l.name},
   );
 
-  /// One day's rows as lines: transports in a row are one line.
+  /// One day's rows as lines: transports in a row are one line. Without
+  /// [distances], a trip's line has no metres.
   Future<List<ActivityEntry>> _linesOf(
     List<ActivityRow> rows,
     ({Map<int, String> projects, Map<int, String> places}) names,
-    DayPlaces dayPlaces,
-  ) async {
-    final trips = await _kilometres.distancesOf(rows, dayPlaces);
+    DayPlaces dayPlaces, {
+    bool distances = true,
+  }) async {
+    final trips = distances
+        ? await _kilometres.distancesOf(rows, dayPlaces)
+        : [for (final trip in TripKilometres.tripsOf(rows, dayPlaces)) (trip: trip, metres: null)];
     bool isTransport(int i) => rows[i].typeName == ActivityRepository.transportType;
     var trip = 0;
     final lines = <ActivityEntry>[];

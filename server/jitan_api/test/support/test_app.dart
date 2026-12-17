@@ -284,6 +284,12 @@ class TestApp {
           birthdays: birthdayStore,
           resetPendingOf: (ids) => AccountSetupRules.resetPendingAmong(onboarding, unusedExecutor, ids),
           scheduleSourceOf: (id) => scheduleSync.currentSource(unusedExecutor, id),
+          activitiesOf: (ids, from, to) async {
+            dashboardActivityCalls.add((ids, from, to));
+            return {
+              for (final id in ids) id: ?dashboardActivities[id],
+            };
+          },
           now: () => now,
         ),
         // Not called by these tests: the project report is tested against MySQL.
@@ -401,6 +407,10 @@ class TestApp {
 
   /// Fixed secret and clock so tokens are reproducible.
   DateTime now = DateTime.utc(2026, 10, 7, 12);
+
+  /// Today's activity lines per user, as the Dashboard reads them.
+  Map<int, List<ActivityEntry>> dashboardActivities = {};
+  final dashboardActivityCalls = <(List<int>, DateTime, DateTime)>[];
   late final sessions = SessionTokens(
     secret: 'test-session-secret-at-least-32-characters',
     lifetime: const Duration(days: 30),

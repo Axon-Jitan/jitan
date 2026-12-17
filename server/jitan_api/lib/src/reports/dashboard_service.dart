@@ -8,10 +8,11 @@ import '../time_records/my_day_service.dart';
 import '../time_records/time_record_service.dart';
 import '../time_records/week_plans.dart';
 import '../time_registration/workplace_clock.dart';
+import 'dashboard_timeline.dart';
 
-/// The HR Dashboard (Figma `1646:2`): calculated when opened, from the same
+/// The HR Dashboard (Figma V10.3): calculated when opened, from the same
 /// days as Time records and Reports, so the numbers agree. Only what Jitan
-/// can calculate; where someone is working has no data on a day yet.
+/// can calculate: where someone works comes from their activities (D44).
 class DashboardService {
   DashboardService({
     required this._days,
@@ -23,6 +24,7 @@ class DashboardService {
     this._birthdays,
     this._resetPendingOf,
     this._scheduleSourceOf,
+    this._activitiesOf,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -46,6 +48,11 @@ class DashboardService {
   /// (`EmployeeScheduleSync.currentSource`), `null` when none; not asked
   /// when not given.
   final Future<int?> Function(int userId)? _scheduleSourceOf;
+
+  /// The activity lines of the given users between two UTC moments
+  /// (`ActivityEntries.ofUsers`): where today's time went. Without it the
+  /// timeline knows only starts and finishes.
+  final Future<Map<int, List<ActivityEntry>>> Function(List<int> userIds, DateTime from, DateTime to)? _activitiesOf;
   final DateTime Function() _now;
 
   static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -104,6 +111,18 @@ class DashboardService {
     // Today, and corrections, whatever the period.
     var working = 0, finished = 0, notStarted = 0, corrections = 0;
     final nowMinute = local.hour * 60 + local.minute;
+    final startedToday = [
+      for (final e in active)
+        if (byEmployeeDate[(e.id, today)]?.start != null) e.id,
+    ];
+    final activities = startedToday.isEmpty
+        ? const <int, List<ActivityEntry>>{}
+        : await _activitiesOf?.call(
+                startedToday,
+                _clock.utcOf(DateTime(today.year, today.month, today.day)),
+                _clock.utcOf(DateTime(today.year, today.month, today.day + 1)),
+              ) ??
+              const <int, List<ActivityEntry>>{};
     final people = <DashboardPerson>[];
     final starts = <int>[], finishes = <int>[];
     for (final employee in active) {
@@ -144,6 +163,12 @@ class DashboardService {
           ? plannedFinish - finish
           : null;
       final travellingSince = status == DashboardPersonStatus.working ? day?.travellingSince : null;
+      final segments = DashboardTimeline.of(
+        start: day?.start?.actualLocal,
+        finish: day?.finish?.actualLocal,
+        activities: activities[employee.id] ?? const [],
+        nowMinute: nowMinute,
+      );
       people.add(
         DashboardPerson(
           id: employee.id,
@@ -173,6 +198,8 @@ class DashboardService {
               TimeRecordMethod.manual => DashboardRegisteredBy.app,
             },
           },
+          segments: segments,
+          place: status == DashboardPersonStatus.working ? DashboardTimeline.placeNow(segments) : null,
         ),
       );
     }

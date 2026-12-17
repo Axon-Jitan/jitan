@@ -122,6 +122,38 @@ void main() {
     expect(byCode['AAA']!.pastFinish, isFalse);
   });
 
+  test('where today went: one read for who started, segments from their activities, the place they are at now', () async {
+    final app = _app();
+    app.timeRecords.rows = [
+      ..._start(11, 22, 7, 30),
+      ..._start(12, 22, 8),
+      ..._finish(12, 22, 12),
+    ];
+    app.dashboardActivities = {
+      11: const [
+        ActivityEntry(timeLocal: '07:30', kind: ActivityKind.internal, projectName: 'Workshop jobs'),
+        ActivityEntry(timeLocal: '10:00', kind: ActivityKind.transport, placeName: 'Havnegade'),
+        ActivityEntry(timeLocal: '10:30', kind: ActivityKind.clientOnSite, projectName: 'Havnegade'),
+      ],
+    };
+
+    final d = await _dashboard(app);
+    final byCode = {for (final p in d.people) p.code: p};
+
+    final (ids, from, to) = app.dashboardActivityCalls.single;
+    expect(ids..sort(), [11, 12], reason: 'who started today, not who did not');
+    expect((from, to), (DateTime.utc(2026, 10, 21, 22), DateTime.utc(2026, 10, 22, 22)), reason: 'the workplace day');
+    expect([for (final s in byCode['AAA']!.segments) (s.from, s.to, s.kind, s.place)], [
+      ('07:30', '10:00', DashboardSegmentKind.work, 'Workshop jobs'),
+      ('10:00', '10:30', DashboardSegmentKind.travel, 'Havnegade'),
+      ('10:30', null, DashboardSegmentKind.work, 'Havnegade'),
+    ]);
+    expect(byCode['AAA']!.place, 'Havnegade');
+    expect([for (final s in byCode['BBB']!.segments) (s.from, s.to)], [('08:00', '12:00')]);
+    expect(byCode['BBB']!.place, isNull, reason: 'finished');
+    expect(byCode['CCC']!.segments, isEmpty);
+  });
+
   test('how today\'s start was registered', () async {
     final app = _app();
     app.timeRecords.rows = [

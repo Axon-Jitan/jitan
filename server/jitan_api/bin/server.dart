@@ -533,6 +533,14 @@ Future<void> main() async {
         birthdays: birthdays,
         resetPendingOf: (ids) => AccountSetupRules.resetPendingAmong(const OnboardingRepository(), db, ids),
         scheduleSourceOf: (id) => scheduleSync.currentSource(db, id),
+        activitiesOf: ActivityEntries(
+          activities: const ActivityRepository(),
+          projects: const ProjectRepository(),
+          locations: const LocationRepository(),
+          kilometres: tripKilometres,
+          executor: db,
+          clock: workplaceClock,
+        ).ofUsers,
       ),
       ProjectReportService(
         days: timeRecordService,
