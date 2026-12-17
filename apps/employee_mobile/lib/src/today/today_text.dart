@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
@@ -9,8 +10,16 @@ abstract final class TodayText {
   /// Figma 1452:2: "Good morning" before 12:00, "Good afternoon" until
   /// 18:00, "Good evening" after, in the phone's local time, followed by the
   /// first name (`tblUser.userName`); without one, the greeting alone.
-  static String greeting(BuildContext context, String? firstName, DateTime now) {
+  ///
+  /// On their [birthday]: "Happy birthday," and the name on the next line
+  /// (product owner, 2026-12-17; Figma `1773:603`).
+  static String greeting(BuildContext context, String? firstName, DateTime now, {Birthday? birthday}) {
     final named = firstName != null && firstName.trim().isNotEmpty;
+    if (birthday != null && birthday.isOn(now)) {
+      return named
+          ? context.t(CommonTextKeys.birthdayGreeting, args: {'name': firstName.trim()})
+          : context.t(CommonTextKeys.birthdayGreetingNoName);
+    }
     final key = switch (now.hour) {
       < 12 => named ? EmployeeTextKeys.todayGreetingMorning : EmployeeTextKeys.todayGreetingMorningNoName,
       < 18 => named ? EmployeeTextKeys.todayGreetingAfternoon : EmployeeTextKeys.todayGreetingAfternoonNoName,

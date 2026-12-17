@@ -73,11 +73,15 @@ class FakeJitanServer {
   final issuedTokens = <String>[];
   var _tokenCount = 0;
 
+  /// The employee's birthday as `GET /me` gives it; `null` = none.
+  Map<String, Object?>? birthday;
+
   Map<String, Object?> get _account => {
     'firstName': 'Disan',
     'lastName': 'Ssebowa',
     'code': 'SBW',
     'companies': ['Almeco'],
+    'birthday': ?birthday,
   };
 
   late final client = MockClient((request) async {

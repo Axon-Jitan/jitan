@@ -149,7 +149,9 @@ class _HomeScreenState extends State<HomeScreen> {
     _ticker;
     _lifecycle;
     _loadMode();
-    if (_account == null) _loadAccount();
+    // Also with the account from sign-in or setup: /me is the latest
+    // (a birthday, a new company).
+    _loadAccount();
     widget.onReady?.call().then((_) {
       // An arrival may have been registered; a failed load keeps its message.
       if (mounted && _today.state is TodayLoaded) _today.load();
@@ -249,6 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
       activity: _activity,
       mode: _mode,
       firstName: _account?.firstName,
+      birthday: _account?.birthday,
       navBar: _navBar(context),
       onCorrect: _correct,
       onShowQr: () => _select(2),

@@ -54,6 +54,15 @@ void main() {
       expect(find.text('Nothing registered yet today.'), findsOneWidget);
     });
 
+    testWidgets('on their birthday: "Happy birthday," and the name on the next line (Figma 1773:603)', (tester) async {
+      h.server.birthday = {'day': 2, 'month': 11};
+      await h.signedIn();
+      await h.show(tester, home());
+
+      expect(find.text('Happy birthday,\nDisan! \u{1F382}'), findsOneWidget);
+      expect(find.text('Good afternoon'), findsNothing);
+    });
+
     testWidgets('working: the running total, the project and the day as a list', (tester) async {
       working();
       await h.show(tester, home());

@@ -89,7 +89,8 @@ class TestApp {
   }) {
     final birthdayStore = birthdaysOn ? birthdays : null;
     permissions = FixedPermissionEvaluator(allow: allowPermissions);
-    users = FakeUserRepository(activeUserIds, passwordHashes: onboarding.passwordHashes, onboarding: onboarding);
+    users = FakeUserRepository(activeUserIds, passwordHashes: onboarding.passwordHashes, onboarding: onboarding)
+      ..birthdays = birthdayStore;
     onboarding.audit = audit;
     employees.activatedLookup =
         (id) => onboarding.users.containsKey(id) ? onboarding.passwordHashes.containsKey(id) : null;
@@ -312,7 +313,6 @@ class TestApp {
           sessions: sessions,
           hasher: hasher,
         ),
-        birthdayStore,
       ),
       authentication: [
         TokenAuthenticationMiddleware(tokens: sessions, users: users).middleware,

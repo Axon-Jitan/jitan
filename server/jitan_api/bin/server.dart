@@ -164,7 +164,10 @@ Future<void> main() async {
     _log.warning('The database is not reachable yet; requests that need it answer 503 until it is.');
   }
 
-  final users = UserRepository(db);
+  // PROPOSAL (ERD_GAPS GAP-17): birthdays, on two tblUser columns only in
+  // the local development database.
+  final birthdays = config.devBirthdays ? BirthdayRepository(db) : null;
+  final users = UserRepository(db, birthdays: birthdays);
   final companyRepository = CompanyRepository(db);
   final groupRepository = GroupRepository(db);
   // PROPOSAL (ERD_GAPS GAP-15): groups own their schedule in tblGroupSchedule,
@@ -309,9 +312,6 @@ Future<void> main() async {
   );
   // Which tablets checked in lately: kept in memory only (GAP-09).
   final terminalPresence = TerminalPresence();
-  // PROPOSAL (ERD_GAPS GAP-17): birthdays, on two tblUser columns only in
-  // the local development database.
-  final birthdays = config.devBirthdays ? BirthdayRepository(db) : null;
   if (birthdays != null) {
     _log.warning('JITAN_DEV_BIRTHDAYS: using the proposed tblUser birthday columns (GAP-17, local database only).');
   }
@@ -554,7 +554,6 @@ Future<void> main() async {
         sessions: sessions,
         hasher: hasher,
       ),
-      birthdays,
     ),
     authentication: authentication,
   );

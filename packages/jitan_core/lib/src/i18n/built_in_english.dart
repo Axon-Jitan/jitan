@@ -242,6 +242,8 @@ const builtInEnglish = <String, String>{
   // Remove employee
 
   // Dates
+  'common.birthday.greeting': 'Happy birthday,\n{name}! \u{1F382}',
+  'common.birthday.greetingNoName': 'Happy birthday! \u{1F382}',
   'date.month.short.1': 'Jan',
   'date.month.long.1': 'January',
   'date.month.short.2': 'Feb',

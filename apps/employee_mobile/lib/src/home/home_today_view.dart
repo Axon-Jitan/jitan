@@ -30,6 +30,7 @@ class HomeTodayView extends StatelessWidget {
     required this.activity,
     required this.mode,
     required this.firstName,
+    this.birthday,
     required this.navBar,
     required this.onCorrect,
     required this.onShowQr,
@@ -45,6 +46,9 @@ class HomeTodayView extends StatelessWidget {
   /// `null` while the phone's method is read.
   final HomeMode? mode;
   final String? firstName;
+
+  /// Their own birthday, for the greeting on the day.
+  final Birthday? birthday;
   final Widget navBar;
 
   /// "Forgot to start?" / "Finished earlier?": a time with a reason.
@@ -170,7 +174,7 @@ class HomeTodayView extends StatelessWidget {
     void startNow() => today.registerNow(RegistrationBoundary.start);
     return _page(
       context,
-      title: TodayText.greeting(context, firstName, today.now()),
+      title: TodayText.greeting(context, firstName, today.now(), birthday: birthday),
       subtitle: context.t(switch (mode) {
         HomeMode.automatic => EmployeeTextKeys.todayNotStartedAutomatic,
         HomeMode.qr => EmployeeTextKeys.todayNotStartedQr,

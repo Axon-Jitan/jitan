@@ -56,6 +56,11 @@ abstract final class CommonTextKeys {
   static const errorUnexpectedTitle = 'common.error.unexpected.title';
   static const errorUnexpectedMessage = 'common.error.unexpected.message';
 
+  /// The greeting on the person's birthday, in the employee app and website
+  /// (Figma `1773:603`). Argument `{name}`; the name on the second line.
+  static const birthdayGreeting = 'common.birthday.greeting';
+  static const birthdayGreetingNoName = 'common.birthday.greetingNoName';
+
   /// Month and weekday names (index 0 = January / Monday), shared by every
   /// app so a translation covers them all.
   static const monthShort = ['date.month.short.1', 'date.month.short.2', 'date.month.short.3', 'date.month.short.4', 'date.month.short.5', 'date.month.short.6', 'date.month.short.7', 'date.month.short.8', 'date.month.short.9', 'date.month.short.10', 'date.month.short.11', 'date.month.short.12'];

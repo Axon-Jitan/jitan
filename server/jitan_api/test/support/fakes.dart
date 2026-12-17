@@ -592,6 +592,9 @@ class FakeUserRepository implements UserRepository {
 
   final Set<int> activeUserIds;
 
+  /// Birthdays in the account, where the server has them.
+  BirthdayRepository? birthdays;
+
   /// userId → stored hash (shared with [FakeOnboardingRepository] in TestApp).
   final Map<int, String> passwordHashes;
 
@@ -620,6 +623,7 @@ class FakeUserRepository implements UserRepository {
       lastName: user.lastName,
       code: user.code,
       companies: onboarding!.companies[user.userId] ?? const [],
+      birthday: await birthdays?.of(userId),
     );
   }
 }

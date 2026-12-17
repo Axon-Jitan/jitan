@@ -51,16 +51,25 @@ class _HomeScreenState extends State<HomeScreen> {
       if (_controller.failed) return WebNoConnection(onRetry: _controller.load);
       final day = _controller.day;
       if (day == null) return JitanLoadingState(label: context.t(EmployeeWebTextKeys.loading));
-      return _HomeBody(day: day, controller: _controller, onQr: _showQr, onSwitch: _switch);
+      return _HomeBody(
+        day: day,
+        controller: _controller,
+        account: widget.services.session.account,
+        onQr: _showQr,
+        onSwitch: _switch,
+      );
     },
   );
 }
 
 class _HomeBody extends StatelessWidget {
-  const _HomeBody({required this.day, required this.controller, required this.onQr, required this.onSwitch});
+  const _HomeBody({required this.day, required this.controller, required this.account, required this.onQr, required this.onSwitch});
 
   final MyDay day;
   final HomeController controller;
+
+  /// The signed-in person: their first name and birthday for the greeting.
+  final EmployeeAccount? account;
   final VoidCallback onQr;
   final VoidCallback onSwitch;
 
@@ -72,7 +81,15 @@ class _HomeBody extends StatelessWidget {
   String _title(BuildContext context) {
     if (_isFinished) return context.t(EmployeeWebTextKeys.homeDone);
     if (_isWorking) return context.t(EmployeeWebTextKeys.homeWorking);
-    final hour = controller.now.hour;
+    final now = controller.now;
+    // On their birthday (product owner, 2026-12-17; Figma `1773:603`).
+    if (account?.birthday case final birthday? when birthday.isOn(now)) {
+      final name = account?.firstName?.trim() ?? '';
+      return name.isEmpty
+          ? context.t(CommonTextKeys.birthdayGreetingNoName)
+          : context.t(CommonTextKeys.birthdayGreeting, args: {'name': name});
+    }
+    final hour = now.hour;
     final key = hour < 12
         ? EmployeeWebTextKeys.homeGreetingMorning
         : hour < 18

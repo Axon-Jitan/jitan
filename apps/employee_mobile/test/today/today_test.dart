@@ -57,6 +57,19 @@ void main() {
     });
   }
 
+  testWidgets('on their birthday: "Happy birthday," and the name on the next line (Figma 1773:603)', (tester) async {
+    h.server.birthday = {'day': 22, 'month': 10};
+    await startApp(tester);
+    expect(find.text('Happy birthday,\nDisan! \u{1F382}'), findsOneWidget);
+    expect(find.text('Good morning, Disan.'), findsNothing);
+  });
+
+  testWidgets('the day after, the usual greeting', (tester) async {
+    h.server.birthday = {'day': 21, 'month': 10};
+    await startApp(tester);
+    expect(find.text('Good morning, Disan.'), findsOneWidget);
+  });
+
   testWidgets('Start work reloads the current project, so the default shows at once', (tester) async {
     await startApp(tester);
     final before = h.server.requestsTo('/me/activity').length;

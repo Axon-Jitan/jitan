@@ -36,6 +36,9 @@ class FakeWebServer {
   String? qr = 'employee-qr';
   bool offline = false;
   String? refusePassword;
+
+  /// The employee's birthday as `GET /me` gives it; `null` = none.
+  Map<String, Object?>? birthday;
   final posts = <String, List<Map<String, Object?>>>{};
 
   http.Client get client => MockClient((request) async {
@@ -45,7 +48,7 @@ class FakeWebServer {
       posts.putIfAbsent(path, () => []).add(jsonDecode(request.body) as Map<String, Object?>);
     }
     return switch ((request.method, path)) {
-      ('GET', '/me') => _json({'firstName': 'Disan', 'lastName': 'Ssebowa', 'code': 'SBW', 'companies': ['Almeco']}),
+      ('GET', '/me') => _json({'firstName': 'Disan', 'lastName': 'Ssebowa', 'code': 'SBW', 'companies': ['Almeco'], 'birthday': ?birthday}),
       ('GET', '/me/today') => _json(today.toJson()),
       ('GET', '/me/activity') || ('POST', '/me/activity') => _json(activity.toJson()),
       ('GET', '/me/period') => _json(

@@ -12,6 +12,7 @@ import 'package:jitan_api/src/schedules/employee_schedule_sync.dart';
 import 'package:jitan_api/src/temporary_qr/in_memory_temporary_token_store.dart';
 import 'package:jitan_api/src/temporary_qr/temporary_qr_service.dart';
 import 'package:jitan_api/src/temporary_qr/temporary_qr_tokens.dart';
+import 'package:jitan_api/src/users/user_repository.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:test/test.dart';
 
@@ -95,5 +96,7 @@ void main() {
     expect((await service.details(companyId, tom.id)).birthday, isNull);
     expect(await birthdays.ofUsers([hanne.id, tom.id]), {hanne.id: Birthday.of(29, 2)});
     expect(await birthdays.ofUsers(const []), isEmpty);
+    expect((await UserRepository(db, birthdays: birthdays).account(hanne.id))!.birthday, Birthday.of(29, 2), reason: 'their own account');
+    expect((await UserRepository(db).account(hanne.id))!.birthday, isNull, reason: 'a server without birthdays');
   });
 }

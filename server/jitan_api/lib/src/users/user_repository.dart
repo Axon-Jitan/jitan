@@ -1,13 +1,17 @@
 import 'package:jitan_models/jitan_models.dart';
 
+import '../birthdays/birthday_repository.dart';
 import '../database/database.dart';
 import '../employees/membership_filters.dart';
 
 /// Data access for `tblUser`.
 class UserRepository {
-  const UserRepository(this._db);
+  const UserRepository(this._db, {this._birthdays});
 
   final Database _db;
+
+  /// Birthdays (proposed columns, GAP-17); `null` where the server has none.
+  final BirthdayRepository? _birthdays;
 
   /// Whether [userId] exists with `userActive = 1` and `userMFD = 0`.
   Future<bool> isActiveUser(int userId) async {
@@ -67,6 +71,8 @@ class UserRepository {
       code: row.readString('userCode'),
       companies: [for (final c in companies) c.readString('companyName')],
       roles: [for (final r in roles) r.readString('credGroupName')],
+      // The person's own, for the greeting on the day; nobody else's.
+      birthday: await _birthdays?.of(userId),
     );
   }
 }
