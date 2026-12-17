@@ -171,7 +171,7 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
           ),
           GoRoute(
             path: AdminRoutes.visitors,
-            pageBuilder: (context, state) => NoTransitionPage(child: VisitorsScreen(api: services.visitorsApi)),
+            pageBuilder: (context, state) => NoTransitionPage(child: VisitorsScreen(api: services.visitorsApi, store: browserSessionStore())),
           ),
           GoRoute(
             path: AdminRoutes.projects,

@@ -200,7 +200,9 @@ void main() {
             departureLocal: '10:05',
           ),
         ];
-      await _pump(tester, width, VisitorsScreen(api: api));
+      Widget visitors({Key? key}) =>
+          VisitorsScreen(key: key, api: api, store: MemorySessionStore(), today: () => DateTime(2026, 12, 16, 10));
+      await _pump(tester, width, visitors());
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Visitors');
 
@@ -215,9 +217,24 @@ void main() {
       await tester.tap(find.byIcon(Icons.close).last);
       await _settle(tester);
 
-      await tester.tap(find.text('Earlier'));
+      await tester.tap(find.text('Inside now'));
       await _settle(tester);
-      _fitsTheWindow(tester, width, 'earlier visits');
+      _fitsTheWindow(tester, width, 'inside now');
+      await tester.tap(find.text('All visits'));
+      await _settle(tester);
+
+      await tester.tap(find.text('Today'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'choosing a period');
+      await tester.ensureVisible(find.text('Last 7 days'));
+      await tester.tap(find.text('Last 7 days'));
+      await _settle(tester);
+      await tester.ensureVisible(find.text('Apply'));
+      await tester.tap(find.text('Apply'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'the last 7 days');
+      await tester.enterText(find.byType(TextField).first, 'really');
+      await _settle(tester);
       await tester.tap(find.textContaining('A visitor with a really'));
       await _settle(tester);
       _fitsTheWindow(tester, width, 'a long visit');
@@ -229,7 +246,7 @@ void main() {
       _fitsTheWindow(tester, width, 'no matching visitors');
 
       api.visits = [];
-      await _pump(tester, width, VisitorsScreen(key: const ValueKey('empty'), api: api));
+      await _pump(tester, width, visitors(key: const ValueKey('empty')));
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'no visitors');
     });

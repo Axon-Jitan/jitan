@@ -623,6 +623,14 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   sooner: HR's Remove photo beside it in the side panel asks first (Figma `1760:2`,
   `1760:103`), then the server clears it and audits it under HR's name, and the circle
   shows the initials.
+- 2026-12-17, **Visitors by period** (product owner; Figma `1762:2` all visits, `1762:82`
+  choosing a period, `1762:282` several days, `1762:362` none, `1762:506` inside now). Two
+  tabs replace Here now / Today / Earlier: **Inside now**, with its count in a small badge and
+  no period, and **All visits** with the Dashboard's period picker (Today at first, remembered
+  in the browser). Under the title, "2 inside now". Over several days an arrival carries its
+  day ("Tue 15 Dec · 07:55"); a period without visits says so inside the page ("No visitors
+  on Wednesday 16 December"). `GET /visitors?from=…&to=…` answers `inside` and the period's
+  `visits` (workplace dates, at most 366 days, checked as the reports' periods).
 - 2026-12-17, **Visitors at every terminal, for now** (product owner). Office, workshop
   and vehicle terminals all offer "I'm a visitor" (was office only, D18). The rule stays
   in one place, `VisitService.offeredAt`, so it can be narrowed again later.

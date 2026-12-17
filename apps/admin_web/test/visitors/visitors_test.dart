@@ -1,3 +1,4 @@
+import 'package:admin_web/src/period/period_button.dart';
 import 'package:admin_web/src/visitors/visitors_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,11 +9,14 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_visitors.dart';
 
-/// HR's Visitors page (Figma `1758:2`, a visit `1758:252`).
+/// HR's Visitors page (Figma `1762:2`, inside now `1762:506`, a period
+/// `1762:82`, a visit `1758:252`).
 void main() {
   late FakeVisitorsApi api;
+  late MemorySessionStore store;
 
   setUp(() {
+    store = MemorySessionStore();
     api = FakeVisitorsApi()
       ..visits = [
         visit(),
@@ -40,41 +44,57 @@ void main() {
         translations: Translations.english(),
         child: MaterialApp(
           theme: JitanTheme.web(),
-          home: Scaffold(body: VisitorsScreen(api: api)),
+          home: Scaffold(body: VisitorsScreen(api: api, store: store, today: () => DateTime(2026, 12, 16, 10))),
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('opens on today: who came, for whom, when, and who is still inside', (tester) async {
+  testWidgets('opens on all visits of today: who came, for whom, when, and who is still inside', (tester) async {
     await pump(tester);
 
+    expect(api.periodsAsked, ['2026-12-16:2026-12-16']);
+    expect(find.text('2 inside now'), findsOneWidget);
     expect(find.text('Sarah Johnson'), findsOneWidget);
     expect(find.text('Coolair'), findsOneWidget);
     expect(find.text('Kevin De Vos'), findsOneWidget);
     expect(find.text('09:48'), findsOneWidget);
     expect(find.text('Lina Maes'), findsOneWidget);
     expect(find.text('10:05'), findsOneWidget);
-    expect(find.text('Here now'), findsNWidgets(3), reason: 'the tab and the two still inside');
-    expect(find.text('Anke Smets'), findsNothing, reason: 'yesterday is under Earlier');
+    expect(find.text('Here now'), findsNWidgets(2), reason: 'the two still inside');
+    expect(find.text('Anke Smets'), findsNothing, reason: 'she came yesterday');
+    expect(find.byType(PeriodButton), findsOneWidget);
     expect(find.text('Add visitor'), findsNothing, reason: 'visitors check in at the tablet themselves');
   });
 
-  testWidgets('Here now and Earlier, with the day on an earlier visit', (tester) async {
+  testWidgets('Inside now: only who is inside, without a period or a Left column', (tester) async {
     await pump(tester);
 
-    await tester.tap(find.text('Here now').first);
+    await tester.tap(find.text('Inside now'));
     await tester.pumpAndSettle();
     expect(find.text('Sarah Johnson'), findsOneWidget);
     expect(find.text('Marc Peeters'), findsOneWidget);
     expect(find.text('Lina Maes'), findsNothing);
+    expect(find.text('Left'), findsNothing);
+    expect(find.byType(PeriodButton), findsNothing);
+  });
 
-    await tester.tap(find.text('Earlier'));
+  testWidgets('another period is asked of the server, remembered, and its arrivals carry their day', (tester) async {
+    await pump(tester);
+
+    await tester.tap(find.byType(PeriodButton));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Last 7 days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+
+    expect(api.periodsAsked.last, '2026-12-10:2026-12-16');
+    expect(store.read('jitan.visitors.period'), 'last7Days');
     expect(find.text('Anke Smets'), findsOneWidget);
-    expect(find.text('15 Dec, 07:55'), findsOneWidget);
-    expect(find.text('Sarah Johnson'), findsNothing);
+    expect(find.text('Tue 15 Dec · 07:55'), findsOneWidget);
+    expect(find.text('Wed 16 Dec · 09:48'), findsOneWidget);
   });
 
   testWidgets('searches by visitor, company or who they came for', (tester) async {
@@ -110,7 +130,8 @@ void main() {
 
     expect(api.checkedOut, [1]);
     expect(find.text('Sarah Johnson is checked out'), findsOneWidget);
-    expect(find.text('Here now'), findsNWidgets(2), reason: 'the tab and Marc');
+    expect(find.text('Here now'), findsOneWidget, reason: 'Marc');
+    expect(find.text('1 inside now'), findsOneWidget);
 
     await tester.tap(find.text('Sarah Johnson'));
     await tester.pumpAndSettle();
@@ -195,13 +216,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('That could not be saved. Try again.'), findsOneWidget);
-    expect(find.text('Here now'), findsNWidgets(3));
+    expect(find.text('Here now'), findsNWidgets(2));
   });
 
-  testWidgets('nothing yet, and a list that could not be loaded', (tester) async {
+  testWidgets('a period without visits, nobody inside, and a list that could not be loaded', (tester) async {
     api.visits = [];
     await pump(tester);
-    expect(find.text('No visitors yet'), findsOneWidget);
+    expect(find.text('No visitors on Wednesday 16 December'), findsOneWidget);
+    expect(find.text('Choose another period to see more.'), findsOneWidget);
+    expect(find.text('0 inside now'), findsOneWidget);
+
+    await tester.tap(find.text('Inside now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nobody is visiting right now'), findsOneWidget);
 
     api.fail = const ApiClientException.network('offline');
     await tester.pumpWidget(const SizedBox());

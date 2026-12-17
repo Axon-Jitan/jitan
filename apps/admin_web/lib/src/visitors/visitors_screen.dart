@@ -4,27 +4,37 @@ import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
+import '../dashboard/dashboard_text.dart';
 import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
+import '../period/period_button.dart';
 import 'visit_panel.dart';
 import 'visitors_controller.dart';
 import 'visitors_table.dart';
 
-/// HR/Admin "Visitors" (Figma `1758:2`, a visit `1758:252`): who is inside,
-/// who came today and who came earlier. Visitors check in at a terminal
-/// themselves, so nothing is added here; HR only checks out someone
-/// who left without doing so. A visitor belongs to no company.
+/// HR/Admin "Visitors" (Figma `1762:2`; inside now `1762:506`; a visit
+/// `1758:252`): who is inside now, and every visit of a chosen period, the
+/// Dashboard's period picker (`1762:82`). Visitors check in at a terminal
+/// themselves, so nothing is added here; HR only checks out someone who left
+/// without doing so. A visitor belongs to no company.
 class VisitorsScreen extends StatefulWidget {
-  const VisitorsScreen({super.key, required this.api});
+  const VisitorsScreen({super.key, required this.api, required this.store, this.today});
 
   final VisitorsApi api;
+
+  /// Remembers the chosen period in this browser.
+  final SessionStore store;
+
+  /// `DateTime.now` when `null`.
+  final DateTime Function()? today;
 
   @override
   State<VisitorsScreen> createState() => _VisitorsScreenState();
 }
 
 class _VisitorsScreenState extends State<VisitorsScreen> {
-  late final _controller = VisitorsController(widget.api)..load();
+  late final _now = (widget.today ?? DateTime.now)();
+  late final _controller = VisitorsController(widget.api, widget.store, today: _now)..load();
 
   @override
   void dispose() {
@@ -45,7 +55,7 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
     }
   }
 
-  bool get _hasRecords => _controller.all.isNotEmpty;
+  bool get _oneDay => _controller.period.from == _controller.period.to;
 
   @override
   Widget build(BuildContext context) => JitanListPage(
@@ -56,18 +66,24 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
         children: [
           JitanPageHeader(
             title: context.t(AdminTextKeys.visitorsTitle),
-            subtitle: _hasRecords ? null : context.t(AdminTextKeys.visitorsSubtitle),
+            subtitle: _controller.state is VisitorsLoaded
+                ? context.tPlural(AdminTextKeys.visitorsInsideCount, _controller.inside.length)
+                : null,
           ),
-          if (_hasRecords) ...[const SizedBox(height: 24), _toolbar(context), const SizedBox(height: 16)],
+          const SizedBox(height: 24),
+          _toolbar(context),
+          const SizedBox(height: 16),
         ],
       ),
     ),
     list: [ListenableBuilder(listenable: _controller, builder: (context, _) => _content(context))],
   );
 
-  /// One line (Figma `1758:2`): the tabs with their counts at the left, the
-  /// search at the right. Narrower, the search goes under the tabs.
+  /// One line (Figma `1762:2`): the tabs at the left, the search and the
+  /// period at the right; "Inside now" has no period (`1762:506`). Narrower,
+  /// the search and the period go under the tabs.
   Widget _toolbar(BuildContext context) {
+    final all = _controller.tab == VisitorTab.allVisits;
     final search = JitanSearchField(
       clearTooltip: context.t(CommonTextKeys.searchClear),
       outlined: true,
@@ -78,11 +94,11 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
     );
     final tabs = JitanTextTabs<VisitorTab>(
       options: [
-        (VisitorTab.hereNow, context.t(AdminTextKeys.visitorsHereNow)),
-        (VisitorTab.today, context.t(AdminTextKeys.visitorsTabToday)),
-        (VisitorTab.earlier, context.t(AdminTextKeys.visitorsTabEarlier)),
+        (VisitorTab.insideNow, context.t(AdminTextKeys.visitorsTabInside)),
+        (VisitorTab.allVisits, context.t(AdminTextKeys.visitorsTabAll)),
       ],
-      counts: {for (final tab in VisitorTab.values) tab: _controller.count(tab)},
+      counts: _controller.state is VisitorsLoaded ? {VisitorTab.insideNow: _controller.inside.length} : null,
+      countBadges: true,
       height: JitanDimensions.controlHeight,
       value: _controller.tab,
       onChanged: _controller.updateTab,
@@ -90,7 +106,15 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < _oneLineFrom) {
-          return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [tabs, search]);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              Align(alignment: Alignment.centerLeft, child: tabs),
+              search,
+              if (all) _period(expanded: true),
+            ],
+          );
         }
         return Row(
           spacing: 12,
@@ -99,14 +123,18 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
               child: Align(alignment: Alignment.centerLeft, child: tabs),
             ),
             SizedBox(width: 260, child: search),
+            if (all) _period(),
           ],
         );
       },
     );
   }
 
-  /// From this width the tabs and the search fit on one line.
-  static const _oneLineFrom = 720.0;
+  Widget _period({bool expanded = false}) =>
+      PeriodButton(period: _controller.period, today: _now, expanded: expanded, onChanged: _controller.updatePeriod);
+
+  /// From this width the tabs, the search and the period fit on one line.
+  static const _oneLineFrom = 900.0;
 
   Widget _content(BuildContext context) => switch (_controller.state) {
     VisitorsLoading() => JitanTableStateSliver(child: JitanLoadingState(label: context.t(AdminTextKeys.visitorsLoading))),
@@ -116,26 +144,36 @@ class _VisitorsScreenState extends State<VisitorsScreen> {
         child: GroupStateText(context.t(AdminTextKeys.visitorsLoadFailed), onRetry: _controller.load),
       ),
     ),
-    VisitorsLoaded(visits: []) => SliverToBoxAdapter(
-      child: JitanEmptyPage(
-        title: context.t(AdminTextKeys.visitorsEmptyTitle),
-        message: context.t(AdminTextKeys.visitorsEmptyText),
-      ),
-    ),
     VisitorsLoaded() => switch (_controller.visible) {
       [] => SliverToBoxAdapter(child: _nothingShown(context)),
-      final visits => VisitorsTable(visits: visits, onOpen: _open),
+      final visits => VisitorsTable(
+        visits: visits,
+        onOpen: _open,
+        inside: _controller.tab == VisitorTab.insideNow,
+        withDay: !_oneDay,
+      ),
     },
   };
 
-  /// Nothing to show, said for what HR chose: a search or a tab.
+  /// Nothing to show, said for what HR chose: a search, nobody inside, or a
+  /// period without visits (Figma `1762:362`).
   Widget _nothingShown(BuildContext context) {
-    final (title, message) = switch ((_controller.search, _controller.tab)) {
-      ('', VisitorTab.hereNow) => (AdminTextKeys.visitorsNoneHereTitle, AdminTextKeys.visitorsNoneHereText),
-      ('', VisitorTab.today) => (AdminTextKeys.visitorsNoneTodayTitle, AdminTextKeys.visitorsNoneTodayText),
-      ('', VisitorTab.earlier) => (AdminTextKeys.visitorsNoneEarlierTitle, AdminTextKeys.visitorsNoneEarlierText),
-      _ => (AdminTextKeys.visitorsNoMatchTitle, AdminTextKeys.visitorsNoMatchText),
-    };
-    return JitanNoResults(title: context.t(title), message: context.t(message));
+    if (_controller.search.isNotEmpty) {
+      return JitanNoResults(
+        title: context.t(AdminTextKeys.visitorsNoMatchTitle),
+        message: context.t(AdminTextKeys.visitorsNoMatchText),
+      );
+    }
+    if (_controller.tab == VisitorTab.insideNow) {
+      return JitanNoResults(
+        title: context.t(AdminTextKeys.visitorsNoneHereTitle),
+        message: context.t(AdminTextKeys.visitorsNoneHereText),
+      );
+    }
+    final period = _controller.period;
+    final title = _oneDay
+        ? context.t(AdminTextKeys.visitorsNoneOnDay, args: {'day': DashboardText.longDate(context, period.from)})
+        : context.t(AdminTextKeys.visitorsNoneInPeriod);
+    return JitanNoResults(title: title, message: context.t(AdminTextKeys.visitorsNoneChooseAnother));
   }
 }

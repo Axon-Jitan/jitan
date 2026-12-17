@@ -16,6 +16,7 @@ class JitanTextTabs<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.counts,
+    this.countBadges = false,
     this.more,
     this.height = 40,
   });
@@ -31,6 +32,10 @@ class JitanTextTabs<T> extends StatelessWidget {
 
   /// How many each choice holds, shown quietly after its label.
   final Map<T, int>? counts;
+
+  /// The counts in a small soft pill instead of plain digits (Figma
+  /// `1762:2` "Inside now 2"), for a count that matters right now.
+  final bool countBadges;
   final double height;
 
   /// Narrower than its choices (a phone), the line scrolls sideways.
@@ -45,6 +50,7 @@ class JitanTextTabs<T> extends StatelessWidget {
           _Tab(
             label: label,
             count: counts?[option],
+            countBadge: countBadges,
             height: height,
             selected: option == value,
             onTap: () => onChanged(option),
@@ -116,6 +122,7 @@ class _Tab extends StatelessWidget {
     required this.onTap,
     required this.height,
     this.count,
+    this.countBadge = false,
     this.opens = false,
   });
 
@@ -124,6 +131,7 @@ class _Tab extends StatelessWidget {
   /// Opens a menu: a small chevron follows, and it can be pressed while chosen.
   final bool opens;
   final int? count;
+  final bool countBadge;
   final double height;
   final bool selected;
   final VoidCallback onTap;
@@ -160,7 +168,18 @@ class _Tab extends StatelessWidget {
                       color: selected ? JitanColors.ink : JitanColors.inkMuted,
                     ),
                   ),
-                  if (count case final count?)
+                  if (count case final count? when countBadge)
+                    DecoratedBox(
+                      decoration: BoxDecoration(color: JitanColors.inputFill, borderRadius: BorderRadius.circular(10)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        child: Text(
+                          '$count',
+                          style: JitanTextStyles.tableCell.copyWith(fontSize: 12, fontWeight: FontWeight.w500, color: JitanColors.ink),
+                        ),
+                      ),
+                    )
+                  else if (count case final count?)
                     Text(
                       '$count',
                       style: JitanTextStyles.tableCell.copyWith(

@@ -2,6 +2,7 @@ import 'package:admin_web/src/app/admin_app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_core/jitan_core.dart';
+import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_visitors.dart';
@@ -46,7 +47,7 @@ void main() {
 
   testWidgets('Visitors is in the menu only where the server has visitors, and opens its page (GAP-10)', (tester) async {
     useDesktopSize(tester);
-    final fakes = TestServices(offersVisitors: true)..visitors.visits = [visit()];
+    final fakes = TestServices(offersVisitors: true)..visitors.visits = [visit(day: TimeRecordDay.dateText(DateTime.now()))];
 
     await tester.pumpWidget(app(fakes));
     await tester.pump();

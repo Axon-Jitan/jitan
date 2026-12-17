@@ -48,10 +48,20 @@ class FakeVisitorsApi implements VisitorsApi {
   @override
   Future<ServerFeatures> features() async => ServerFeatures(visitors: offered);
 
+  /// The periods asked for, as `from:to`.
+  final periodsAsked = <String>[];
+
+  /// Everyone without a departure is inside; [visits] whose day is in the
+  /// period are its visits.
   @override
-  Future<List<Visit>> list() async {
+  Future<VisitListResponse> list(DateTime from, DateTime to) async {
+    final first = TimeRecordDay.dateText(from), last = TimeRecordDay.dateText(to);
+    periodsAsked.add('$first:$last');
     if (fail case final failure?) throw failure;
-    return visits;
+    return VisitListResponse(
+      inside: [for (final v in visits) if (v.departureLocal == null) v],
+      visits: [for (final v in visits) if (v.day.compareTo(first) >= 0 && v.day.compareTo(last) <= 0) v],
+    );
   }
 
   @override

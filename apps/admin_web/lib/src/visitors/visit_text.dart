@@ -8,16 +8,21 @@ import '../l10n/admin_text_keys.dart';
 /// How a visit's moments are said. The server worked out the day and the
 /// times at the workplace; nothing is calculated here.
 abstract final class VisitText {
-  /// "09:48" for a visit of today, "15 Dec, 09:48" for an earlier one.
-  static String arrived(BuildContext context, Visit visit) {
-    if (visit.isToday) return visit.arrivalLocal;
-    final parts = visit.day.split('-');
-    final month = parts.length == 3 ? int.tryParse(parts[1]) : null;
-    final day = parts.length == 3 ? int.tryParse(parts[2]) : null;
-    if (month == null || day == null || month < 1 || month > 12) return visit.arrivalLocal;
+  /// "09:48" for a visit of today, "Tue 15 Dec · 09:48" for an earlier one,
+  /// and always with the day when [withDay] (a period of several days,
+  /// Figma `1762:282`).
+  static String arrived(BuildContext context, Visit visit, {bool withDay = false}) {
+    if (visit.isToday && !withDay) return visit.arrivalLocal;
+    final day = DateTime.tryParse(visit.day);
+    if (day == null) return visit.arrivalLocal;
     return context.t(
       AdminTextKeys.visitorsDayTime,
-      args: {'day': day, 'month': context.t(CommonTextKeys.monthShort[month - 1]), 'time': visit.arrivalLocal},
+      args: {
+        'weekday': context.t(CommonTextKeys.weekdayShort[day.weekday - 1]),
+        'day': day.day,
+        'month': context.t(CommonTextKeys.monthShort[day.month - 1]),
+        'time': visit.arrivalLocal,
+      },
     );
   }
 
