@@ -31,6 +31,35 @@ void main() {
     expect(controller.text, startsWith('+32 470'));
   });
 
+  test('editing in the middle keeps the cursor where HR is, not at the end', () {
+    const formatter = PhoneNumberInputFormatter();
+    TextEditingValue edit(String before, String after, int cursor) => formatter.formatEditUpdate(
+      TextEditingValue(text: before),
+      TextEditingValue(text: after, selection: TextSelection.collapsed(offset: cursor)),
+    );
+
+    String digitsBeforeCursor(TextEditingValue v) => v.text.substring(0, v.selection.baseOffset).replaceAll(' ', '');
+
+    // A digit typed after "+32 47" (one too many, so not grouped): the cursor stays after it.
+    var result = edit('+32 470 12 34 56', '+32 4790 12 34 56', 7);
+    expect(result.text.replaceAll(' ', ''), '+324790123456');
+    expect(digitsBeforeCursor(result), '+32479');
+
+    // A digit deleted in the middle: the cursor stays there.
+    result = edit('+32 470 12 34 56', '+32 470 2 34 56', 8);
+    expect(result.text, '+32 470 23 45 6');
+    expect(digitsBeforeCursor(result), '+32470');
+
+    // Deleting a space deletes the digit before it, and the cursor is there.
+    result = edit('+32 470 12 34 56', '+32 47012 34 56', 7);
+    expect(result.text, '+32 471 23 45 6');
+    expect(digitsBeforeCursor(result), '+3247');
+
+    // Typing at the end still ends at the end.
+    result = edit('+32 470 12 34 5', '+32 470 12 34 56', 16);
+    expect(result.selection.baseOffset, result.text.length);
+  });
+
   test('Add employee refuses a phone without country code; a good one is sent in Jitan\'s form', () async {
     final employees = FakeEmployeesApi();
     final companies = FakeCompaniesApi();
