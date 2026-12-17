@@ -18,6 +18,8 @@ import 'visit_service.dart';
 ///   the website lists Visitors only where they work. Any signed-in person;
 ///   it says nothing about anyone, so no permission.
 /// - `GET /visitors` (`VisitListResponse`): `no-store`, it holds phone numbers.
+/// - `GET /visitors/{id}/photo` (`VisitPhotoResponse`): their face, while it
+///   is kept (a week); `no-store`.
 /// - `POST /visitors/{id}/check-out`: for a visitor who left without it.
 ///
 /// [_visits] is `null` on a database without the proposed `tblVisit`
@@ -31,6 +33,7 @@ class VisitRoutes {
   Router get router => Router()
     ..get('/features', _features)
     ..get('/visitors', _list)
+    ..get('/visitors/<visitId|[0-9]+>/photo', _photo)
     ..post('/visitors/<visitId|[0-9]+>/check-out', _checkOut);
 
   Future<Response> _features(Request request) async {
@@ -41,6 +44,11 @@ class VisitRoutes {
   Future<Response> _list(Request request) async {
     await _authorizer.require(request, Permission.viewVisitors);
     return _answer(VisitListResponse(visits: await _service.list()).toJson());
+  }
+
+  Future<Response> _photo(Request request, String visitId) async {
+    await _authorizer.require(request, Permission.viewVisitors);
+    return _answer((await _service.photo(pathId(visitId, 'No such visit.'))).toJson());
   }
 
   Future<Response> _checkOut(Request request, String visitId) async {

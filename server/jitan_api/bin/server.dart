@@ -333,6 +333,18 @@ Future<void> main() async {
       : null;
   if (visitService != null) {
     _log.warning('JITAN_DEV_VISITORS: using the proposed tblVisit (GAP-10, local database only).');
+    // A visitor's photo is kept a week (product owner, 2026-12-17).
+    Future<void> clearOldPhotos() async {
+      try {
+        final cleared = await visitService.clearOldPhotos();
+        if (cleared > 0) _log.info('Visitor photos older than a week cleared: $cleared.');
+      } on Object catch (e) {
+        _log.warning('Visitor photos could not be cleared yet (${e.runtimeType}); trying again within the hour.');
+      }
+    }
+
+    unawaited(clearOldPhotos());
+    Timer.periodic(const Duration(hours: 1), (_) => clearOldPhotos());
   }
   final terminalDeviceService = TerminalDeviceService(
     terminals: const TerminalRepository(),

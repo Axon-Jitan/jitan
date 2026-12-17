@@ -26,6 +26,8 @@ void main() {
       final (status, body) = switch (r.url.path) {
         '/features' => (features, features == 200 ? const ServerFeatures(visitors: true).toJson() : {'code': 'not_found', 'message': 'x'}),
         '/visitors' => (200, VisitListResponse(visits: [visit]).toJson()),
+        '/visitors/7/photo' => (200, VisitPhotoResponse(photo: base64Encode([0xFF, 0xD8, 0xFF])).toJson()),
+        '/visitors/8/photo' => (404, {'code': 'not_found', 'message': 'No photo.'}),
         '/terminal/visits/find' => (200, const TabletVisitList(visits: []).toJson()),
         '/terminal/visits' ||
         '/terminal/visits/check-out' => (200, const TabletVisit(id: 7, name: 'Sarah Johnson', host: 'Kevin De Vos', timeLocal: '09:48').toJson()),
@@ -44,6 +46,26 @@ void main() {
     expect((await api.checkOut(visit)).id, 7);
 
     expect(requests.map((r) => '${r.method} ${r.url.path}'), ['GET /features', 'GET /visitors', 'POST /visitors/7/check-out']);
+  });
+
+  test('HR sees a photo while it is kept, and nothing after', () async {
+    final api = VisitorsApi(transport([]));
+
+    expect(await api.photo(visit), [0xFF, 0xD8, 0xFF]);
+    expect(
+      await api.photo(Visit(
+        id: 8,
+        name: 'Marc',
+        phone: '0470 99 99 99',
+        host: 'Hanne',
+        arrival: DateTime.utc(2026, 12, 1),
+        day: '2026-12-01',
+        isToday: false,
+        arrivalLocal: '09:00',
+        terminalName: 'Almeco Reception',
+      )),
+      isNull,
+    );
   });
 
   test('a server that does not know features offers no visitors', () async {

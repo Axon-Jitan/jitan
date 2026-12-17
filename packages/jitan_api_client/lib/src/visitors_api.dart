@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:jitan_models/jitan_models.dart';
 
 import 'api_client_exception.dart';
@@ -29,6 +31,23 @@ class VisitorsApi {
       return VisitListResponse.fromJson(json).visits;
     } on FormatException catch (e) {
       throw ApiClientException.invalidResponse(200, 'Visitors: ${e.message}');
+    }
+  }
+
+  /// [visit]'s face photo, a JPEG; `null` when there is none any more (it is
+  /// kept a week).
+  Future<Uint8List?> photo(Visit visit) async {
+    final Map<String, Object?> json;
+    try {
+      json = await _transport.getJson('visitors/${visit.id}/photo');
+    } on ApiClientException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    }
+    try {
+      return VisitPhotoResponse.fromJson(json).bytes ?? (throw const FormatException('the photo is not base64'));
+    } on FormatException catch (e) {
+      throw ApiClientException.invalidResponse(200, 'Visitor photo: ${e.message}');
     }
   }
 

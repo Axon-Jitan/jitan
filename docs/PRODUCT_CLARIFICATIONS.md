@@ -288,12 +288,15 @@ V1 access remains the existing module-based model (HR/Admin rights across compan
 No new database tables, account-type flags or permission bypasses are introduced.
 
 ## PRODUCT-CLARIFY-VISITOR-PHOTO: A visitor's face photo
-Status: `OPEN` (2026-12-16). The roadmap (§29) lists a face photo, and the tablet's drawing has
-a photo step (Figma `1757:63`). It is not built: a face photo is personal data, and nothing
-says how long it is kept, who may see it or how a visitor has it removed. Needed from the
-product owner: whether Jitan takes one at all, and if so for how long it is kept. Until then
-a visitor gives their details in two steps and no photo is asked for or stored; the proposed
-`tblVisit` has no column for one.
+Status: `RESOLVED` (product owner, 2026-12-17): **a visitor's photo is kept one week.** The
+roadmap (§29) lists a face photo, and the tablet's drawing has a photo step (Figma `1757:63`).
+Built as drawn: step 3 of 3, "A photo for reception", which the visitor may skip. The photo
+(a JPEG of at most 300 KB) is stored in the proposed `tblVisit.visitPhoto`, shown only to HR
+in the visit's side panel (`GET /visitors/{id}/photo`, `no-store`), and never after one week
+from arrival (`VisitRules.photoKeptFor`): the server clears it at start and every hour, and
+reads leave an older one out meanwhile. The visit itself stays. The tablet keeps the photo
+only until it is sent. Clearing a photo is not audited: no person does it, and the check-in
+already is. Not decided, so not built: removing a photo earlier on a visitor's request.
 
 Also open for visitors: how long visits themselves are kept (HR sees the last 30 days and
 everyone still inside; nothing is removed).

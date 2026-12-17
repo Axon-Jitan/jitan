@@ -609,9 +609,17 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   minute goes back to the camera. **HR**: a Visitors page in the menu, only where the
   server has visitors (`GET /features`): Here now, Today and Earlier (30 days), a search
   by visitor, company or who they came for, a visit in the side panel, and Check out for
-  someone who forgot, audited under HR's name. HR adds no visitors. **Not built:** the
-  face photo in the drawing (`1757:63`), until it is decided how long one may be kept
-  (PRODUCT-CLARIFY-VISITOR-PHOTO). Not checked on a real tablet yet.
+  someone who forgot, audited under HR's name. HR adds no visitors. Not checked on a
+  real tablet yet.
+- 2026-12-17, **A visitor's photo, kept a week** (product owner; Figma `1757:63`, the
+  circle in `1758:252`). Arriving is now three steps: the third, "A photo for
+  reception", takes one with the tablet's front camera (Flutter's `camera` plugin), or
+  Skip checks in without. The photo is sent with the check-in and kept only by the
+  server, in `tblVisit.visitPhoto` (proposed, local database only), one week from
+  arrival: cleared at start and every hour, and never shown after. HR sees it in the
+  visit's side panel, in the drawn 96 px circle; without one, the initials. A photo the
+  camera can't take, or the server refuses (not a JPEG, over 300 KB), says so on the
+  photo step. Not checked on a real tablet yet.
 
 ## REP-02: Project report (D24) · `DONE` 2026-11-11
 

@@ -49,7 +49,8 @@ the activity types are `Activity – Work`, `Activity – Client on site`,
 [gap10_visitors.sql](../../dev/local-db/proposals/gap10_visitors.sql), local database only:
 
 - `tblVisit`: one visit. `visitName`, `visitPhone`, `visitCompany` (optional), `visitHost`
-  (who they came for, as typed), `visitPlate` (optional), `visitArrival`, `visitDeparture`
+  (who they came for, as typed), `visitPlate` (optional), `visitPhoto` (optional, a JPEG
+  in base64, `MEDIUMTEXT`, cleared one week after arrival), `visitArrival`, `visitDeparture`
   (NULL while inside), `deviceID` (the terminal they checked in at), `visitActive`,
   `visitMFD`. Times are UTC. A visitor is not a `tblUser` and has no company.
 - `tblEventLog.visitID`: so a check-in or check-out can be audited like everything else.
@@ -57,7 +58,7 @@ the activity types are `Activity – Work`, `Activity – Client on site`,
   them itself, D48).
 
 To ask IT: whether they add these as they are, or prefer another shape (for instance the
-host as a `userID`, or a place for a face photo).
+host as a `userID`, or the face photo kept outside the database).
 
 ## Not needed
 

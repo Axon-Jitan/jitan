@@ -14,24 +14,35 @@ typedef VisitRow = ({
   DateTime? departure,
   int terminalId,
   String terminalName,
+  bool hasPhoto,
 });
 
 /// What a new visit holds.
-typedef NewVisit = ({String name, String phone, String host, String? company, String? plate, DateTime arrival, int terminalId});
+typedef NewVisit = ({
+  String name,
+  String phone,
+  String host,
+  String? company,
+  String? plate,
+  String? photo,
+  DateTime arrival,
+  int terminalId,
+});
 
 /// Data access for visitors.
 ///
 /// PROPOSAL (ERD_GAPS GAP-10): `tblVisit` exists only in the local database
 /// (`dev/local-db/proposals/gap10_visitors.sql`); this is used only with
 /// `JITAN_DEV_VISITORS=true`, which production refuses. A visitor is not a
-/// user. Nothing is deleted; every value is a bound parameter. Writes run in
-/// the caller's transaction.
+/// user. No visit is deleted; a face photo is cleared after a week (product
+/// owner, 2026-12-17). Every value is a bound parameter. Writes run in the
+/// caller's transaction. Lists never read the photo itself.
 class VisitRepository {
   const VisitRepository();
 
   static const _select =
       'SELECT v.visitID, v.visitName, v.visitPhone, v.visitHost, v.visitCompany, v.visitPlate, '
-      'v.visitArrival, v.visitDeparture, v.deviceID, d.deviceName '
+      'v.visitArrival, v.visitDeparture, v.deviceID, d.deviceName, (v.visitPhoto IS NOT NULL) AS hasPhoto '
       'FROM tblVisit v JOIN tblDevice d ON d.deviceID = v.deviceID '
       'WHERE v.visitActive = 1 AND v.visitMFD = 0';
 
@@ -39,14 +50,15 @@ class VisitRepository {
   static const listLimit = 1000;
 
   Future<int> insert(SqlExecutor tx, NewVisit visit) async => (await tx.execute(
-    'INSERT INTO tblVisit (visitName, visitPhone, visitHost, visitCompany, visitPlate, visitArrival, deviceID, '
-    'visitActive, visitMFD) VALUES (:name, :phone, :host, :company, :plate, :arrival, :device, 1, 0)',
+    'INSERT INTO tblVisit (visitName, visitPhone, visitHost, visitCompany, visitPlate, visitPhoto, visitArrival, '
+    'deviceID, visitActive, visitMFD) VALUES (:name, :phone, :host, :company, :plate, :photo, :arrival, :device, 1, 0)',
     {
       'name': visit.name,
       'phone': visit.phone,
       'host': visit.host,
       'company': visit.company,
       'plate': visit.plate,
+      'photo': visit.photo,
       'arrival': TimeRecordRepository.sqlDateTime(visit.arrival),
       'device': visit.terminalId,
     },
@@ -77,6 +89,24 @@ class VisitRepository {
     {'id': visitId},
   )).isNotEmpty;
 
+  /// The face photo of a visit that began at or after [since], in base64;
+  /// `null` when there is none.
+  Future<String?> photo(SqlExecutor executor, int visitId, DateTime since) async {
+    final rows = await executor.query(
+      'SELECT visitPhoto FROM tblVisit WHERE visitID = :id AND visitActive = 1 AND visitMFD = 0 '
+      'AND visitPhoto IS NOT NULL AND visitArrival >= :since',
+      {'id': visitId, 'since': TimeRecordRepository.sqlDateTime(since)},
+    );
+    return rows.isEmpty ? null : rows.first.readOptionalString('visitPhoto');
+  }
+
+  /// Clears the photo of every visit that began before [before]; the
+  /// visits stay. Answers how many were cleared.
+  Future<int> clearPhotos(SqlExecutor executor, DateTime before) async => (await executor.execute(
+    'UPDATE tblVisit SET visitPhoto = NULL WHERE visitPhoto IS NOT NULL AND visitArrival < :before',
+    {'before': TimeRecordRepository.sqlDateTime(before)},
+  )).affectedRows;
+
   Future<void> setDeparture(SqlExecutor tx, int visitId, DateTime departure) => tx.execute(
     'UPDATE tblVisit SET visitDeparture = :departure WHERE visitID = :id AND visitDeparture IS NULL',
     {'id': visitId, 'departure': TimeRecordRepository.sqlDateTime(departure)},
@@ -93,5 +123,6 @@ class VisitRepository {
     departure: row.readOptionalUtcDateTime('visitDeparture'),
     terminalId: row.readInt('deviceID'),
     terminalName: row.readString('deviceName'),
+    hasPhoto: row.readBool('hasPhoto'),
   );
 }

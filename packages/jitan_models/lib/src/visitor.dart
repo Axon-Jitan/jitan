@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'json_reading.dart';
 
 /// The rules of a visitor's details, the same on the tablet and the server
@@ -23,6 +26,17 @@ abstract final class VisitRules {
     final digits = phoneDigits(phone).length;
     return _phoneSigns.hasMatch(phone) && digits >= minPhoneDigits && digits <= maxPhoneDigits;
   }
+
+  /// How long a visitor's face photo is kept, from their arrival (product
+  /// owner, 2026-12-17). After that the server removes it and never shows it.
+  static const photoKeptFor = Duration(days: 7);
+
+  /// The largest photo the tablet may send: a JPEG of a face, not a poster.
+  static const maxPhotoBytes = 300 * 1024;
+
+  /// Whether [bytes] is a JPEG no larger than [maxPhotoBytes].
+  static bool isPhoto(Uint8List bytes) =>
+      bytes.length >= 3 && bytes.length <= maxPhotoBytes && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
 }
 
 /// Body of `POST /terminal/visits`: a visitor arriving at the tablet.
@@ -33,6 +47,7 @@ class VisitCheckInRequest {
     required String host,
     String? company,
     String? plate,
+    this.photo,
     required this.at,
   }) : name = name.trim(),
        phone = phone.trim(),
@@ -46,6 +61,7 @@ class VisitCheckInRequest {
     host: json.readString(fieldHost),
     company: json.readOptionalString(fieldCompany),
     plate: json.readOptionalString(fieldPlate),
+    photo: json.readOptionalString(fieldPhoto),
     at: _moment(json, fieldAt),
   );
 
@@ -54,6 +70,7 @@ class VisitCheckInRequest {
   static const fieldHost = 'host';
   static const fieldCompany = 'company';
   static const fieldPlate = 'plate';
+  static const fieldPhoto = 'photo';
   static const fieldAt = 'at';
 
   final String name;
@@ -64,6 +81,10 @@ class VisitCheckInRequest {
   final String? company;
   final String? plate;
 
+  /// Their face, a JPEG in base64, or `null` when they skipped it. Personal
+  /// data: never logged, kept for [VisitRules.photoKeptFor].
+  final String? photo;
+
   /// When they checked in, on the tablet's clock.
   final DateTime at;
 
@@ -73,6 +94,7 @@ class VisitCheckInRequest {
     fieldHost: host,
     fieldCompany: company,
     fieldPlate: plate,
+    fieldPhoto: photo,
     fieldAt: at.toUtc().toIso8601String(),
   };
 }
@@ -168,6 +190,7 @@ class Visit {
     required this.arrivalLocal,
     this.departureLocal,
     required this.terminalName,
+    this.hasPhoto = false,
   });
 
   factory Visit.fromJson(Map<String, Object?> json) => Visit(
@@ -184,6 +207,7 @@ class Visit {
     arrivalLocal: json.readString('arrivalLocal'),
     departureLocal: json.readOptionalString('departureLocal'),
     terminalName: json.readString('terminalName'),
+    hasPhoto: json.readOptionalBool('hasPhoto') ?? false,
   );
 
   final int id;
@@ -208,6 +232,10 @@ class Visit {
   /// The tablet they checked in at.
   final String terminalName;
 
+  /// Whether their face photo can be shown (`GET /visitors/{id}/photo`):
+  /// they took one, and it is not older than [VisitRules.photoKeptFor].
+  final bool hasPhoto;
+
   bool get isHere => departure == null;
 
   Map<String, Object?> toJson() => {
@@ -224,7 +252,30 @@ class Visit {
     'arrivalLocal': arrivalLocal,
     'departureLocal': departureLocal,
     'terminalName': terminalName,
+    'hasPhoto': hasPhoto,
   };
+}
+
+/// Response of `GET /visitors/{id}/photo`: the visitor's face, a JPEG in
+/// base64. Sent with `no-store`.
+class VisitPhotoResponse {
+  const VisitPhotoResponse({required this.photo});
+
+  factory VisitPhotoResponse.fromJson(Map<String, Object?> json) =>
+      VisitPhotoResponse(photo: json.readString(VisitCheckInRequest.fieldPhoto));
+
+  final String photo;
+
+  /// The JPEG's bytes; `null` when it is not valid base64.
+  Uint8List? get bytes {
+    try {
+      return base64Decode(photo);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Map<String, Object?> toJson() => {VisitCheckInRequest.fieldPhoto: photo};
 }
 
 /// Response of `GET /visitors`: everyone still inside and the visits of the

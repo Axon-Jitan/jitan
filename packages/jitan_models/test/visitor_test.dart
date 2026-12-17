@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:jitan_models/jitan_models.dart';
 import 'package:test/test.dart';
@@ -22,6 +23,26 @@ void main() {
     expect(back.company, isNull);
     expect(back.plate, '1-ABC-234');
     expect(back.at, DateTime.utc(2026, 12, 16, 8, 48));
+  });
+
+  test('a photo travels as base64 and is only a JPEG of a sensible size', () {
+    final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3]);
+    final request = VisitCheckInRequest(
+      name: 'Sarah Johnson',
+      phone: '0470123456',
+      host: 'Kevin',
+      photo: base64Encode(jpeg),
+      at: DateTime.utc(2026, 12, 16, 8, 48),
+    );
+
+    final back = VisitCheckInRequest.fromJson(_wire(request.toJson()));
+
+    expect(VisitPhotoResponse(photo: back.photo!).bytes, jpeg);
+    expect(VisitRules.isPhoto(jpeg), isTrue);
+    expect(VisitRules.isPhoto(Uint8List.fromList([0x89, 0x50, 0x4E, 0x47])), isFalse, reason: 'a PNG');
+    expect(VisitRules.isPhoto(Uint8List(VisitRules.maxPhotoBytes + 1)..setAll(0, [0xFF, 0xD8, 0xFF])), isFalse);
+    expect(const VisitPhotoResponse(photo: 'not base64!').bytes, isNull);
+    expect(VisitRules.photoKeptFor, const Duration(days: 7));
   });
 
   test('a moment without an offset is refused', () {
@@ -57,6 +78,7 @@ void main() {
     final back = Visit.fromJson(_wire(visit.toJson()));
 
     expect(back.isHere, isTrue);
+    expect(back.hasPhoto, isFalse, reason: 'no photo unless the server says so');
     expect((back.company, back.plate, back.departureLocal), ('Coolair', null, null));
     expect(back.arrival, DateTime.utc(2026, 12, 16, 8, 48));
   });

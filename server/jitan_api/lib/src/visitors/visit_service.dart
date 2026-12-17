@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:jitan_models/jitan_models.dart';
 
 import '../audit/audit_event.dart';
@@ -15,8 +18,9 @@ import 'visit_repository.dart';
 /// never in SQL.
 ///
 /// PROPOSAL (ERD_GAPS GAP-10): runs on the proposed `tblVisit`, only with
-/// `JITAN_DEV_VISITORS=true`. No face photo: how long one may be kept is not
-/// decided (PRODUCT-CLARIFY-VISITOR-PHOTO).
+/// `JITAN_DEV_VISITORS=true`. A visitor may leave a face photo for reception;
+/// it is kept for [VisitRules.photoKeptFor] from their arrival (product
+/// owner, 2026-12-17), then cleared by [clearOldPhotos] and never shown.
 class VisitService {
   VisitService({
     required this._visits,
@@ -67,6 +71,7 @@ class VisitService {
         host: request.host,
         company: request.company,
         plate: request.plate,
+        photo: request.photo,
         arrival: at,
         terminalId: terminal.id,
       ));
@@ -120,6 +125,21 @@ class VisitService {
     return [for (final row in rows) _forHr(row, now)];
   }
 
+  /// A visitor's face photo for HR, in base64; 404 when there is none or it
+  /// is older than [VisitRules.photoKeptFor].
+  Future<VisitPhotoResponse> photo(int visitId) async {
+    final photo = await _visits.photo(_executor, visitId, _photosSince());
+    if (photo == null) throw const ApiException.notFound('No photo.');
+    return VisitPhotoResponse(photo: photo);
+  }
+
+  /// Clears every photo older than [VisitRules.photoKeptFor]. Run at start
+  /// and every hour; reads never show an older one meanwhile. Answers how
+  /// many were cleared.
+  Future<int> clearOldPhotos() => _visits.clearPhotos(_executor, _photosSince());
+
+  DateTime _photosSince() => _now().toUtc().subtract(VisitRules.photoKeptFor);
+
   /// HR checks out a visitor who left without doing so.
   Future<Visit> checkOutByHr(int actorUserId, int visitId) async {
     final now = _toSecond(_now().toUtc());
@@ -168,6 +188,19 @@ class VisitService {
     _checkText(VisitCheckInRequest.fieldHost, request.host, VisitRules.maxHostLength, required: true);
     _checkText(VisitCheckInRequest.fieldCompany, request.company ?? '', VisitRules.maxCompanyLength);
     _checkText(VisitCheckInRequest.fieldPlate, request.plate ?? '', VisitRules.maxPlateLength);
+    if (request.photo case final photo?) _checkPhoto(photo);
+  }
+
+  static void _checkPhoto(String photo) {
+    Uint8List? bytes;
+    try {
+      bytes = base64Decode(photo);
+    } on FormatException {
+      bytes = null;
+    }
+    if (bytes == null || !VisitRules.isPhoto(bytes)) {
+      throw const ApiException.validation(VisitCheckInRequest.fieldPhoto, 'The photo must be a JPEG of at most 300 KB.');
+    }
   }
 
   static void _checkText(String field, String value, int maxLength, {bool required = false}) {
@@ -210,6 +243,7 @@ class VisitService {
       arrivalLocal: _time(row.arrival),
       departureLocal: departure == null ? null : _time(departure),
       terminalName: row.terminalName,
+      hasPhoto: row.hasPhoto && !row.arrival.isBefore(_photosSince()),
     );
   }
 

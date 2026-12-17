@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import 'dart:convert';
+
 import 'package:jitan_api/src/audit/audit_log_repository.dart';
 import 'package:jitan_api/src/database/database.dart';
 import 'package:jitan_api/src/http/api_exception.dart';
@@ -206,6 +208,58 @@ void main() {
     expect((await eventsOf(visit.id)).last, {'actor': hr, 'device': null});
     expect(await eventsOf(visit.id), hasLength(2));
     await expectLater(visits.checkOutByHr(hr, 2000000000), refusedWith(404, ApiErrorCode.notFound));
+  });
+
+  test('a photo is kept for HR a week from arrival, then cleared; the visit stays', () async {
+    if (notHere() case final reason?) return markTestSkipped(reason);
+    final face = base64Encode([0xFF, 0xD8, 0xFF, 0xE0, ...List.filled(64, 7)]);
+    final number = phone();
+    final visit = await visits.checkIn(
+      reception,
+      VisitCheckInRequest(name: 'Sarah Johnson', phone: number, host: 'Kevin De Vos', photo: face, at: testNow),
+    );
+    final without = await visits.checkIn(reception, arriving(phone()));
+
+    expect((await visits.list()).firstWhere((v) => v.id == visit.id).hasPhoto, isTrue);
+    expect((await visits.list()).firstWhere((v) => v.id == without.id).hasPhoto, isFalse);
+    expect((await visits.photo(visit.id)).photo, face);
+    await expectLater(visits.photo(without.id), refusedWith(404, ApiErrorCode.notFound));
+
+    // Eight days ago, with a photo: past the week.
+    final old = await db.transaction(
+      (tx) => const VisitRepository().insert(tx, (
+        name: 'Old visitor',
+        phone: phone(),
+        host: 'Kevin De Vos',
+        company: null,
+        plate: null,
+        photo: face,
+        arrival: testNow.subtract(const Duration(days: 8)),
+        terminalId: reception.id,
+      )),
+    );
+    await expectLater(visits.photo(old), refusedWith(404, ApiErrorCode.notFound), reason: 'never shown after a week');
+
+    expect(await visits.clearOldPhotos(), greaterThanOrEqualTo(1));
+
+    final cleared = await db.query('SELECT visitPhoto FROM tblVisit WHERE visitID = :v', {'v': old});
+    expect(cleared.single.readOptionalString('visitPhoto'), isNull);
+    expect(await const VisitRepository().find(db, old), isNotNull, reason: 'the visit itself stays');
+    expect((await visits.photo(visit.id)).photo, face, reason: 'a photo within the week stays');
+  });
+
+  test('a photo must be a JPEG of at most 300 KB', () async {
+    if (notHere() case final reason?) return markTestSkipped(reason);
+    Matcher invalidPhoto() => throwsA(isA<ApiException>().having((e) => e.field, 'field', 'photo'));
+    VisitCheckInRequest withPhoto(String photo) =>
+        VisitCheckInRequest(name: 'Sarah Johnson', phone: phone(), host: 'Kevin', photo: photo, at: testNow);
+
+    await expectLater(visits.checkIn(reception, withPhoto('not base64!')), invalidPhoto());
+    await expectLater(visits.checkIn(reception, withPhoto(base64Encode([0x89, 0x50, 0x4E, 0x47]))), invalidPhoto());
+    await expectLater(
+      visits.checkIn(reception, withPhoto(base64Encode([0xFF, 0xD8, 0xFF, ...List.filled(VisitRules.maxPhotoBytes, 1)]))),
+      invalidPhoto(),
+    );
   });
 
   test('visitors check in only at an office terminal that is switched on', () async {

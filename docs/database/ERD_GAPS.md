@@ -324,7 +324,8 @@ Built on IT's tables on 2026-11-10 (that ERD is in `jitandev`); the proposed `tb
    [PROPOSED_TABLES.md](PROPOSED_TABLES.md)). The server uses it only with
    `JITAN_DEV_VISITORS=true`, which production refuses; without it the tablet and the HR
    website show no visitors. A visitor is not a user and belongs to no company. The face
-   photo is left out (PRODUCT-CLARIFY-VISITOR-PHOTO). Still open with IT: the table itself.
+   photo is kept one week in `tblVisit.visitPhoto` (product owner, 2026-12-17,
+   PRODUCT-CLARIFY-VISITOR-PHOTO). Still open with IT: the table itself.
 
 ## GAP-11: Employee location
 **Status:** `DEFERRED` · not needed now (product owner, 2026-11-09). Nothing to ask IT; the

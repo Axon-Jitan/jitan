@@ -281,8 +281,8 @@ and has no company, checks in and out at an office terminal (`/terminal/visitsâ€
 secret), and is found again only by the phone number given on arrival, compared by its digits
 in the server. HR sees them at `/visitors` (not company-scoped, like terminals). `GET
 /features` and `TerminalInfo.visitors` tell clients whether visitors exist; without them the
-tablet shows no visitor button and the website no Visitors page. The face photo is not built
-(PRODUCT-CLARIFY-VISITOR-PHOTO).
+tablet shows no visitor button and the website no Visitors page. A visitor's face photo
+(optional) is kept one week from arrival, then cleared by the server (`VisitRules.photoKeptFor`).
 `terminals` runs on IT's tables (GAP-09): a terminal is a `tblDevice` with
 `deviceMultiUser = 1`, shared by every company (no company on it, `/terminals/â€¦` paths), its
 kind a `tblDeviceType` row ("Office terminal", "Vehicle terminal"), and its tablet's secret
