@@ -13,19 +13,20 @@ import 'dashboard_birthdays.dart';
 import 'dashboard_controller.dart';
 import 'dashboard_right_now.dart';
 import 'dashboard_ring.dart';
+import 'dashboard_timeline_card.dart';
 import 'dashboard_worked_chart.dart';
 import '../period/chosen_period.dart';
 import '../period/period_button.dart';
 import '../period/period_text.dart';
 import 'dashboard_text.dart';
 
-/// HR/Admin Dashboard (Figma V10.2: morning `1782:2`, afternoon `1786:35`):
-/// Today first, with who needs HR in this part of the day; then Worked vs
-/// planned beside what needs HR and the week's birthdays. A card with
-/// nothing in it is left out, and the chart then takes the whole width
-/// (product owner, 2026-12-17). Only what Jitan
-/// can calculate, and every number from the server. Today is always now;
-/// the hours and the days to review follow the period.
+/// HR/Admin Dashboard (Figma V10.3 `1787:2`): Today first, with who needs
+/// HR in this part of the day. Then the period's section, its picker on its
+/// heading: Worked vs planned beside what needs HR and the week's
+/// birthdays. Today's timeline last, under its own heading: it is live,
+/// whatever the period. A card with nothing in it is left out, and the
+/// chart then takes the whole width (product owner, 2026-12-17). Only what
+/// Jitan can calculate, and every number from the server.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.api, required this.store, this.firstName, this.today});
 
@@ -51,6 +52,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// From this width Worked vs planned and Needs you sit side by side.
   static const _middleAcrossFrom = 900.0;
   static const _sideWidth = 400.0;
+
+  /// Whether this browser folded the timeline.
+  static const _timelineFoldedKey = 'jitan.dashboard.folded.timeline';
+  late bool _timelineFolded = widget.store.read(_timelineFoldedKey) == 'true';
+
+  void _foldTimeline(bool folded) {
+    setState(() => _timelineFolded = folded);
+    if (folded) {
+      widget.store.write(_timelineFoldedKey, 'true');
+    } else {
+      widget.store.delete(_timelineFoldedKey);
+    }
+  }
 
   @override
   void dispose() {
@@ -93,24 +107,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) => JitanListPage(
-    top: ListenableBuilder(
-      listenable: _controller,
-      builder: (context, _) {
-        final phone = MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint;
-        return Padding(
-          padding: const EdgeInsets.only(bottom: _gap),
-          child: JitanPageHeader(
-            title: _greeting(context),
-            subtitle: DashboardText.longDate(context, _now),
-            action: PeriodButton(
-              period: _controller.period,
-              today: _now,
-              onChanged: _controller.updatePeriod,
-              expanded: phone,
-            ),
-          ),
-        );
-      },
+    top: Padding(
+      padding: const EdgeInsets.only(bottom: _gap),
+      child: JitanPageHeader(title: _greeting(context), subtitle: DashboardText.longDate(context, _now)),
     ),
     list: [
       ListenableBuilder(
@@ -143,10 +142,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final across = constraints.maxWidth >= _middleAcrossFrom && side.isNotEmpty;
       final worked = DashboardWorkedChart(
         dashboard: dashboard,
-        periodName: _periodName(context),
         fill: across,
         onOpen: (bucket) => _open(AdminRoutes.timeRecordsOf(from: bucket.from, to: _lastOf(bucket.from, bucket.to))),
       );
+      final phone = constraints.maxWidth < JitanDimensions.phoneBreakpoint;
       return Padding(
         // Room for the cards' shadows above the page's end.
         padding: const EdgeInsets.only(bottom: 24),
@@ -161,6 +160,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onOpenToday: () => _open(AdminRoutes.timeRecordsOf(from: day, to: day)),
               // Their day in Time records, where HR fixes and approves.
               onOpenPerson: (code) => _open(AdminRoutes.timeRecordsOf(from: day, to: day, search: code)),
+            ),
+            // The period's section: everything under its heading follows it.
+            _Section(
+              title: _periodName(context),
+              note: context.t(AdminTextKeys.dashboardPeriodSectionNote),
+              stacked: phone,
+              action: PeriodButton(
+                period: _controller.period,
+                today: _now,
+                onChanged: _controller.updatePeriod,
+                expanded: phone,
+              ),
             ),
             // Worked vs planned beside what needs HR. The side's cards end
             // at their last row; the chart takes the side's height, at
@@ -186,6 +197,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
             else ...[
               worked,
               ...side,
+            ],
+            if (dashboard.people.isNotEmpty) ...[
+              _Section(
+                title: context.t(AdminTextKeys.dashboardTodaySection),
+                note: context.t(AdminTextKeys.dashboardTodaySectionNote),
+                stacked: phone,
+              ),
+              DashboardTimelineCard(
+                people: dashboard.people,
+                now: _now,
+                folded: _timelineFolded,
+                onFold: _foldTimeline,
+                onOpenPerson: (code) => _open(AdminRoutes.timeRecordsOf(from: day, to: day, search: code)),
+              ),
             ],
           ],
         ),
@@ -213,4 +238,49 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onOpen: _todayWith(const TimeRecordStatusFilter.only(TimeRecordStatus.notStarted)),
     ),
   ];
+}
+
+/// A heading over the cards that follow it, with what they follow at the
+/// right (the period's picker); under it on a phone.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.note, required this.stacked, this.action});
+
+  final String title;
+  final String note;
+  final bool stacked;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(title, style: JitanTextStyles.pageTitle.copyWith(fontSize: 20, height: 1.3)),
+        ),
+        const SizedBox(height: 2),
+        Text(note, style: JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted)),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: switch (action) {
+        null => heading,
+        final Widget action when stacked => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [heading, const SizedBox(height: 12), action],
+        ),
+        final Widget action => Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: heading),
+            const SizedBox(width: 16),
+            action,
+          ],
+        ),
+      },
+    );
+  }
 }

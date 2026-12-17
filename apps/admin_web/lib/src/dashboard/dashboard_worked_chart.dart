@@ -8,7 +8,7 @@ import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
 import 'dashboard_text.dart';
 
-/// Worked vs planned (Figma V10.2 `1782:2`): the period's hours so far as
+/// Worked vs planned (Figma V10.3 `1787:2`): the period's hours so far as
 /// a running total, worked as a line over a soft area and planned as a
 /// dashed line, on light gridlines. Hovering a day shows its totals and
 /// the day itself; a click opens that day (or week) in Time records. A
@@ -17,13 +17,11 @@ class DashboardWorkedChart extends StatelessWidget {
   const DashboardWorkedChart({
     super.key,
     required this.dashboard,
-    required this.periodName,
     required this.onOpen,
     this.fill = false,
   });
 
   final Dashboard dashboard;
-  final String periodName;
   final ValueChanged<DashboardHoursBucket> onOpen;
 
   /// The line grows to the card's height, beside the side column.
@@ -47,16 +45,10 @@ class DashboardWorkedChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(context.t(AdminTextKeys.dashboardWorkedTitle), style: DashboardCard.titleStyle),
-                ),
-              ),
-              Text(periodName, style: DashboardCard.noteStyle.copyWith(fontWeight: FontWeight.w500)),
-            ],
+          // The period is named by the section heading above.
+          Semantics(
+            header: true,
+            child: Text(context.t(AdminTextKeys.dashboardWorkedTitle), style: DashboardCard.titleStyle),
           ),
           const SizedBox(height: 10),
           Wrap(

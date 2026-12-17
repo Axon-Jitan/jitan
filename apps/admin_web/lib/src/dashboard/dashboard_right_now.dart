@@ -8,10 +8,11 @@ import 'dashboard_person_row.dart';
 import 'dashboard_ring.dart';
 import 'dashboard_text.dart';
 
-/// Today, first on the Dashboard (Figma V10.2 `1782:2`, afternoon
-/// `1786:35`): the people scheduled today as a ring, what is not as planned
-/// under it, and at the right who needs HR in this part of the day. How
-/// today's starts were registered runs along the bottom. Every flag comes
+/// Today, first on the Dashboard (Figma V10.3 `1787:2`): the people
+/// scheduled today as a ring, and beside it who needs HR in this part of the
+/// day, each list titled with its count. Under the ring only what is not as
+/// planned and not in those lists. Where people are and how today's starts
+/// were registered run along the bottom in one quiet line. Every flag comes
 /// from the server; this card only picks the lists for [Dashboard.dayPart].
 class DashboardRightNow extends StatelessWidget {
   const DashboardRightNow({
@@ -46,12 +47,13 @@ class DashboardRightNow extends StatelessWidget {
       builder: (context, constraints) {
         final across = constraints.maxWidth >= _acrossFrom;
         final pad = across ? 32.0 : 24.0;
+        final lists = _lists(dashboard);
         final statusWidth = across ? _statusWidth : constraints.maxWidth - pad * 2;
-        final status = _status(context, stacked: statusWidth < DashboardRing.stackedBelow);
-        final focus = _Focus(dashboard: dashboard, now: now, onOpenPerson: onOpenPerson, onOpenToday: onOpenToday);
-        final strip = _registeredBy(context);
+        final status = _status(context, lists, stacked: statusWidth < DashboardRing.stackedBelow, fill: across);
+        final focus = _Focus(lists: lists, dashboard: dashboard, now: now, onOpenPerson: onOpenPerson, onOpenToday: onOpenToday);
+        final footer = _footer(context);
         return Padding(
-          padding: EdgeInsets.fromLTRB(pad, 28, pad, 20),
+          padding: EdgeInsets.fromLTRB(pad, 28, pad, 22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -77,12 +79,7 @@ class DashboardRightNow extends StatelessWidget {
                 ),
                 focus,
               ],
-              if (strip != null) ...[
-                const SizedBox(height: 16),
-                const Divider(height: 1, color: JitanColors.inputBorder),
-                const SizedBox(height: 14),
-                strip,
-              ],
+              if (footer != null) ...[const SizedBox(height: 20), footer],
             ],
           ),
         );
@@ -90,15 +87,47 @@ class DashboardRightNow extends StatelessWidget {
     ),
   );
 
-  Widget _status(BuildContext context, {required bool stacked}) {
+  /// The lists on the right for this part of the day.
+  static List<_List> _lists(Dashboard dashboard) {
+    final people = dashboard.people;
+    List<DashboardPerson> where(bool Function(DashboardPerson) test) => people.where(test).toList();
+    final notIn = where((p) => p.startPassed);
+    final late = where((p) => p.minutesLate != null)..sort((a, b) => b.minutesLate!.compareTo(a.minutesLate!));
+    final travelling = where((p) => p.travellingSince != null);
+    final early = where((p) => p.minutesEarly != null);
+    final past = where((p) => p.pastFinish);
+    return switch (dashboard.dayPart) {
+      DashboardDayPart.morning => [
+        (title: AdminTextKeys.dashboardFocusNotIn, people: notIn, kind: _Kind.notIn),
+        (title: AdminTextKeys.dashboardFocusLate, people: late, kind: _Kind.late),
+      ],
+      DashboardDayPart.midday => [
+        (title: AdminTextKeys.dashboardFocusNotIn, people: notIn, kind: _Kind.notIn),
+        (title: AdminTextKeys.dashboardFocusTravelling, people: travelling, kind: _Kind.travelling),
+        (title: AdminTextKeys.dashboardFocusLate, people: late, kind: _Kind.late),
+      ],
+      DashboardDayPart.afternoon => [
+        (title: AdminTextKeys.dashboardFocusFinishing, people: [...early, ...travelling], kind: _Kind.finishing),
+        (title: AdminTextKeys.dashboardFocusNoRegistration, people: notIn, kind: _Kind.notIn),
+      ],
+      DashboardDayPart.evening => [
+        (title: AdminTextKeys.dashboardFocusNotFinished, people: past, kind: _Kind.pastFinish),
+        (title: AdminTextKeys.dashboardFocusNoRegistration, people: notIn, kind: _Kind.notIn),
+      ],
+    };
+  }
+
+  Widget _status(BuildContext context, List<_List> lists, {required bool stacked, required bool fill}) {
     final people = dashboard.people;
     int count(bool Function(DashboardPerson) test) => people.where(test).length;
-    final notIn = count((p) => p.startPassed);
+    final listed = {for (final l in lists) l.kind};
+    // What is not as planned and has no list of its own now.
     final exceptions = [
-      (AdminTextKeys.dashboardStartedLateCount, count((p) => p.minutesLate != null)),
-      (AdminTextKeys.dashboardFinishedEarlyCount, count((p) => p.minutesEarly != null)),
-      (AdminTextKeys.dashboardPastFinishCount, count((p) => p.pastFinish)),
+      if (!listed.contains(_Kind.late)) (AdminTextKeys.dashboardStartedLateCount, count((p) => p.minutesLate != null)),
+      if (!listed.contains(_Kind.finishing)) (AdminTextKeys.dashboardFinishedEarlyCount, count((p) => p.minutesEarly != null)),
+      if (!listed.contains(_Kind.pastFinish)) (AdminTextKeys.dashboardPastFinishCount, count((p) => p.pastFinish)),
     ].where((e) => e.$2 > 0);
+    final ring = DashboardRing(parts: ringParts, caption: context.t(AdminTextKeys.dashboardRingScheduled), stacked: stacked);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -120,15 +149,8 @@ class DashboardRightNow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        DashboardRing(parts: ringParts, caption: context.t(AdminTextKeys.dashboardRingScheduled), stacked: stacked),
-        if (notIn > 0) ...[
-          const SizedBox(height: 16),
-          _Exception(
-            text: context.tPlural(AdminTextKeys.dashboardNotIn, notIn),
-            alert: true,
-            onOpen: onOpenToday,
-          ),
-        ],
+        // Beside the lists, the ring sits in the middle of the room left.
+        if (fill) Expanded(child: Center(child: ring)) else ring,
         for (final (key, n) in exceptions) ...[
           const SizedBox(height: 4),
           _Exception(text: context.tPlural(key, n), onOpen: onOpenToday),
@@ -137,90 +159,124 @@ class DashboardRightNow extends StatelessWidget {
     );
   }
 
-  /// "Registered by 10 tablet 3 app 1 added afterwards"; `null` before any start.
-  Widget? _registeredBy(BuildContext context) {
+  /// "Where 8 at Workshop 2 travelling · Registered by 10 tablet 3 app";
+  /// `null` before any start.
+  Widget? _footer(BuildContext context) {
+    final places = <String, int>{};
+    var travelling = 0;
+    for (final p in dashboard.people.where((p) => p.status == DashboardPersonStatus.working)) {
+      if (p.travellingSince != null) {
+        travelling++;
+      } else if (p.place case final place?) {
+        places[place] = (places[place] ?? 0) + 1;
+      }
+    }
+    final byPlace = places.entries.toList()
+      ..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.compareTo(b.key));
+
     final counts = <DashboardRegisteredBy, int>{};
     for (final p in dashboard.people) {
       if (p.registeredBy case final by?) counts[by] = (counts[by] ?? 0) + 1;
     }
-    if (counts.isEmpty) return null;
-    final names = {
+    const names = {
       DashboardRegisteredBy.tablet: AdminTextKeys.dashboardRegisteredTablet,
       DashboardRegisteredBy.app: AdminTextKeys.dashboardRegisteredApp,
       DashboardRegisteredBy.automatic: AdminTextKeys.dashboardRegisteredAutomatic,
       DashboardRegisteredBy.afterwards: AdminTextKeys.dashboardRegisteredAfterwards,
     };
-    final value = JitanTextStyles.tableCellStrong;
-    final label = JitanTextStyles.tableCell;
-    return Wrap(
-      spacing: 16,
-      runSpacing: 6,
+    final where = [
+      for (final MapEntry(key: place, value: n) in byPlace) (n, context.t(AdminTextKeys.dashboardWhereAt, args: {'place': place})),
+      if (travelling > 0) (travelling, context.t(AdminTextKeys.dashboardWhereTravelling)),
+    ];
+    final by = [
+      for (final MapEntry(key: method, value: name) in names.entries)
+        if (counts[method] case final n?) (n, context.t(name)),
+    ];
+    if (where.isEmpty && by.isEmpty) return null;
+    Widget group(String label, List<(int, String)> items) => Wrap(
+      spacing: 12,
+      runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(context.t(AdminTextKeys.dashboardRegisteredBy), style: DashboardCard.noteStyle.copyWith(fontWeight: FontWeight.w500)),
-        for (final MapEntry(key: by, value: name) in names.entries)
-          if (counts[by] case final n?)
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: DashboardText.number(n), style: value),
-                  TextSpan(text: ' ${context.t(name)}', style: label),
-                ],
-              ),
+        Text(label, style: _footerLabel),
+        for (final (n, text) in items)
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: DashboardText.number(n), style: _footerValue),
+                TextSpan(text: ' $text', style: _footerLabel),
+              ],
             ),
+          ),
+      ],
+    );
+    return Wrap(
+      spacing: 40,
+      runSpacing: 6,
+      children: [
+        if (where.isNotEmpty) group(context.t(AdminTextKeys.dashboardWhere), where),
+        if (by.isNotEmpty) group(context.t(AdminTextKeys.dashboardRegisteredBy), by),
       ],
     );
   }
+
+  static final _footerLabel = DashboardCard.noteStyle.copyWith(fontSize: 12);
+  static final _footerValue = DashboardCard.noteStyle.copyWith(fontSize: 12, fontWeight: FontWeight.w600, color: JitanColors.ink);
 }
 
-/// One line under the ring: what is not as planned today.
+/// What a list on the right holds.
+enum _Kind { notIn, late, travelling, finishing, pastFinish }
+
+typedef _List = ({String title, List<DashboardPerson> people, _Kind kind});
+
+/// One quiet line under the ring: what is not as planned today and has no
+/// list of its own now.
 class _Exception extends StatelessWidget {
-  const _Exception({required this.text, required this.onOpen, this.alert = false});
+  const _Exception({required this.text, required this.onOpen});
 
   final String text;
   final VoidCallback onOpen;
-  final bool alert;
 
   @override
-  Widget build(BuildContext context) {
-    final colour = alert ? JitanColors.vermilion : JitanColors.ink;
-    return Material(
-      color: alert ? JitanColors.vermilion.withValues(alpha: 0.07) : Colors.transparent,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        hoverColor: alert ? JitanColors.vermilion.withValues(alpha: 0.05) : JitanColors.tableHover,
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
-          child: Row(
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(color: alert ? colour : colour.withValues(alpha: 0.5), shape: BoxShape.circle),
-                child: const SizedBox.square(dimension: 8),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500, color: colour),
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 18, color: alert ? colour : JitanColors.disabledText),
-            ],
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(12),
+    hoverColor: JitanColors.tableHover,
+    onTap: onOpen,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      child: Row(
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(color: JitanColors.ink.withValues(alpha: 0.5), shape: BoxShape.circle),
+            child: const SizedBox.square(dimension: 8),
           ),
-        ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
+          const Icon(Icons.chevron_right, size: 18, color: JitanColors.disabledText),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// The right half: who needs HR in this part of the day.
 class _Focus extends StatelessWidget {
-  const _Focus({required this.dashboard, required this.now, required this.onOpenPerson, required this.onOpenToday});
+  const _Focus({
+    required this.lists,
+    required this.dashboard,
+    required this.now,
+    required this.onOpenPerson,
+    required this.onOpenToday,
+  });
 
+  final List<_List> lists;
   final Dashboard dashboard;
   final DateTime now;
   final ValueChanged<String> onOpenPerson;
@@ -228,115 +284,84 @@ class _Focus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final people = dashboard.people;
     final nowMinute = now.hour * 60 + now.minute;
     String duration(int minutes) => DashboardText.duration(context, minutes);
+    String? since(String? hhmm) => switch (DashboardText.minuteOf(hhmm)) {
+      final at? when nowMinute > at => duration(nowMinute - at),
+      _ => null,
+    };
+    String travelling(DashboardPerson p) =>
+        context.t(AdminTextKeys.dashboardPersonTravelling, args: {'time': p.travellingSince ?? ''});
 
-    _Row notIn(DashboardPerson p) => (
-      person: p,
-      note: context.t(AdminTextKeys.dashboardPersonNoRegistration, args: {'plan': p.plannedStart ?? ''}),
-      value: switch (DashboardText.minuteOf(p.plannedStart)) {
-        final start? when nowMinute > start => duration(nowMinute - start),
-        _ => null,
-      },
-      alert: true,
-    );
-    _Row late(DashboardPerson p) => (
-      person: p,
-      note: context.t(AdminTextKeys.dashboardPersonLate, args: {'time': p.start ?? '', 'plan': p.plannedStart ?? ''}),
-      value: duration(p.minutesLate!),
-      alert: false,
-    );
-    _Row early(DashboardPerson p) => (
-      person: p,
-      note: context.t(AdminTextKeys.dashboardPersonEarly, args: {'time': p.finish ?? '', 'plan': p.plannedFinish ?? ''}),
-      value: context.t(AdminTextKeys.dashboardEarly, args: {'duration': duration(p.minutesEarly!)}),
-      alert: false,
-    );
-    _Row travelling(DashboardPerson p) => (
-      person: p,
-      note: context.t(AdminTextKeys.dashboardPersonTravelling, args: {'time': p.travellingSince ?? ''}),
-      value: null,
-      alert: false,
-    );
-    _Row pastFinish(DashboardPerson p) => (
-      person: p,
-      note: context.t(AdminTextKeys.dashboardPersonPastFinish, args: {'time': p.start ?? '', 'plan': p.plannedFinish ?? ''}),
-      value: switch (DashboardText.minuteOf(p.plannedFinish)) {
-        final finish? when nowMinute > finish => duration(nowMinute - finish),
-        _ => null,
-      },
-      alert: false,
-    );
+    (String, String?) row(DashboardPerson p, _Kind kind) => switch (kind) {
+      _Kind.notIn => (
+        context.t(AdminTextKeys.dashboardPersonNoRegistration, args: {'plan': p.plannedStart ?? ''}),
+        since(p.plannedStart),
+      ),
+      _Kind.late => (
+        context.t(AdminTextKeys.dashboardPersonLate, args: {'time': p.start ?? '', 'plan': p.plannedStart ?? ''}),
+        duration(p.minutesLate!),
+      ),
+      _Kind.travelling => (travelling(p), null),
+      _Kind.finishing when p.minutesEarly != null => (
+        context.t(AdminTextKeys.dashboardPersonEarly, args: {'time': p.finish ?? '', 'plan': p.plannedFinish ?? ''}),
+        context.t(AdminTextKeys.dashboardEarly, args: {'duration': duration(p.minutesEarly!)}),
+      ),
+      _Kind.finishing => (travelling(p), null),
+      _Kind.pastFinish => (
+        context.t(AdminTextKeys.dashboardPersonPastFinish, args: {'time': p.start ?? '', 'plan': p.plannedFinish ?? ''}),
+        since(p.plannedFinish),
+      ),
+    };
 
-    final notInRows = [for (final p in people.where((p) => p.startPassed)) notIn(p)];
-    final lateRows = [for (final p in people.where((p) => p.minutesLate != null)) late(p)]
-      ..sort((a, b) => b.person.minutesLate!.compareTo(a.person.minutesLate!));
-    final travelRows = [for (final p in people.where((p) => p.travellingSince != null)) travelling(p)];
-    final earlyRows = [for (final p in people.where((p) => p.minutesEarly != null)) early(p)];
-    final pastRows = [for (final p in people.where((p) => p.pastFinish)) pastFinish(p)];
-
-    final lists = switch (dashboard.dayPart) {
-      DashboardDayPart.morning => [
-        (AdminTextKeys.dashboardFocusNotIn, AdminTextKeys.dashboardFocusNotInNote, notInRows),
-        (AdminTextKeys.dashboardFocusLate, null, lateRows),
-      ],
-      DashboardDayPart.midday => [
-        (AdminTextKeys.dashboardFocusNotIn, AdminTextKeys.dashboardFocusNotInNote, notInRows),
-        (AdminTextKeys.dashboardFocusTravelling, null, travelRows),
-        (AdminTextKeys.dashboardFocusLate, null, lateRows),
-      ],
-      DashboardDayPart.afternoon => [
-        (AdminTextKeys.dashboardFocusFinishing, AdminTextKeys.dashboardFocusFinishingNote, [...earlyRows, ...travelRows]),
-        (AdminTextKeys.dashboardFocusNoRegistration, null, notInRows),
-      ],
-      DashboardDayPart.evening => [
-        (AdminTextKeys.dashboardFocusNotFinished, AdminTextKeys.dashboardFocusNotFinishedNote, pastRows),
-        (AdminTextKeys.dashboardFocusNoRegistration, null, notInRows),
-      ],
-    }.where((l) => l.$3.isNotEmpty).toList();
-
-    if (lists.isEmpty) {
+    final shown = lists.where((l) => l.people.isNotEmpty).toList();
+    if (shown.isEmpty) {
       return Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          context.t(people.isEmpty ? AdminTextKeys.dashboardFocusNobody : AdminTextKeys.dashboardFocusCalm),
+          context.t(dashboard.people.isEmpty ? AdminTextKeys.dashboardFocusNobody : AdminTextKeys.dashboardFocusCalm),
           style: DashboardCard.noteStyle.copyWith(fontSize: 14),
         ),
       );
     }
-    final hidden = lists.fold(0, (sum, l) => sum + (l.$3.length - DashboardRightNow.rowsPerList).clamp(0, l.$3.length));
+    final hidden = shown.fold(0, (sum, l) => sum + (l.people.length - DashboardRightNow.rowsPerList).clamp(0, l.people.length));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (i, (title, note, rows)) in lists.indexed) ...[
+        for (final (i, list) in shown.indexed) ...[
           Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 12, bottom: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(context.t(title), style: DashboardCard.titleStyle),
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 4),
+            child: Semantics(
+              header: true,
+              child: Row(
+                children: [
+                  Text(context.t(list.title), style: DashboardCard.titleStyle),
+                  const SizedBox(width: 8),
+                  // Who is not in is the one count in vermilion.
+                  Text(
+                    DashboardText.number(list.people.length),
+                    style: list.kind == _Kind.notIn
+                        ? JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.vermilion)
+                        : DashboardCard.noteStyle.copyWith(fontWeight: FontWeight.w500),
                   ),
-                ),
-                Text(
-                  note == null ? context.tPlural(AdminTextKeys.dashboardFocusToday, rows.length) : context.t(note),
-                  style: DashboardCard.noteStyle,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          for (final row in rows.take(DashboardRightNow.rowsPerList))
-            DashboardPersonRow(
-              firstName: row.person.firstName,
-              lastName: row.person.lastName,
-              code: row.person.code,
-              note: row.note,
-              value: row.value,
-              alert: row.alert,
-              onOpen: () => onOpenPerson(row.person.code),
+          for (final person in list.people.take(DashboardRightNow.rowsPerList))
+            Builder(
+              builder: (context) {
+                final (note, value) = row(person, list.kind);
+                return DashboardPersonRow(
+                  firstName: person.firstName,
+                  lastName: person.lastName,
+                  code: person.code,
+                  note: note,
+                  value: value,
+                  onOpen: () => onOpenPerson(person.code),
+                );
+              },
             ),
         ],
         if (hidden > 0)
@@ -356,5 +381,3 @@ class _Focus extends StatelessWidget {
     );
   }
 }
-
-typedef _Row = ({DashboardPerson person, String note, String? value, bool alert});

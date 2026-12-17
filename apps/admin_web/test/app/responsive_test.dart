@@ -280,6 +280,8 @@ void main() {
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard');
 
+      await tester.ensureVisible(_periodButton);
+      await tester.pump();
       await tester.tap(_periodButton);
       await _settle(tester);
       _fitsTheWindow(tester, width, 'The period picker');
@@ -324,6 +326,17 @@ void main() {
                 travellingSince: i % 3 == 0 ? '08:40' : null,
                 registeredBy: i.isEven ? DashboardRegisteredBy.values[i ~/ 2 % 4] : null,
                 birthdayToday: i == 0,
+                place: i % 4 == 2 ? 'Mouscron refurbishment site, Rue de la Station' : null,
+                segments: [
+                  if (i.isEven) ...[
+                    const DashboardSegment(from: '08:00', to: '08:40', kind: DashboardSegmentKind.work, place: 'Almeco workshop Kortrijk'),
+                    DashboardSegment(
+                      from: '08:40',
+                      kind: i % 3 == 0 ? DashboardSegmentKind.travel : DashboardSegmentKind.work,
+                      place: 'Mouscron refurbishment site, Rue de la Station',
+                    ),
+                  ],
+                ],
               ),
           ],
         );
@@ -333,13 +346,26 @@ void main() {
 
       for (final see in find.text('See all 7').evaluate().toList() + find.text('See all 4').evaluate().toList()) {
         await tester.ensureVisible(find.byWidget(see.widget));
+        await tester.pump();
         await tester.tap(find.byWidget(see.widget));
         await tester.pumpAndSettle();
       }
       await tester.ensureVisible(find.text('No group or schedule'));
+      await tester.pump();
       await tester.tap(find.text('No group or schedule'));
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard, every row and the names of one');
+
+      await tester.ensureVisible(find.text('See all 12'));
+      await tester.pump();
+      await tester.tap(find.text('See all 12'));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, the whole timeline');
+      await tester.ensureVisible(find.text('Fold'));
+      await tester.pump();
+      await tester.tap(find.text('Fold'));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, the timeline folded');
     });
 
     testWidgets('Dashboard: a week of bars, a long name, and nothing to do, at $width px', (tester) async {

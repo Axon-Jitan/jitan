@@ -4,6 +4,7 @@ import 'package:admin_web/src/dashboard/dashboard_screen.dart';
 import 'package:admin_web/src/period/period_button.dart';
 import 'package:admin_web/src/dashboard/dashboard_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_right_now.dart';
+import 'package:admin_web/src/dashboard/dashboard_timeline_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_worked_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,12 +99,12 @@ void main() {
     expect(find.text('Saturday 31 October'), findsOneWidget);
     expect(find.text('Last 7 days'), findsWidgets);
     expect(find.text('25 – 31 Oct 2026'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    expect(find.descendant(of: find.byType(DashboardRightNow), matching: find.text('Today')), findsOneWidget);
     expect(find.text('Live'), findsOneWidget);
     expect(find.text('120'), findsOneWidget, reason: 'everyone scheduled, in the ring');
     expect(find.text('scheduled'), findsOneWidget);
     for (final (label, n) in [('Working', '98'), ('Finished', '8'), ('Not started', '14')]) {
-      expect(find.text(label), findsOneWidget, reason: label);
+      expect(find.descendant(of: find.byType(DashboardRightNow), matching: find.text(label)), findsOneWidget, reason: label);
       expect(find.text(n), findsOneWidget, reason: n);
     }
     expect(find.text('Worked vs planned'), findsOneWidget);
@@ -130,23 +131,32 @@ void main() {
   });
 
   group('Today follows the part of the day', () {
-    testWidgets('morning: who is not in yet and who started late, with what is not as planned under the ring', (tester) async {
+    testWidgets('morning: who is not in yet and who started late, each list with its count (Figma V10.3)', (tester) async {
       await _pump(tester, FakeDashboardApi());
+      final today = find.byType(DashboardRightNow);
+      Finder inToday(String text) => find.descendant(of: today, matching: find.text(text));
 
-      expect(find.text('1 not in, their start has passed'), findsOneWidget);
-      expect(find.text('1 started late'), findsOneWidget);
-      expect(find.text('Not in yet'), findsOneWidget);
-      expect(find.text('Their start has passed'), findsOneWidget);
-      expect(find.text('Nicolas Lambert'), findsOneWidget);
-      expect(find.text('Start 07:30 · no registration'), findsOneWidget);
-      expect(find.text('1 h 30 min'), findsOneWidget, reason: 'since their start, at 09:00');
-      expect(find.text('Started late'), findsOneWidget);
-      expect(find.text('1 today'), findsOneWidget);
-      expect(find.text('Sofie Claeys'), findsOneWidget);
-      expect(find.text('Started 08:25 · plan 08:00'), findsOneWidget);
-      expect(find.text('25 min'), findsOneWidget);
-      expect(find.text('Hanne Claes'), findsNothing, reason: 'on time: nothing for HR');
-      expect(find.text('TDU'), findsNothing, reason: 'nothing planned, nothing passed');
+      expect(inToday('Not in yet'), findsOneWidget);
+      expect(inToday('Nicolas Lambert'), findsOneWidget);
+      expect(inToday('Start 07:30 · no registration'), findsOneWidget);
+      expect(inToday('1 h 30 min'), findsOneWidget, reason: 'since their start, at 09:00');
+      expect(inToday('Started late'), findsOneWidget);
+      expect(inToday('Sofie Claeys'), findsOneWidget);
+      expect(inToday('Started 08:25 · plan 08:00'), findsOneWidget);
+      expect(inToday('25 min'), findsOneWidget);
+      expect(inToday('Hanne Claes'), findsNothing, reason: 'on time: nothing for HR');
+      expect(inToday('TDU'), findsNothing, reason: 'nothing planned, nothing passed');
+      // Who is not in is the one count in vermilion; nothing under the ring
+      // repeats the lists.
+      final counts = tester.widgetList<Text>(find.descendant(of: today, matching: find.text('1'))).toList();
+      expect(counts.map((t) => t.style?.color), [JitanColors.vermilion, isNot(JitanColors.vermilion)]);
+      expect(find.textContaining('not in, their start'), findsNothing);
+      expect(find.text('1 started late'), findsNothing);
+      expect(
+        tester.widget<Text>(inToday('1 h 30 min')).style?.color,
+        isNot(JitanColors.vermilion),
+        reason: 'quiet values',
+      );
     });
 
     testWidgets('how today\'s starts were registered runs along the bottom', (tester) async {
@@ -156,6 +166,7 @@ void main() {
       expect(find.text('2 tablet', findRichText: true), findsOneWidget);
       expect(find.text('1 app', findRichText: true), findsOneWidget);
       expect(find.textContaining('automatically', findRichText: true), findsNothing, reason: 'nobody, so not named');
+      expect(find.text('Where'), findsNothing, reason: 'nobody\'s place is known');
 
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: dashboardPeople.take(2).toList()));
@@ -177,7 +188,7 @@ void main() {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people, dayPart: DashboardDayPart.midday));
 
       expect(find.text('Travelling'), findsOneWidget);
-      expect(find.text('Travelling since 11:40'), findsOneWidget);
+      expect(find.descendant(of: find.byType(DashboardRightNow), matching: find.text('Travelling since 11:40')), findsOneWidget);
     });
 
     testWidgets('afternoon: early finishes and travel, then who has no registration', (tester) async {
@@ -210,12 +221,11 @@ void main() {
       );
 
       expect(find.text('Finishing today'), findsOneWidget);
-      expect(find.text('Early finishes and travel'), findsOneWidget);
       expect(find.text('Finished 15:10 · plan 16:00'), findsOneWidget);
       expect(find.text('50 min early'), findsOneWidget);
-      expect(find.text('1 finished early'), findsOneWidget);
+      expect(find.text('1 finished early'), findsNothing, reason: 'in its list already');
       expect(find.text('No registration today'), findsOneWidget);
-      expect(find.text('Nicolas Lambert'), findsOneWidget);
+      expect(find.descendant(of: find.byType(DashboardRightNow), matching: find.text('Nicolas Lambert')), findsOneWidget);
       expect(find.text('Not in yet'), findsNothing);
       expect(
         tester.getTopLeft(find.text('Finishing today')).dy,
@@ -243,10 +253,9 @@ void main() {
       );
 
       expect(find.text('Not finished yet'), findsOneWidget);
-      expect(find.text('Their planned finish has passed'), findsOneWidget);
       expect(find.text('Started 07:30 · plan until 16:00'), findsOneWidget);
       expect(find.text('3 h'), findsOneWidget);
-      expect(find.text('1 still working past their finish'), findsOneWidget);
+      expect(find.text('1 still working past their finish'), findsNothing, reason: 'in its list already');
     });
 
     testWidgets('all as planned is one calm line; nobody scheduled says so', (tester) async {
@@ -278,10 +287,123 @@ void main() {
       ];
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people));
 
-      expect(find.text('Person 3'), findsOneWidget);
-      expect(find.text('Person 4'), findsNothing);
-      expect(find.text('6 not in, their start has passed'), findsOneWidget);
+      final today = find.byType(DashboardRightNow);
+      expect(find.descendant(of: today, matching: find.text('Person 3')), findsOneWidget);
+      expect(find.descendant(of: today, matching: find.text('Person 4')), findsNothing);
+      expect(find.descendant(of: today, matching: find.text('6')), findsOneWidget);
       expect(find.text('See all in Time records'), findsOneWidget);
+    });
+  });
+
+  group('today\'s timeline (Figma V10.3)', () {
+    const travelling = DashboardPerson(
+      id: 8,
+      firstName: 'Tobias',
+      lastName: 'Strand',
+      code: 'TST',
+      status: DashboardPersonStatus.working,
+      plannedStart: '07:00',
+      plannedFinish: '15:30',
+      start: '07:00',
+      travellingSince: '08:40',
+      segments: [
+        DashboardSegment(from: '07:00', to: '08:40', kind: DashboardSegmentKind.work, place: 'Workshop'),
+        DashboardSegment(from: '08:40', kind: DashboardSegmentKind.travel, place: 'Havnegade'),
+      ],
+    );
+    const moved = DashboardPerson(
+      id: 9,
+      firstName: 'Karin',
+      lastName: 'Vest',
+      code: 'KVE',
+      status: DashboardPersonStatus.working,
+      plannedStart: '07:00',
+      plannedFinish: '15:30',
+      start: '06:55',
+      place: 'Havnegade',
+      segments: [
+        DashboardSegment(from: '06:55', to: '08:00', kind: DashboardSegmentKind.work, place: 'Workshop'),
+        DashboardSegment(from: '08:00', to: '08:20', kind: DashboardSegmentKind.travel, place: 'Havnegade'),
+        DashboardSegment(from: '08:20', kind: DashboardSegmentKind.work, place: 'Havnegade'),
+      ],
+    );
+    final people = [...dashboardPeople, travelling, moved];
+
+    Finder inTimeline(String text) => find.descendant(of: find.byType(DashboardTimelineCard), matching: find.text(text));
+
+    testWidgets('last, under a heading of its own; those who need attention first, each with their day in a few words', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people));
+
+      expect(find.text('Live, whatever period is chosen above'), findsOneWidget);
+      expect(find.text('Today’s timeline'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(DashboardTimelineCard)).dy,
+        greaterThan(tester.getBottomLeft(find.byType(DashboardWorkedChart)).dy),
+      );
+      expect(inTimeline('No registration · start 07:30'), findsOneWidget);
+      expect(
+        tester.widget<Text>(inTimeline('No registration · start 07:30')).style?.color,
+        JitanColors.vermilion,
+      );
+      expect(inTimeline('Started 08:25, 25 min late'), findsOneWidget);
+      expect(inTimeline('Travelling to Havnegade since 08:40'), findsOneWidget);
+      expect(inTimeline('Workshop, then Havnegade'), findsOneWidget);
+      expect(inTimeline('07:28 – 15:58'), findsOneWidget);
+      expect(inTimeline('Since 08:27'), findsOneWidget);
+      expect(inTimeline('Not started'), findsOneWidget, reason: 'nothing planned, nothing registered');
+      double top(String name) => tester.getTopLeft(inTimeline(name)).dy;
+      expect(top('Nicolas Lambert'), lessThan(top('Sofie Claeys')), reason: 'not in first, then late');
+      expect(top('Sofie Claeys'), lessThan(top('Tobias Strand')), reason: 'then travelling');
+      expect(top('Tobias Strand'), lessThan(top('Karin Vest')));
+      expect(inTimeline('09:00'), findsNothing, reason: 'now is drawn, not a widget');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('where people are now runs along the bottom of Today', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people));
+
+      expect(find.text('Where'), findsOneWidget);
+      expect(find.text('1 at Havnegade', findRichText: true), findsOneWidget);
+      expect(find.text('1 travelling', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('seven rows until See all; Fold keeps it folded in this browser', (tester) async {
+      final many = [
+        for (var i = 0; i < 9; i++)
+          DashboardPerson(id: i, firstName: 'Person', lastName: '$i', code: 'P$i', status: DashboardPersonStatus.working, start: '08:0$i'),
+      ];
+      final store = MemorySessionStore();
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: many), store: store);
+
+      expect(inTimeline('Person 6'), findsOneWidget);
+      expect(inTimeline('Person 7'), findsNothing);
+      await tester.ensureVisible(inTimeline('See all 9'));
+      await tester.pump();
+      await tester.tap(inTimeline('See all 9'));
+      await tester.pump();
+      expect(inTimeline('Person 8'), findsOneWidget);
+
+      await tester.tap(inTimeline('Fold'));
+      await tester.pump();
+      expect(inTimeline('Person 0'), findsNothing);
+      expect(store.read('jitan.dashboard.folded.timeline'), 'true');
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: many), store: store);
+      expect(inTimeline('Person 0'), findsNothing, reason: 'still folded');
+      await tester.ensureVisible(inTimeline('Unfold'));
+      await tester.pump();
+      await tester.tap(inTimeline('Unfold'));
+      await tester.pump();
+      expect(inTimeline('Person 0'), findsOneWidget);
+      expect(store.read('jitan.dashboard.folded.timeline'), isNull);
+    });
+
+    testWidgets('nobody scheduled or started today: no heading, no card', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(working: 0, finished: 0, notStarted: 0, people: const []));
+
+      expect(find.byType(DashboardTimelineCard), findsNothing);
+      expect(find.text('Live, whatever period is chosen above'), findsNothing);
     });
   });
 
@@ -290,7 +412,7 @@ void main() {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(travel: 4505));
 
       expect(find.text('Worked'), findsOneWidget);
-      expect(find.text('Planned'), findsOneWidget);
+      expect(find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text('Planned')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Worked vs planned: Thu 1 Oct – Wed 7 Oct$')), findsOneWidget);
       expect(find.text('Travel 75h, counted apart'), findsOneWidget);
     });
@@ -317,16 +439,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a custom period is named over the line', (tester) async {
+    testWidgets('the period is a heading under Today, with its picker; a custom one is named by its days', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      final heading = find.text('Hours, people and projects in the period you choose');
+      expect(heading, findsOneWidget);
+      expect(tester.getTopLeft(heading).dy, greaterThan(tester.getBottomLeft(find.byType(DashboardRightNow)).dy));
+      expect(tester.getTopLeft(_periodButton).dy, greaterThan(tester.getBottomLeft(find.byType(DashboardRightNow)).dy));
+      expect(tester.getBottomLeft(_periodButton).dy, lessThan(tester.getTopLeft(find.byType(DashboardWorkedChart)).dy));
+
+      await tester.pumpWidget(const SizedBox());
       final store = MemorySessionStore()
         ..write('jitan.dashboard.period', ChosenPeriod(PeriodPreset.custom, DateTime(2026, 9, 1), DateTime(2026, 9, 5)).encode());
-
       await _pump(tester, FakeDashboardApi(), store: store);
-
-      expect(
-        find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text('1 – 5 Sep 2026')),
-        findsOneWidget,
-      );
+      expect(find.text('1 – 5 Sep 2026'), findsWidgets);
+      expect(find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text('1 – 5 Sep 2026')), findsNothing);
     });
 
     testWidgets('beside Needs you: Needs you ends at its last row, the chart takes the side\'s height', (tester) async {
@@ -756,6 +882,7 @@ void main() {
       FakeDashboardApi? api,
       bool unfold = false,
       Offset? at,
+      bool scroll = false,
     }) async {
       final opened = <Uri>[];
       tester.view.physicalSize = const Size(1440, 1400);
@@ -789,6 +916,10 @@ void main() {
       await tester.pumpAndSettle();
       if (unfold) {
         await tester.tap(find.textContaining('See all'));
+        await tester.pumpAndSettle();
+      }
+      if (scroll) {
+        await tester.ensureVisible(target.first);
         await tester.pumpAndSettle();
       }
       if (at != null) {
@@ -826,19 +957,26 @@ void main() {
     });
 
     testWidgets('the ring: not started', (tester) async {
-      expect((await open(tester, 'Not started')).single.queryParameters, {'status': 'not_started', 'from': '2026-10-31', 'to': '2026-10-31'});
+      expect((await openAt(tester, find.descendant(of: find.byType(DashboardRightNow), matching: find.text('Not started')))).single.queryParameters, {'status': 'not_started', 'from': '2026-10-31', 'to': '2026-10-31'});
     });
 
     testWidgets('a line under the ring opens today in Time records', (tester) async {
-      final uri = (await open(tester, '1 not in, their start has passed')).single;
+      final api = FakeDashboardApi()..answer = dashboardWith(dayPart: DashboardDayPart.evening);
+      final uri = (await openAt(tester, find.text('1 started late'), api: api)).single;
       expect(uri.path, '/time-records');
       expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31'});
     });
 
     testWidgets('a person of today opens their day in Time records', (tester) async {
-      final uri = (await open(tester, 'Nicolas Lambert')).single;
+      final uri = (await openAt(tester, find.descendant(of: find.byType(DashboardRightNow), matching: find.text('Nicolas Lambert')))).single;
       expect(uri.path, '/time-records');
       expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31', 'search': 'NLA'});
+    });
+
+    testWidgets('a row of the timeline opens their day in Time records', (tester) async {
+      final row = find.descendant(of: find.byType(DashboardTimelineCard), matching: find.text('Hanne Claes'));
+      final uri = (await openAt(tester, row, scroll: true)).single;
+      expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31', 'search': 'HCL'});
     });
 
     testWidgets('See all in Time records opens today', (tester) async {
