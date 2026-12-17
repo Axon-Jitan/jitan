@@ -10,28 +10,32 @@ import 'dashboard_text.dart';
 /// shows who was counted.
 typedef RingPart = ({String label, int value, double strength, VoidCallback onOpen});
 
-/// Today's status (Figma `1646:2`): everyone scheduled today as one ring in
-/// shades of ink, the first part's number in its centre, and every part
-/// listed beside it (under it where there is no room). A click on a part
-/// opens the people it counts.
+/// Today's status (Figma V10.2 `1782:2`): everyone scheduled today as one
+/// ring in shades of ink, the total in its centre, and every part listed
+/// beside it (under it where there is no room). A click on a part opens the
+/// people it counts.
 class DashboardRing extends StatelessWidget {
-  const DashboardRing({super.key, required this.parts, required this.caption, required this.heading});
+  const DashboardRing({super.key, required this.parts, required this.caption, this.stacked = false});
 
   final List<RingPart> parts;
 
-  /// Under the number in the centre ("working").
+  /// Under the total in the centre ("scheduled").
   final String caption;
 
-  /// Above the legend ("of 94 scheduled today").
-  final String heading;
+  /// The legend under the ring rather than beside it. Chosen by the parent,
+  /// so the ring has no layout callback and can sit in an [IntrinsicHeight].
+  final bool stacked;
 
-  static const _size = 148.0;
-  static const _stackedBelow = 340.0;
+  /// Narrower than this, the legend goes under the ring.
+  static const stackedBelow = 340.0;
+
+  static const _size = 160.0;
 
   @override
   Widget build(BuildContext context) {
+    final total = parts.fold(0, (sum, p) => sum + p.value);
     final ring = Semantics(
-      label: '${parts.first.value} $caption',
+      label: '$total $caption',
       child: SizedBox.square(
         dimension: _size,
         child: CustomPaint(
@@ -42,8 +46,8 @@ class DashboardRing extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    DashboardText.number(parts.first.value),
-                    style: JitanTextStyles.pageTitle.copyWith(fontSize: 44, height: 1, letterSpacing: -1.5),
+                    DashboardText.number(total),
+                    style: JitanTextStyles.pageTitle.copyWith(fontSize: 34, height: 1, letterSpacing: -1),
                   ),
                   const SizedBox(height: 4),
                   Text(caption, style: DashboardCard.noteStyle.copyWith(fontSize: 12)),
@@ -56,21 +60,16 @@ class DashboardRing extends StatelessWidget {
     );
     final legend = Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 6, bottom: 6),
-          child: Text(heading, style: DashboardCard.noteStyle.copyWith(fontSize: 14)),
-        ),
         for (final part in parts)
           InkWell(
             borderRadius: BorderRadius.circular(8),
             hoverColor: JitanColors.tableHover,
             onTap: part.onOpen,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               child: Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
@@ -80,39 +79,33 @@ class DashboardRing extends StatelessWidget {
                     child: const SizedBox.square(dimension: 8),
                   ),
                   const SizedBox(width: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 24),
-                    child: Text(
-                      DashboardText.number(part.value),
-                      style: JitanTextStyles.tableCellStrong.copyWith(fontSize: 15),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Flexible(
+                  Expanded(
                     child: Text(
                       part.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: DashboardCard.noteStyle.copyWith(fontSize: 14),
+                      style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
                     ),
                   ),
+                  const SizedBox(width: 10),
+                  Text(DashboardText.number(part.value), style: JitanTextStyles.tableCellStrong),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.chevron_right, size: 18, color: JitanColors.disabledText),
                 ],
               ),
             ),
           ),
       ],
     );
-    return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth < _stackedBelow
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [ring, const SizedBox(height: 20), legend])
-          : Row(
-              children: [
-                ring,
-                const SizedBox(width: 26),
-                Flexible(child: legend),
-              ],
-            ),
-    );
+    return stacked
+        ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Center(child: ring), const SizedBox(height: 16), legend])
+        : Row(
+            children: [
+              ring,
+              const SizedBox(width: 28),
+              Expanded(child: legend),
+            ],
+          );
   }
 }
 
@@ -122,7 +115,7 @@ class _RingPainter extends CustomPainter {
   /// Each part's value and how dark it is (1 = ink).
   final List<(int, double)> parts;
 
-  static const _stroke = 15.0;
+  static const _stroke = 16.0;
 
   /// The gap between two parts, in radians.
   static const _gap = 0.05;

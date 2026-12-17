@@ -24,6 +24,9 @@ abstract final class AdminRoutes {
   /// Employees whose onboarding isn't done (from the Dashboard).
   static const employeesNotSetUp = '$employees?status=not_set_up';
 
+  /// Employees, searching for [code] (from the Dashboard's Needs you).
+  static String employeesOf(String code) => Uri(path: employees, queryParameters: {'search': code}).toString();
+
   /// Locations with Add location open (after adding a company).
   static const addLocation = '$locations?add=new';
 

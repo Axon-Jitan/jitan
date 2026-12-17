@@ -126,6 +126,7 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
                 assignmentsApi: services.assignmentsApi,
                 birthdays: () => services.features.birthdays,
                 status: state.uri.queryParameters['status'] == 'not_set_up' ? EmployeeStatusFilter.notSetUp : null,
+                search: state.uri.queryParameters['search'],
               ),
             ),
             routes: [

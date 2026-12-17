@@ -1,9 +1,9 @@
 import 'package:admin_web/src/period/chosen_period.dart';
 import 'package:admin_web/src/period/period_text.dart';
 import 'package:admin_web/src/dashboard/dashboard_screen.dart';
-import 'package:admin_web/src/dashboard/dashboard_today.dart';
+import 'package:admin_web/src/period/period_button.dart';
 import 'package:admin_web/src/dashboard/dashboard_card.dart';
-import 'package:admin_web/src/dashboard/fitting_rows.dart';
+import 'package:admin_web/src/dashboard/dashboard_worked_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -34,6 +34,9 @@ Future<void> _pump(WidgetTester tester, FakeDashboardApi api, {SessionStore? sto
   await tester.pump();
   await tester.pump();
 }
+
+/// The period button at the top; the period's name is also over the chart.
+final _periodButton = find.byType(PeriodButton);
 
 void main() {
   group('periods', () {
@@ -84,7 +87,7 @@ void main() {
     });
   });
 
-  testWidgets('opens on the last 7 days: right now, the hours, what needs HR and today (Figma 1646:2)', (tester) async {
+  testWidgets('opens on the last 7 days: Today, Worked vs planned and what needs you (Figma V10.2 1782:2)', (tester) async {
     final api = FakeDashboardApi();
 
     await _pump(tester, api);
@@ -92,102 +95,28 @@ void main() {
     expect(api.calls, [(DateTime(2026, 10, 25), DateTime(2026, 10, 31))]);
     expect(find.text('Good morning, Hanne'), findsOneWidget);
     expect(find.text('Saturday 31 October'), findsOneWidget);
-    expect(find.text('Last 7 days'), findsOneWidget);
+    expect(find.text('Last 7 days'), findsWidgets);
     expect(find.text('25 – 31 Oct 2026'), findsOneWidget);
-    expect(find.text('RIGHT NOW'), findsOneWidget);
-    expect(find.text('of 120 scheduled today'), findsOneWidget);
-    expect(find.text('98'), findsNWidgets(2), reason: 'in the ring and in its legend');
-    expect(find.text('WORKED, LAST 7 DAYS'), findsOneWidget);
-    expect(find.textContaining('3,127h', findRichText: true), findsOneWidget);
-    expect(find.textContaining('of 3,200h planned', findRichText: true), findsOneWidget);
-    expect(find.text('Needs attention'), findsOneWidget);
-    expect(find.text('See all 3'), findsOneWidget, reason: 'two rows until HR asks for all');
-    expect(find.text('Employees not set up yet'), findsNothing);
-    expect(find.text('Employees asked to change a time'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
-    for (final gone in ['Companies', 'Locations', 'Attendance', 'Employees by company', '91%', 'Dashboard']) {
+    expect(find.text('Live'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget, reason: 'everyone scheduled, in the ring');
+    expect(find.text('scheduled'), findsOneWidget);
+    for (final (label, n) in [('Working', '98'), ('Finished', '8'), ('Not started', '14')]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+      expect(find.text(n), findsOneWidget, reason: n);
+    }
+    expect(find.text('Worked vs planned'), findsOneWidget);
+    expect(find.text('3,127h'), findsOneWidget);
+    expect(find.text('98% of the 3,200h planned so far'), findsOneWidget);
+    expect(find.text('Needs you'), findsOneWidget);
+    expect(find.text('3 things'), findsOneWidget);
+    expect(find.text('Corrections waiting'), findsOneWidget);
+    expect(find.text('Days to review'), findsOneWidget);
+    expect(find.text('Not set up yet'), findsOneWidget);
+    expect(find.text('15'), findsOneWidget, reason: '124 employees, 109 set up');
+    for (final gone in ['RIGHT NOW', 'Needs attention', 'Companies', 'Attendance', 'Dashboard']) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-  });
-
-  group('birthdays (Figma 1773:437)', () {
-    final birthdays = [
-      DashboardBirthday(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', date: DateTime(2026, 10, 31)),
-      DashboardBirthday(id: 7, firstName: 'Kevin', lastName: 'De Vos', code: 'KDV', date: DateTime(2026, 11, 3)),
-      DashboardBirthday(id: 8, firstName: 'Sofie', lastName: 'Claeys', code: 'SCL', date: DateTime(2026, 11, 5)),
-    ];
-    final people = [
-      for (var i = 0; i < 12; i++)
-        DashboardPerson(
-          id: 100 + i,
-          firstName: 'Person',
-          lastName: '$i',
-          code: 'P$i',
-          status: DashboardPersonStatus.working,
-          start: '08:00',
-          birthdayToday: i == 0,
-        ),
-    ];
-
-    testWidgets('this week\'s birthdays, two until HR asks for all; whose birthday it is has a cake in Today', (tester) async {
-      final api = FakeDashboardApi()..answer = dashboardWith(birthdays: birthdays, people: people);
-      await _pump(tester, api);
-
-      expect(find.text('Birthdays this week'), findsOneWidget);
-      expect(find.text('Today \u{1F382}'), findsOneWidget);
-      expect(find.text('Tue 3 Nov'), findsOneWidget);
-      expect(find.text('Thu 5 Nov'), findsNothing);
-      expect(find.text('Person 0 \u{1F382}'), findsOneWidget, reason: 'first in Today, with a cake');
-      expect(find.text('Person 1'), findsOneWidget);
-
-      await tester.tap(find.text('See all 3').last);
-      await tester.pump();
-      expect(find.text('Thu 5 Nov'), findsOneWidget);
-      await tester.tap(find.text('Show fewer'));
-      await tester.pump();
-      expect(find.text('Thu 5 Nov'), findsNothing);
-    });
-
-    testWidgets('no birthdays and two things to do: three people or more, and no gap under the last', (tester) async {
-      final api = FakeDashboardApi()..answer = dashboardWith(people: people, employeesSetUp: 124);
-      await _pump(tester, api);
-
-      Rect card(String title) => tester.getRect(
-        find.ancestor(of: find.text(title), matching: find.byType(DashboardCard)).first,
-      );
-      final fitting = tester.renderObject<RenderFittingRows>(find.byType(FittingRows));
-      expect(fitting.shown, greaterThanOrEqualTo(3));
-      expect(card('Today').bottom, moreOrLessEquals(card('Needs attention').bottom));
-      final last = tester.getRect(find.text('P${fitting.shown - 1}').last);
-      final listBottom = tester.getBottomLeft(find.byType(FittingRows)).dy;
-      expect(listBottom - last.bottom, lessThan(40), reason: 'the leftover is shared between the rows');
-    });
-
-    testWidgets('no card when nobody has a birthday this week', (tester) async {
-      await _pump(tester, FakeDashboardApi());
-      expect(find.text('Birthdays this week'), findsNothing);
-    });
-
-    testWidgets('the bottoms line up: Today holds as many people as fit beside the left column', (tester) async {
-      final api = FakeDashboardApi()..answer = dashboardWith(birthdays: birthdays, people: people);
-      await _pump(tester, api);
-
-      Rect card(String title) => tester.getRect(
-        find.ancestor(of: find.text(title), matching: find.byType(DashboardCard)).first,
-      );
-      final fitting = tester.renderObject<RenderFittingRows>(find.byType(FittingRows));
-      final shown = fitting.shown;
-      expect(card('Today').bottom, moreOrLessEquals(card('Birthdays this week').bottom));
-      expect(card('Today').top, moreOrLessEquals(card('Needs attention').top));
-      expect(shown, inInclusiveRange(4, 11), reason: 'more than two, fewer than all twelve');
-      expect(fitting.size.height, greaterThan(0));
-
-      // HR opens every birthday: the left grows, so does Today, still level.
-      await tester.tap(find.text('See all 3').last);
-      await tester.pump();
-      expect(card('Today').bottom, moreOrLessEquals(card('Birthdays this week').bottom));
-      expect(fitting.shown, greaterThan(shown));
-    });
   });
 
   testWidgets('the greeting follows the hour, and is plain without a name', (tester) async {
@@ -199,164 +128,323 @@ void main() {
     expect(find.text('Good evening'), findsOneWidget);
   });
 
-  testWidgets('today\'s people: who, and where their day stands', (tester) async {
-    await _pump(tester, FakeDashboardApi());
+  group('Today follows the part of the day', () {
+    testWidgets('morning: who is not in yet and who started late, with what is not as planned under the ring', (tester) async {
+      await _pump(tester, FakeDashboardApi());
 
-    expect(find.text('Nicolas Lambert'), findsOneWidget);
-    expect(find.text('Starts 07:30'), findsOneWidget);
-    expect(find.text('TDU'), findsNWidgets(2), reason: 'no name: the code, twice');
-    expect(find.text('Not started'), findsOneWidget, reason: 'no start in their schedule');
-    expect(find.text('Since 08:27'), findsOneWidget);
-    expect(find.text('07:28 – 15:58'), findsOneWidget);
-    expect(
-      tester.getTopLeft(find.text('Nicolas Lambert')).dy,
-      lessThan(tester.getTopLeft(find.text('Hanne Claes')).dy),
-      reason: 'in the server\'s order',
-    );
-  });
-
-  testWidgets('a longer period: the list is named after it, with worked of planned hours', (tester) async {
-    final api = FakeDashboardApi()..answer = dashboardWith(periodPeople: dashboardPeriodPeople);
-
-    await _pump(tester, api);
-
-    final card = find.byType(DashboardToday);
-    expect(find.descendant(of: card, matching: find.text('Last 7 days')), findsOneWidget);
-    expect(find.descendant(of: card, matching: find.text('Today')), findsNothing);
-    expect(find.text('21h of 40h'), findsOneWidget);
-    expect(find.text('41h of 40h'), findsOneWidget);
-    expect(find.text('Starts 07:30'), findsNothing, reason: 'today\'s list gave way');
-    expect(find.text('TDU'), findsNWidgets(2), reason: 'no name: the code, twice');
-
-    await tester.pumpWidget(const SizedBox());
-    await _pump(tester, FakeDashboardApi()..answer = dashboardWith(periodPeople: const []));
-    expect(find.text('Nobody was scheduled in this period.'), findsOneWidget);
-  });
-
-  testWidgets('nobody scheduled today says so', (tester) async {
-    final api = FakeDashboardApi()..answer = dashboardWith(working: 0, finished: 0, notStarted: 0, people: const []);
-
-    await _pump(tester, api);
-
-    expect(find.text('Nobody is scheduled today.'), findsOneWidget);
-    expect(find.text('of 0 scheduled today'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a custom period names its days over the bars', (tester) async {
-    final store = MemorySessionStore()
-      ..write('jitan.dashboard.period', ChosenPeriod(PeriodPreset.custom, DateTime(2026, 9, 1), DateTime(2026, 9, 5)).encode());
-
-    await _pump(tester, FakeDashboardApi(), store: store);
-
-    expect(find.text('WORKED, 1 – 5 SEP 2026'), findsOneWidget);
-  });
-
-  testWidgets('a clear day says so, one calm card', (tester) async {
-    final api = FakeDashboardApi()..answer = dashboardWith(toReview: 0, corrections: 0, employeesSetUp: 124);
-
-    await _pump(tester, api);
-
-    expect(find.text('Nothing needs you'), findsOneWidget);
-    expect(find.text('Every correction and day is up to date.'), findsOneWidget);
-    expect(find.text('Needs attention'), findsNothing);
-  });
-
-  testWidgets('rows with nothing to do are left out', (tester) async {
-    final api = FakeDashboardApi()..answer = dashboardWith(toReview: 0, employeesSetUp: 124);
-
-    await _pump(tester, api);
-
-    expect(find.text('Corrections waiting for you'), findsOneWidget);
-    expect(find.text('Days to review'), findsNothing);
-    expect(find.text('1 thing'), findsOneWidget);
-  });
-
-  testWidgets('Jitan’s setup not finished: one more row (Figma 1577:2), and only then', (tester) async {
-    final clear = dashboardWith(toReview: 0, corrections: 0, employeesSetUp: 124);
-    final api = FakeDashboardApi()..answer = Dashboard.fromJson(clear.toJson()..['setupFinished'] = false);
-
-    await _pump(tester, api);
-
-    expect(find.text('Needs attention'), findsOneWidget);
-    expect(find.text('Jitan’s setup isn’t finished'), findsOneWidget);
-    expect(find.text('Ask IT'), findsOneWidget);
-    expect(find.text('Nothing needs you'), findsNothing);
-    expect(clear.setupFinished, isTrue, reason: 'finished unless the server says otherwise');
-  });
-
-  testWidgets('a period with no bars draws nothing and does not fail', (tester) async {
-    final api = FakeDashboardApi()..answer = dashboardWith(bars: 0);
-
-    await _pump(tester, api);
-
-    expect(find.byType(Tooltip), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a few bars carry their hours; many do not', (tester) async {
-    await _pump(tester, FakeDashboardApi());
-    expect(find.text('600'), findsOneWidget, reason: 'the first bar: 36,000 minutes');
-
-    await tester.pumpWidget(const SizedBox());
-    await _pump(tester, FakeDashboardApi()..answer = dashboardWith(bars: 31));
-    expect(find.text('600'), findsNothing);
-    expect(find.byType(Tooltip), findsNWidgets(31));
-  });
-
-  testWidgets('one day is a single line: the share of the planned hours and what is left', (tester) async {
-    const day = Dashboard(
-      working: 1,
-      finished: 0,
-      notStarted: 0,
-      people: [],
-      employees: 1,
-      employeesSetUp: 1,
-      registeredMinutes: 24720,
-      plannedMinutes: 45120,
-      bucketSize: DashboardBucketSize.day,
-      buckets: [],
-      toReview: 0,
-      correctionsWaiting: 0,
-    );
-    Dashboard of(DateTime date, int worked) => Dashboard.fromJson({
-      ...day.toJson(),
-      'buckets': [
-        DashboardHoursBucket(from: date, to: date, registeredMinutes: worked, plannedMinutes: 45120).toJson(),
-      ],
+      expect(find.text('1 not in, their start has passed'), findsOneWidget);
+      expect(find.text('1 started late'), findsOneWidget);
+      expect(find.text('Not in yet'), findsOneWidget);
+      expect(find.text('Their start has passed'), findsOneWidget);
+      expect(find.text('Nicolas Lambert'), findsOneWidget);
+      expect(find.text('Start 07:30 · no registration'), findsOneWidget);
+      expect(find.text('1 h 30 min'), findsOneWidget, reason: 'since their start, at 09:00');
+      expect(find.text('Started late'), findsOneWidget);
+      expect(find.text('1 today'), findsOneWidget);
+      expect(find.text('Sofie Claeys'), findsOneWidget);
+      expect(find.text('Started 08:25 · plan 08:00'), findsOneWidget);
+      expect(find.text('25 min'), findsOneWidget);
+      expect(find.text('Hanne Claes'), findsNothing, reason: 'on time: nothing for HR');
+      expect(find.text('TDU'), findsNothing, reason: 'nothing planned, nothing passed');
     });
 
-    await _pump(tester, FakeDashboardApi()..answer = of(DateTime.utc(2026, 10, 31), 24720));
-    expect(find.text('55% of today’s planned hours'), findsOneWidget);
-    expect(find.text('340h to go'), findsOneWidget);
-    expect(find.byType(Tooltip), findsNothing, reason: 'no bars');
+    testWidgets('how today\'s starts were registered runs along the bottom', (tester) async {
+      await _pump(tester, FakeDashboardApi());
 
-    await tester.pumpWidget(const SizedBox());
-    await _pump(tester, FakeDashboardApi()..answer = of(DateTime.utc(2026, 10, 30), 45240));
-    expect(find.text('100% of the planned hours'), findsOneWidget, reason: 'another day than today');
-    expect(find.text('2h over'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('Registered by'), findsOneWidget);
+      expect(find.text('2 tablet', findRichText: true), findsOneWidget);
+      expect(find.text('1 app', findRichText: true), findsOneWidget);
+      expect(find.textContaining('automatically', findRichText: true), findsNothing, reason: 'nobody, so not named');
 
-  testWidgets('weeks are named by their days, and a bar under the pointer shows its card', (tester) async {
-    final weeks = Dashboard.fromJson({
-      ...dashboardWith(bars: 0).toJson(),
-      'bucketSize': 'week',
-      'buckets': [
-        DashboardHoursBucket(from: DateTime.utc(2026, 9, 28), to: DateTime.utc(2026, 10, 4), registeredMinutes: 185220, plannedMinutes: 192000).toJson(),
-        DashboardHoursBucket(from: DateTime.utc(2026, 10, 5), to: DateTime.utc(2026, 10, 11), registeredMinutes: 192600, plannedMinutes: 192000).toJson(),
-      ],
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: dashboardPeople.take(2).toList()));
+      expect(find.text('Registered by'), findsNothing, reason: 'no start yet');
     });
 
-    await _pump(tester, FakeDashboardApi()..answer = weeks);
+    testWidgets('midday adds who is travelling', (tester) async {
+      const people = [
+        DashboardPerson(
+          id: 1,
+          firstName: 'Hanne',
+          lastName: 'Claes',
+          code: 'HCL',
+          status: DashboardPersonStatus.working,
+          start: '08:00',
+          travellingSince: '11:40',
+        ),
+      ];
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people, dayPart: DashboardDayPart.midday));
 
-    expect(find.text('28 Sep – 4 Oct'), findsOneWidget);
-    expect(find.text('5 – 11 Oct'), findsOneWidget);
-    expect(find.text('3,087'), findsOneWidget, reason: 'wide bars carry their hours');
+      expect(find.text('Travelling'), findsOneWidget);
+      expect(find.text('Travelling since 11:40'), findsOneWidget);
+    });
 
-    final cards = tester.widgetList<Tooltip>(find.byType(Tooltip)).map((t) => t.richMessage!.toPlainText()).toList();
-    expect(cards.first, '28 Sep – 4 Oct 2026\n3087h worked\nof 3200h planned · 113h short');
-    expect(cards.last, '5 – 11 Oct 2026\n3210h worked\nof 3200h planned · 10h over');
+    testWidgets('afternoon: early finishes and travel, then who has no registration', (tester) async {
+      const people = [
+        DashboardPerson(
+          id: 4,
+          firstName: 'Nicolas',
+          lastName: 'Lambert',
+          code: 'NLA',
+          status: DashboardPersonStatus.notStarted,
+          plannedStart: '07:30',
+          startPassed: true,
+        ),
+        DashboardPerson(
+          id: 6,
+          firstName: 'Maxime',
+          lastName: 'Leroy',
+          code: 'MLE',
+          status: DashboardPersonStatus.finished,
+          plannedFinish: '16:00',
+          start: '07:30',
+          finish: '15:10',
+          minutesEarly: 50,
+        ),
+      ];
+      await _pump(
+        tester,
+        FakeDashboardApi()..answer = dashboardWith(people: people, dayPart: DashboardDayPart.afternoon),
+        now: DateTime(2026, 10, 31, 15, 30),
+      );
+
+      expect(find.text('Finishing today'), findsOneWidget);
+      expect(find.text('Early finishes and travel'), findsOneWidget);
+      expect(find.text('Finished 15:10 · plan 16:00'), findsOneWidget);
+      expect(find.text('50 min early'), findsOneWidget);
+      expect(find.text('1 finished early'), findsOneWidget);
+      expect(find.text('No registration today'), findsOneWidget);
+      expect(find.text('Nicolas Lambert'), findsOneWidget);
+      expect(find.text('Not in yet'), findsNothing);
+      expect(
+        tester.getTopLeft(find.text('Finishing today')).dy,
+        lessThan(tester.getTopLeft(find.text('No registration today')).dy),
+      );
+    });
+
+    testWidgets('evening: whose day is not finished, and for how long past the plan', (tester) async {
+      const people = [
+        DashboardPerson(
+          id: 1,
+          firstName: 'Hanne',
+          lastName: 'Claes',
+          code: 'HCL',
+          status: DashboardPersonStatus.working,
+          plannedFinish: '16:00',
+          start: '07:30',
+          pastFinish: true,
+        ),
+      ];
+      await _pump(
+        tester,
+        FakeDashboardApi()..answer = dashboardWith(people: people, dayPart: DashboardDayPart.evening),
+        now: DateTime(2026, 10, 31, 19),
+      );
+
+      expect(find.text('Not finished yet'), findsOneWidget);
+      expect(find.text('Their planned finish has passed'), findsOneWidget);
+      expect(find.text('Started 07:30 · plan until 16:00'), findsOneWidget);
+      expect(find.text('3 h'), findsOneWidget);
+      expect(find.text('1 still working past their finish'), findsOneWidget);
+    });
+
+    testWidgets('all as planned is one calm line; nobody scheduled says so', (tester) async {
+      const onTime = [
+        DashboardPerson(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', status: DashboardPersonStatus.working, start: '08:27'),
+      ];
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: onTime));
+      expect(find.text('Everyone scheduled has registered as planned.'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(working: 0, finished: 0, notStarted: 0, people: const []));
+      expect(find.text('Nobody is scheduled today.'), findsOneWidget);
+      expect(find.text('0'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a list shows four people; the rest are in Time records', (tester) async {
+      final people = [
+        for (var i = 0; i < 6; i++)
+          DashboardPerson(
+            id: i,
+            firstName: 'Person',
+            lastName: '$i',
+            code: 'P$i',
+            status: DashboardPersonStatus.notStarted,
+            plannedStart: '08:00',
+            startPassed: true,
+          ),
+      ];
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people));
+
+      expect(find.text('Person 3'), findsOneWidget);
+      expect(find.text('Person 4'), findsNothing);
+      expect(find.text('6 not in, their start has passed'), findsOneWidget);
+      expect(find.text('See all in Time records'), findsOneWidget);
+    });
+  });
+
+  group('Worked vs planned', () {
+    testWidgets('a running line with its legend; travel is counted apart (D46)', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(travel: 4505));
+
+      expect(find.text('Worked'), findsOneWidget);
+      expect(find.text('Planned'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Worked vs planned: Thu 1 Oct – Wed 7 Oct$')), findsOneWidget);
+      expect(find.text('Travel 75h, counted apart'), findsOneWidget);
+    });
+
+    testWidgets('one day has no line: its hours stand alone', (tester) async {
+      final day = Dashboard.fromJson({
+        ...dashboardWith(registered: 24720, planned: 45120).toJson(),
+        'buckets': [
+          DashboardHoursBucket(from: DateTime.utc(2026, 10, 31), to: DateTime.utc(2026, 10, 31), registeredMinutes: 24720, plannedMinutes: 45120).toJson(),
+        ],
+      });
+      await _pump(tester, FakeDashboardApi()..answer = day);
+
+      expect(find.text('412h'), findsOneWidget);
+      expect(find.text('55% of the 752h planned so far'), findsOneWidget);
+      expect(find.text('Worked'), findsNothing, reason: 'no line, no legend');
+      expect(find.bySemanticsLabel(RegExp('^Worked vs planned:')), findsNothing);
+    });
+
+    testWidgets('nothing planned says so, and an empty period draws nothing and does not fail', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(planned: 0, registered: 0, bars: 0));
+
+      expect(find.text('Nothing was planned in this period'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a custom period is named over the line', (tester) async {
+      final store = MemorySessionStore()
+        ..write('jitan.dashboard.period', ChosenPeriod(PeriodPreset.custom, DateTime(2026, 9, 1), DateTime(2026, 9, 5)).encode());
+
+      await _pump(tester, FakeDashboardApi(), store: store);
+
+      expect(
+        find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text('1 – 5 Sep 2026')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('beside Needs you, both columns end on one line', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+
+      final chart = tester.getRect(find.byType(DashboardWorkedChart));
+      final needs = tester.getRect(find.ancestor(of: find.text('Needs you'), matching: find.byType(DashboardCard)).first);
+      expect(needs.left, greaterThan(chart.right));
+      expect(chart.top, moreOrLessEquals(needs.top));
+      expect(chart.bottom, moreOrLessEquals(needs.bottom));
+    });
+  });
+
+  group('Needs you', () {
+    const mia = DashboardEmployee(id: 9, firstName: 'Mia', lastName: 'Holm', code: 'MHO');
+    final needs = DashboardNeeds(
+      resetPending: const DashboardNamed(1, [mia]),
+      withoutGroupOrSchedule: const DashboardNamed(12, [mia, DashboardEmployee(id: 10, firstName: null, lastName: null, code: 'XYZ')]),
+      needsScheduleSource: const DashboardNamed(1, [mia]),
+      addedAfterwards: DashboardNamed(1, [
+        DashboardEntry(employee: mia, date: DateTime(2026, 10, 30), boundary: RegistrationBoundary.start, time: '07:45'),
+      ]),
+    );
+
+    testWidgets('five rows until HR asks for all; corrections and days to review in vermilion', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(needs: needs));
+
+      expect(find.text('7 things'), findsOneWidget);
+      expect(find.text('No group or schedule'), findsOneWidget);
+      expect(find.text('Several groups, schedule to choose'), findsNothing);
+      expect(find.text('Added afterwards'), findsNothing);
+      expect(tester.widget<Text>(find.text('2')).style?.color, JitanColors.vermilion);
+      expect(tester.widget<Text>(find.text('4')).style?.color, JitanColors.vermilion);
+      expect(tester.widget<Text>(find.text('15')).style?.color, isNot(JitanColors.vermilion));
+
+      await tester.tap(find.text('See all 7'));
+      await tester.pump();
+      expect(find.text('Several groups, schedule to choose'), findsOneWidget);
+      expect(find.text('Added afterwards'), findsOneWidget);
+      await tester.tap(find.text('Show fewer'));
+      await tester.pump();
+      expect(find.text('Added afterwards'), findsNothing);
+    });
+
+    testWidgets('a row about people names them under itself, and says how many more', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(needs: needs));
+
+      expect(find.text('Mia Holm'), findsNothing);
+      await tester.tap(find.text('No group or schedule'));
+      await tester.pump();
+      expect(find.text('Mia Holm'), findsOneWidget);
+      expect(find.text('XYZ'), findsNWidgets(2), reason: 'no name: the code, twice');
+      expect(find.text('And 10 more'), findsOneWidget);
+
+      await tester.tap(find.text('No group or schedule'));
+      await tester.pump();
+      expect(find.text('Mia Holm'), findsNothing);
+    });
+
+    testWidgets('a clear day is one calm line', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(toReview: 0, corrections: 0, employeesSetUp: 124));
+
+      expect(find.text('Needs you'), findsOneWidget);
+      expect(find.text('Nothing waits for you. Corrections, setup and schedules are all in order.'), findsOneWidget);
+      expect(find.textContaining(' thing'), findsNothing);
+    });
+
+    testWidgets('rows with nothing to do are left out', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(toReview: 0, employeesSetUp: 124));
+
+      expect(find.text('Corrections waiting'), findsOneWidget);
+      expect(find.text('Days to review'), findsNothing);
+      expect(find.text('1 thing'), findsOneWidget);
+    });
+
+    testWidgets('Jitan’s setup not finished: one more row (Figma 1577:2), and only then', (tester) async {
+      final clear = dashboardWith(toReview: 0, corrections: 0, employeesSetUp: 124);
+      final api = FakeDashboardApi()..answer = Dashboard.fromJson(clear.toJson()..['setupFinished'] = false);
+
+      await _pump(tester, api);
+
+      expect(find.text('Jitan’s setup isn’t finished'), findsOneWidget);
+      expect(find.text('Ask IT'), findsOneWidget);
+      expect(find.text('1 thing'), findsOneWidget);
+      expect(clear.setupFinished, isTrue, reason: 'finished unless the server says otherwise');
+    });
+  });
+
+  group('birthdays (Figma V10.2 1782:2)', () {
+    final birthdays = [
+      DashboardBirthday(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', date: DateTime(2026, 10, 31)),
+      DashboardBirthday(id: 7, firstName: 'Kevin', lastName: 'De Vos', code: 'KDV', date: DateTime(2026, 11, 3)),
+      DashboardBirthday(id: 8, firstName: 'Sofie', lastName: 'Claeys', code: 'SCL', date: DateTime(2026, 11, 5)),
+    ];
+
+    testWidgets('this week\'s birthdays, two until HR asks for all, under Needs you and level with the chart', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(birthdays: birthdays));
+
+      expect(find.text('Birthdays this week'), findsOneWidget);
+      expect(find.text('Hanne Claes \u{1F382}'), findsOneWidget);
+      expect(find.text('Tue 3 Nov'), findsOneWidget);
+      expect(find.text('Thu 5 Nov'), findsNothing);
+      Rect card(String title) =>
+          tester.getRect(find.ancestor(of: find.text(title), matching: find.byType(DashboardCard)).first);
+      expect(card('Birthdays this week').top, greaterThan(card('Needs you').bottom));
+      expect(card('Birthdays this week').bottom, moreOrLessEquals(tester.getRect(find.byType(DashboardWorkedChart)).bottom));
+
+      await tester.tap(find.text('See all 3'));
+      await tester.pump();
+      expect(find.text('Thu 5 Nov'), findsOneWidget);
+      await tester.tap(find.text('Show fewer'));
+      await tester.pump();
+      expect(find.text('Thu 5 Nov'), findsNothing);
+    });
+
+    testWidgets('no card when nobody has a birthday this week', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      expect(find.text('Birthdays this week'), findsNothing);
+    });
   });
 
   testWidgets('a failure offers a retry that loads again', (tester) async {
@@ -369,7 +457,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Needs attention'), findsOneWidget);
+    expect(find.text('Needs you'), findsOneWidget);
   });
 
   group('picker', () {
@@ -377,7 +465,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last month'));
       await tester.pump();
@@ -393,7 +481,7 @@ void main() {
       final store = MemorySessionStore();
       await _pump(tester, api, store: store);
 
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last month'));
       await tester.pump();
@@ -409,7 +497,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text('20').last);
       await tester.pump();
@@ -427,7 +515,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
 
       final next = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right));
@@ -438,7 +526,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Previous month'));
       await tester.pump();
@@ -450,7 +538,7 @@ void main() {
     testWidgets('a date typed any way is read on Enter: tidied, shown in the calendar and counted', (tester) async {
       final api = FakeDashboardApi();
       await _pump(tester, api);
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).first, '5/1');
@@ -468,7 +556,7 @@ void main() {
 
     testWidgets('a date that can’t be read says how to type one; a day to come says so', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
       expect(find.byType(JitanInfoIcon), findsOneWidget, reason: 'how to use the fields, behind the ⓘ');
       expect(find.textContaining('·  7 days', findRichText: true), findsOneWidget);
@@ -488,7 +576,7 @@ void main() {
 
     testWidgets('a month’s name opens the chooser: any month in one click, none to come', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('October 2026'));
@@ -509,7 +597,7 @@ void main() {
 
     testWidgets('each side keeps its own month: Jan 2025 on the left, Dec 2025 on the right', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
 
       Future<void> choose(String shown, String month, {int yearsBack = 1}) async {
@@ -543,7 +631,7 @@ void main() {
 
     testWidgets('a shortcut reached with the keyboard gets an outline, not the fill of the chosen one', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
 
       Material row(String name) =>
@@ -564,7 +652,7 @@ void main() {
     testWidgets('after a click on End or Start, a day changes only that end', (tester) async {
       final api = FakeDashboardApi();
       await _pump(tester, api);
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byType(TextField).last);
@@ -611,7 +699,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'someday');
       await tester.pump();
@@ -627,21 +715,13 @@ void main() {
     });
   });
 
-  testWidgets('Worked hours, with the travel next to it (D46)', (tester) async {
-    final api = FakeDashboardApi()..answer = dashboardWith(travel: 4505);
-
-    await _pump(tester, api);
-
-    expect(find.textContaining('of 3,200h planned · 75h travel', findRichText: true), findsOneWidget);
-  });
-
-  group('each attention row opens what it counted', () {
+  group('each row opens what it counted', () {
     Future<List<Uri>> openAt(
       WidgetTester tester,
       Finder target, {
       FakeDashboardApi? api,
-      SessionStore? store,
       bool unfold = false,
+      Offset? at,
     }) async {
       final opened = <Uri>[];
       tester.view.physicalSize = const Size(1440, 1400);
@@ -653,10 +733,10 @@ void main() {
           GoRoute(
             path: '/dashboard',
             builder: (_, _) => Scaffold(
-              body: DashboardScreen(api: api ?? FakeDashboardApi(), store: store ?? MemorySessionStore(), today: () => _today),
+              body: DashboardScreen(api: api ?? FakeDashboardApi(), store: MemorySessionStore(), today: () => _today),
             ),
           ),
-          for (final path in ['/time-records', '/employees', '/reports'])
+          for (final path in ['/time-records', '/employees'])
             GoRoute(
               path: path,
               builder: (_, state) {
@@ -674,19 +754,22 @@ void main() {
       );
       await tester.pumpAndSettle();
       if (unfold) {
-        await tester.tap(find.text('See all 3'));
+        await tester.tap(find.textContaining('See all'));
         await tester.pumpAndSettle();
       }
-      await tester.tap(target.first);
+      if (at != null) {
+        await tester.tapAt(tester.getTopLeft(target.first) + at);
+      } else {
+        await tester.tap(target.first);
+      }
       await tester.pumpAndSettle();
       return opened;
     }
 
-    Future<List<Uri>> open(WidgetTester tester, String row, {bool unfold = false}) =>
-        openAt(tester, find.text(row), unfold: unfold);
+    Future<List<Uri>> open(WidgetTester tester, String row) => openAt(tester, find.text(row));
 
     testWidgets('corrections: Time records waiting for HR, the last 62 days the server counts', (tester) async {
-      final uri = (await open(tester, 'Corrections waiting for you')).single;
+      final uri = (await open(tester, 'Corrections waiting')).single;
       expect(uri.path, '/time-records');
       expect(uri.queryParameters, {'status': 'pending_review', 'from': '2026-08-31', 'to': '2026-10-31'});
     });
@@ -696,56 +779,78 @@ void main() {
       expect(uri.queryParameters, {'status': 'to_review', 'from': '2026-10-25', 'to': '2026-10-31'});
     });
 
+    testWidgets('not set up: Employees filtered on it', (tester) async {
+      expect((await open(tester, 'Not set up yet')).single.toString(), '/employees?status=not_set_up');
+    });
+
     testWidgets('the ring: working opens today’s Time records with that status', (tester) async {
-      // The word is also the ring's caption; the legend row is the one to click.
-      expect((await openAt(tester, find.text('working').last)).single.queryParameters, {'status': 'working', 'from': '2026-10-31', 'to': '2026-10-31'});
+      expect((await open(tester, 'Working')).single.queryParameters, {'status': 'working', 'from': '2026-10-31', 'to': '2026-10-31'});
     });
 
     testWidgets('the ring: finished', (tester) async {
-      expect((await open(tester, 'finished')).single.queryParameters['status'], 'finished');
+      expect((await open(tester, 'Finished')).single.queryParameters['status'], 'finished');
     });
 
-    testWidgets('a person of today opens their day in the Time records list', (tester) async {
+    testWidgets('the ring: not started', (tester) async {
+      expect((await open(tester, 'Not started')).single.queryParameters, {'status': 'not_started', 'from': '2026-10-31', 'to': '2026-10-31'});
+    });
+
+    testWidgets('a line under the ring opens today in Time records', (tester) async {
+      final uri = (await open(tester, '1 not in, their start has passed')).single;
+      expect(uri.path, '/time-records');
+      expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31'});
+    });
+
+    testWidgets('a person of today opens their day in Time records', (tester) async {
       final uri = (await open(tester, 'Nicolas Lambert')).single;
       expect(uri.path, '/time-records');
       expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31', 'search': 'NLA'});
     });
 
-    testWidgets('a person of a longer period opens their days of that period in Time records', (tester) async {
-      final api = FakeDashboardApi()..answer = dashboardWith(periodPeople: dashboardPeriodPeople);
-
-      final uri = (await openAt(tester, find.text('Nicolas Lambert'), api: api)).single;
-
-      expect(uri.path, '/time-records');
-      expect(uri.queryParameters, {'from': '2026-10-25', 'to': '2026-10-31', 'search': 'NLA'});
-    });
-
-    testWidgets('See everyone of a longer period opens Reports', (tester) async {
-      final api = FakeDashboardApi()..answer = dashboardWith(periodPeople: dashboardPeriodPeople);
-      final uri = (await openAt(tester, find.text('See everyone'), api: api)).single;
-      expect(uri.path, '/reports');
-      expect(uri.queryParameters, isEmpty);
-    });
-
-    testWidgets('See everyone opens today in Time records', (tester) async {
-      final uri = (await open(tester, 'See everyone')).single;
-      expect(uri.path, '/time-records');
+    testWidgets('See all in Time records opens today', (tester) async {
+      final people = [
+        for (var i = 0; i < 5; i++)
+          DashboardPerson(id: i, firstName: 'P', lastName: '$i', code: 'P$i', status: DashboardPersonStatus.notStarted, startPassed: true),
+      ];
+      final api = FakeDashboardApi()..answer = dashboardWith(people: people);
+      final uri = (await openAt(tester, find.text('See all in Time records'), api: api)).single;
       expect(uri.queryParameters, {'from': '2026-10-31', 'to': '2026-10-31'});
     });
 
-    testWidgets('a bar opens its days in Time records', (tester) async {
-      final uri = (await openAt(tester, find.byType(Tooltip))).single;
+    testWidgets('a day of the line opens it in Time records', (tester) async {
+      final chart = find.bySemanticsLabel(RegExp('^Worked vs planned:'));
+      final uri = (await openAt(tester, chart, at: const Offset(54, 40))).single;
       expect(uri.path, '/time-records');
       expect(uri.queryParameters, {'from': '2026-10-01', 'to': '2026-10-01'});
     });
 
-    testWidgets('the ring: not started opens today’s Time records, not started', (tester) async {
-      expect((await open(tester, 'not started')).single.queryParameters, {'status': 'not_started', 'from': '2026-10-31', 'to': '2026-10-31'});
+    testWidgets('a named employee opens in Employees', (tester) async {
+      const needs = DashboardNeeds(
+        withoutGroupOrSchedule: DashboardNamed(1, [DashboardEmployee(id: 9, firstName: 'Mia', lastName: 'Holm', code: 'MHO')]),
+      );
+      final api = FakeDashboardApi()..answer = dashboardWith(needs: needs);
+      final opened = <Uri>[];
+      opened.addAll(await openAt(tester, find.text('No group or schedule'), api: api));
+      expect(opened, isEmpty, reason: 'the row opens its names');
+      await tester.tap(find.text('Mia Holm'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mia Holm'), findsNothing, reason: 'left the Dashboard');
     });
 
-    testWidgets('not set up: Employees filtered on it', (tester) async {
-      final uri = (await open(tester, 'Employees not set up yet', unfold: true)).single;
-      expect(uri.toString(), '/employees?status=not_set_up');
+    testWidgets('a time added afterwards opens that day of theirs in Time records', (tester) async {
+      final needs = DashboardNeeds(
+        addedAfterwards: DashboardNamed(1, [
+          DashboardEntry(
+            employee: const DashboardEmployee(id: 9, firstName: 'Mia', lastName: 'Holm', code: 'MHO'),
+            date: DateTime(2026, 10, 30),
+            boundary: RegistrationBoundary.finish,
+            time: '17:10',
+          ),
+        ]),
+      );
+      final api = FakeDashboardApi()..answer = dashboardWith(needs: needs);
+      await openAt(tester, find.text('Added afterwards'), api: api);
+      expect(find.text('Fri 30 Oct · finish 17:10'), findsOneWidget);
     });
   });
 }

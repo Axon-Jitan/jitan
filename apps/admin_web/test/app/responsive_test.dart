@@ -127,6 +127,9 @@ void _fitsTheWindow(WidgetTester tester, double width, String what) {
   }
 }
 
+/// The period button at the top; the period's name is also over the chart.
+final _periodButton = find.byType(PeriodButton);
+
 void main() {
   final blue = groupSchedule(
     1,
@@ -277,14 +280,25 @@ void main() {
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard');
 
-      await tester.tap(find.text('Last 7 days'));
+      await tester.tap(_periodButton);
       await _settle(tester);
       _fitsTheWindow(tester, width, 'The period picker');
     });
 
-    testWidgets('Dashboard with birthdays, folded and unfolded, at $width px', (tester) async {
+    testWidgets('Dashboard with birthdays and every need, folded and unfolded, at $width px', (tester) async {
+      const long = DashboardEmployee(id: 9, firstName: 'Maximiliaan-Alexander', lastName: 'Vandenbroucke-Delacroix', code: 'MVD');
+      final named = DashboardNamed(30, [for (var i = 0; i < 20; i++) long]);
       final api = FakeDashboardApi()
         ..answer = dashboardWith(
+          dayPart: DashboardDayPart.midday,
+          needs: DashboardNeeds(
+            resetPending: named,
+            withoutGroupOrSchedule: named,
+            needsScheduleSource: named,
+            addedAfterwards: DashboardNamed(3, [
+              DashboardEntry(employee: long, date: DateTime(2026, 10, 30), boundary: RegistrationBoundary.start, time: '07:45'),
+            ]),
+          ),
           birthdays: [
             for (var i = 0; i < 4; i++)
               DashboardBirthday(
@@ -299,11 +313,16 @@ void main() {
             for (var i = 0; i < 12; i++)
               DashboardPerson(
                 id: 100 + i,
-                firstName: 'Person',
+                firstName: 'Maximiliaan-Alexander',
                 lastName: 'Number $i',
                 code: 'P$i',
-                status: DashboardPersonStatus.working,
-                start: '08:00',
+                status: i.isEven ? DashboardPersonStatus.working : DashboardPersonStatus.notStarted,
+                plannedStart: '07:30',
+                start: i.isEven ? '08:00' : null,
+                startPassed: i.isOdd,
+                minutesLate: i.isEven ? 30 : null,
+                travellingSince: i % 3 == 0 ? '08:40' : null,
+                registeredBy: i.isEven ? DashboardRegisteredBy.values[i ~/ 2 % 4] : null,
                 birthdayToday: i == 0,
               ),
           ],
@@ -312,12 +331,15 @@ void main() {
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard, birthdays');
 
-      for (final see in find.text('See all 3').evaluate().toList() + find.text('See all 4').evaluate().toList()) {
+      for (final see in find.text('See all 7').evaluate().toList() + find.text('See all 4').evaluate().toList()) {
         await tester.ensureVisible(find.byWidget(see.widget));
         await tester.tap(find.byWidget(see.widget));
         await tester.pumpAndSettle();
       }
-      _fitsTheWindow(tester, width, 'Dashboard, every row');
+      await tester.ensureVisible(find.text('No group or schedule'));
+      await tester.tap(find.text('No group or schedule'));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, every row and the names of one');
     });
 
     testWidgets('Dashboard: a week of bars, a long name, and nothing to do, at $width px', (tester) async {

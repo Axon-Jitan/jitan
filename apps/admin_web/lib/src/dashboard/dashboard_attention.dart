@@ -8,16 +8,17 @@ import '../l10n/admin_text_keys.dart';
 import '../period/chosen_period.dart';
 import '../time_records/time_record_status_filter.dart';
 import 'dashboard_card.dart';
+import 'dashboard_person_row.dart';
 import 'dashboard_text.dart';
 
-/// What HR can act on, first on the page (Figma `1646:2`): each row says
-/// what it is in one quiet line, carries its count in the brand colour and
-/// opens the page to do it, already showing what was counted. One calm card
-/// when there is nothing (`1650:2`). When Jitan could not complete its own
-/// lists, one more row says so and opens them.
+/// What waits for HR (Figma V10.2 `1782:2`): one quiet line per thing with
+/// its count at the right, corrections and days to review in vermilion.
+/// A row about records opens them in Time records or Employees; a row about
+/// people opens under itself and names them, each opening their employee.
+/// One calm line when nothing waits (`1786:35`). When Jitan could not
+/// complete its own lists, one more row says so and opens them.
 ///
-/// Two rows at most until HR asks for all with "See all 3 ›" (product owner,
-/// 2026-12-17, Figma `1773:437`), so the cards beside it keep their height.
+/// [foldedRows] rows at most until HR asks for all with "See all 7 ›".
 class DashboardAttention extends StatefulWidget {
   const DashboardAttention({super.key, required this.dashboard, required this.period, required this.today});
 
@@ -40,142 +41,215 @@ class DashboardAttention extends StatefulWidget {
   }
 
   /// Rows shown before "See all".
-  static const foldedRows = 2;
+  static const foldedRows = 5;
 
   @override
   State<DashboardAttention> createState() => _DashboardAttentionState();
 }
 
+/// One Needs you row: what it counts, and either the page it opens or the
+/// names it opens under itself.
+typedef _Need = ({String title, int count, bool urgent, String? path, List<({String name, String note, String path})>? names});
+
 class _DashboardAttentionState extends State<DashboardAttention> {
   bool _all = false;
 
-  @override
-  Widget build(BuildContext context) {
+  /// The row whose names are open.
+  String? _open;
+
+  List<_Need> _needs(BuildContext context) {
     final DashboardAttention(:dashboard, :period, :today) = widget;
+    final needs = dashboard.needs;
     DateTime date(DateTime d) => DateTime(d.year, d.month, d.day);
     DateTime back(DateTime d, int days) => DateTime(d.year, d.month, d.day - days);
     final (from, to) = DashboardAttention.reviewDays(period);
-    final counted = [
+    List<({String name, String note, String path})> people(DashboardNamed<DashboardEmployee> named) => [
+      for (final e in named.items)
+        (name: DashboardPersonRow.nameOf(e.firstName, e.lastName, e.code), note: e.code, path: AdminRoutes.employeesOf(e.code)),
+    ];
+    return <_Need>[
       (
-        AdminTextKeys.dashboardCorrections,
-        AdminTextKeys.dashboardCorrectionsNote,
-        dashboard.correctionsWaiting,
+        title: context.t(AdminTextKeys.dashboardCorrections),
+        count: dashboard.correctionsWaiting,
+        urgent: true,
         // The days the server counts the corrections in.
-        AdminRoutes.timeRecordsOf(
+        path: AdminRoutes.timeRecordsOf(
           status: TimeRecordStatus.pendingReview.wireName,
           from: back(date(today), Dashboard.correctionsDays - 1),
           to: date(today),
         ),
+        names: null,
       ),
       (
-        AdminTextKeys.dashboardDaysToReview,
-        AdminTextKeys.dashboardDaysToReviewNote,
-        dashboard.toReview,
-        AdminRoutes.timeRecordsOf(status: TimeRecordStatusFilter.toReview.wireName, from: from, to: to),
+        title: context.t(AdminTextKeys.dashboardDaysToReview),
+        count: dashboard.toReview,
+        urgent: true,
+        path: AdminRoutes.timeRecordsOf(status: TimeRecordStatusFilter.toReview.wireName, from: from, to: to),
+        names: null,
       ),
       (
-        AdminTextKeys.dashboardNotSetUp,
-        AdminTextKeys.dashboardNotSetUpNote,
-        dashboard.employeesNotSetUp,
-        AdminRoutes.employeesNotSetUp,
+        title: context.t(AdminTextKeys.dashboardNotSetUp),
+        count: dashboard.employeesNotSetUp,
+        urgent: false,
+        path: AdminRoutes.employeesNotSetUp,
+        names: null,
       ),
-    ].where((row) => row.$3 > 0);
-    final count = JitanTextStyles.tableCellStrong.copyWith(
-      fontSize: 20,
-      letterSpacing: -0.3,
-      color: JitanColors.vermilion,
-    );
-    final rows = <({String title, String? note, String value, TextStyle valueStyle, String path})>[
-      for (final (title, note, value, path) in counted)
-        (
-          title: context.t(title),
-          note: context.t(note),
-          value: DashboardText.number(value),
-          valueStyle: count,
-          path: path,
-        ),
-      if (!dashboard.setupFinished)
-        (
-          title: context.t(AdminTextKeys.dashboardSetupNotFinished),
-          note: null,
-          value: context.t(AdminTextKeys.dashboardSetupAskIt),
-          valueStyle: DashboardCard.noteStyle,
-          path: AdminRoutes.lists,
-        ),
-    ];
-    if (rows.isEmpty) {
+      (
+        title: context.t(AdminTextKeys.dashboardResetPending),
+        count: needs.resetPending.count,
+        urgent: false,
+        path: null,
+        names: people(needs.resetPending),
+      ),
+      (
+        title: context.t(AdminTextKeys.dashboardWithoutGroupOrSchedule),
+        count: needs.withoutGroupOrSchedule.count,
+        urgent: false,
+        path: null,
+        names: people(needs.withoutGroupOrSchedule),
+      ),
+      (
+        title: context.t(AdminTextKeys.dashboardNeedsScheduleSource),
+        count: needs.needsScheduleSource.count,
+        urgent: false,
+        path: null,
+        names: people(needs.needsScheduleSource),
+      ),
+      (
+        title: context.t(AdminTextKeys.dashboardAddedAfterwards),
+        count: needs.addedAfterwards.count,
+        urgent: false,
+        path: null,
+        names: [
+          for (final entry in needs.addedAfterwards.items)
+            (
+              name: DashboardPersonRow.nameOf(entry.employee.firstName, entry.employee.lastName, entry.employee.code),
+              note: context.t(
+                entry.boundary == RegistrationBoundary.start
+                    ? AdminTextKeys.dashboardEntryStart
+                    : AdminTextKeys.dashboardEntryFinish,
+                args: {'date': DashboardText.shortDate(context, entry.date), 'time': entry.time},
+              ),
+              path: AdminRoutes.timeRecordsOf(
+                from: date(entry.date),
+                to: date(entry.date),
+                search: entry.employee.code,
+              ),
+            ),
+        ],
+      ),
+    ].where((need) => need.count > 0).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final needs = _needs(context);
+    final setup = !widget.dashboard.setupFinished;
+    final total = needs.length + (setup ? 1 : 0);
+    if (total == 0) {
       return DashboardCard(
-        padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
             Semantics(
               header: true,
-              child: Text(context.t(AdminTextKeys.dashboardClearTitle), style: DashboardCard.titleStyle),
+              child: Text(context.t(AdminTextKeys.dashboardAttention), style: DashboardCard.titleStyle),
             ),
-            const SizedBox(height: 4),
-            Text(context.t(AdminTextKeys.dashboardClearText), style: DashboardCard.noteStyle),
+            const SizedBox(height: 8),
+            Text(context.t(AdminTextKeys.dashboardClearText), style: DashboardCard.noteStyle.copyWith(fontSize: 14)),
           ],
         ),
       );
     }
+    final shown = _all ? needs : needs.take(DashboardAttention.foldedRows).toList();
+    final folded = total > DashboardAttention.foldedRows;
+    final value = JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500, color: JitanColors.inkMuted);
+    final urgent = JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.vermilion);
     return DashboardCard(
       padding: const EdgeInsets.only(top: 24, bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (rows.length > DashboardAttention.foldedRows)
-            DashboardCard.header(
-              title: context.t(AdminTextKeys.dashboardAttention),
-              link: _all
-                  ? context.t(AdminTextKeys.dashboardShowFewer)
-                  : context.t(AdminTextKeys.dashboardSeeAll, args: {'count': DashboardText.number(rows.length)}),
-              chevron: !_all,
-              onLink: () => setState(() => _all = !_all),
-            )
-          else
-            DashboardCard.header(
-              title: context.t(AdminTextKeys.dashboardAttention),
-              trailing: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  context.tPlural(AdminTextKeys.dashboardAttentionCount, rows.length),
-                  style: DashboardCard.noteStyle,
-                ),
-              ),
+          DashboardCard.header(
+            title: context.t(AdminTextKeys.dashboardAttention),
+            trailing: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Text(context.tPlural(AdminTextKeys.dashboardAttentionCount, total), style: DashboardCard.noteStyle),
             ),
-          for (final (i, row) in (_all ? rows : rows.take(DashboardAttention.foldedRows)).indexed) ...[
-            if (i > 0) const Divider(height: 1, color: JitanColors.inputBorder),
-            InkWell(
-              hoverColor: JitanColors.tableHover,
-              onTap: () => context.go(row.path),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            row.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
-                          ),
-                          if (row.note case final note?) ...[
-                            const SizedBox(height: 3),
-                            Text(note, maxLines: 2, overflow: TextOverflow.ellipsis, style: DashboardCard.noteStyle),
-                          ],
-                        ],
-                      ),
+          ),
+          for (final (i, need) in shown.indexed) ...[
+            if (i > 0) const _Rule(),
+            _Line(
+              title: need.title,
+              value: DashboardText.number(need.count),
+              valueStyle: need.urgent ? urgent : value,
+              open: _open == need.title,
+              onTap: switch (need.path) {
+                final path? => () => context.go(path),
+                null => () => setState(() => _open = _open == need.title ? null : need.title),
+              },
+            ),
+            if (_open == need.title && need.names != null) ...[
+              for (final name in need.names!)
+                InkWell(
+                  hoverColor: JitanColors.tableHover,
+                  onTap: () => context.go(name.path),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(40, 6, 24, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(name.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: JitanTextStyles.tableCell),
+                        ),
+                        const SizedBox(width: 12),
+                        Flexible(
+                          child: Text(name.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: DashboardCard.noteStyle),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.chevron_right, size: 16, color: JitanColors.disabledText),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-                    Text(row.value, style: row.valueStyle),
-                    const SizedBox(width: 12),
-                    const Icon(Icons.chevron_right, size: 18, color: JitanColors.disabledText),
-                  ],
+                  ),
+                ),
+              if (need.count > need.names!.length)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(40, 4, 24, 6),
+                  child: Text(
+                    context.tPlural(AdminTextKeys.dashboardMoreNamed, need.count - need.names!.length),
+                    style: DashboardCard.noteStyle,
+                  ),
+                ),
+            ],
+          ],
+          if (setup && (_all || needs.length < DashboardAttention.foldedRows)) ...[
+            if (shown.isNotEmpty) const _Rule(),
+            _Line(
+              title: context.t(AdminTextKeys.dashboardSetupNotFinished),
+              value: context.t(AdminTextKeys.dashboardSetupAskIt),
+              valueStyle: DashboardCard.noteStyle,
+              onTap: () => context.go(AdminRoutes.lists),
+            ),
+          ],
+          if (folded) ...[
+            const _Rule(),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: TextButton(
+                  onPressed: () => setState(() => _all = !_all),
+                  style: TextButton.styleFrom(
+                    foregroundColor: JitanColors.inkMuted,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: DashboardCard.noteStyle.copyWith(fontWeight: FontWeight.w500),
+                  ),
+                  child: Text(
+                    _all
+                        ? context.t(AdminTextKeys.dashboardShowFewer)
+                        : context.t(AdminTextKeys.dashboardSeeAll, args: {'count': DashboardText.number(total)}),
+                  ),
                 ),
               ),
             ),
@@ -184,4 +258,49 @@ class _DashboardAttentionState extends State<DashboardAttention> {
       ),
     );
   }
+}
+
+class _Rule extends StatelessWidget {
+  const _Rule();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(horizontal: 24),
+    child: Divider(height: 1, color: JitanColors.inputBorder),
+  );
+}
+
+class _Line extends StatelessWidget {
+  const _Line({required this.title, required this.value, required this.valueStyle, required this.onTap, this.open = false});
+
+  final String title;
+  final String value;
+  final TextStyle valueStyle;
+  final VoidCallback onTap;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    hoverColor: JitanColors.tableHover,
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 11),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(value, style: valueStyle),
+          const SizedBox(width: 6),
+          Icon(open ? Icons.expand_more : Icons.chevron_right, size: 18, color: JitanColors.disabledText),
+        ],
+      ),
+    ),
+  );
 }

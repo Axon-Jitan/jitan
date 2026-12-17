@@ -13,6 +13,25 @@ abstract final class DashboardText {
   static String hours(BuildContext context, int minutes) =>
       context.t(AdminTextKeys.reportHours, args: {'hours': number((minutes / 60).round())});
 
+  /// "40 min", "2 h", "1 h 40 min".
+  static String duration(BuildContext context, int minutes) {
+    final hours = minutes ~/ 60, rest = minutes % 60;
+    if (hours == 0) return context.t(AdminTextKeys.dashboardMinutes, args: {'minutes': '$rest'});
+    if (rest == 0) return context.t(AdminTextKeys.dashboardWholeHours, args: {'hours': '$hours'});
+    return context.t(AdminTextKeys.dashboardHoursMinutes, args: {'hours': '$hours', 'minutes': '$rest'});
+  }
+
+  /// Minutes since midnight of a workplace-local "HH:mm", or `null`.
+  static int? minuteOf(String? hhmm) {
+    final match = RegExp(r'^(\d\d):(\d\d)$').firstMatch(hhmm ?? '');
+    return match == null ? null : int.parse(match.group(1)!) * 60 + int.parse(match.group(2)!);
+  }
+
+  /// "Sat 19 Dec".
+  static String shortDate(BuildContext context, DateTime date) =>
+      '${context.t(CommonTextKeys.weekdayShort[date.weekday - 1])} ${date.day} '
+      '${context.t(CommonTextKeys.monthShort[date.month - 1])}';
+
   /// "Saturday 31 October".
   static String longDate(BuildContext context, DateTime date) =>
       '${context.t(CommonTextKeys.weekdayLong[date.weekday - 1])} ${date.day} '

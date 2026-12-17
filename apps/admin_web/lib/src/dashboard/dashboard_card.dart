@@ -27,7 +27,7 @@ class DashboardCard extends StatelessWidget {
   /// "See all 3 ›", "Show fewer").
   static Widget header({required String title, String? link, VoidCallback? onLink, bool chevron = true, Widget? trailing}) =>
       Padding(
-        padding: const EdgeInsets.fromLTRB(28, 0, 20, 8),
+        padding: const EdgeInsets.fromLTRB(24, 0, 16, 8),
         child: Row(
           children: [
             Expanded(

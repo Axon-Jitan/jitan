@@ -99,7 +99,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('RIGHT NOW'), findsOneWidget);
+    expect(find.text('Worked vs planned'), findsOneWidget);
   });
 
   testWidgets('a narrow window moves the sidebar into a drawer', (tester) async {

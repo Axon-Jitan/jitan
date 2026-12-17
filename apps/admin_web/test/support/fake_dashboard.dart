@@ -1,15 +1,54 @@
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 
-/// Today's people, as the server orders them: not started, working, finished.
+/// Today's people at 09:00, as the server orders them: not started,
+/// working, finished. Nicolas's start has passed; Sofie started late.
 const dashboardPeople = [
-  DashboardPerson(id: 4, firstName: 'Nicolas', lastName: 'Lambert', code: 'NLA', status: DashboardPersonStatus.notStarted, plannedStart: '07:30'),
+  DashboardPerson(
+    id: 4,
+    firstName: 'Nicolas',
+    lastName: 'Lambert',
+    code: 'NLA',
+    status: DashboardPersonStatus.notStarted,
+    plannedStart: '07:30',
+    startPassed: true,
+  ),
   DashboardPerson(id: 5, firstName: null, lastName: null, code: 'TDU', status: DashboardPersonStatus.notStarted),
-  DashboardPerson(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', status: DashboardPersonStatus.working, plannedStart: '08:30', start: '08:27'),
-  DashboardPerson(id: 6, firstName: 'Maxime', lastName: 'Leroy', code: 'MLE', status: DashboardPersonStatus.finished, plannedStart: '07:30', start: '07:28', finish: '15:58'),
+  DashboardPerson(
+    id: 1,
+    firstName: 'Hanne',
+    lastName: 'Claes',
+    code: 'HCL',
+    status: DashboardPersonStatus.working,
+    plannedStart: '08:30',
+    start: '08:27',
+    registeredBy: DashboardRegisteredBy.tablet,
+  ),
+  DashboardPerson(
+    id: 7,
+    firstName: 'Sofie',
+    lastName: 'Claeys',
+    code: 'SCL',
+    status: DashboardPersonStatus.working,
+    plannedStart: '08:00',
+    start: '08:25',
+    minutesLate: 25,
+    registeredBy: DashboardRegisteredBy.tablet,
+  ),
+  DashboardPerson(
+    id: 6,
+    firstName: 'Maxime',
+    lastName: 'Leroy',
+    code: 'MLE',
+    status: DashboardPersonStatus.finished,
+    plannedStart: '07:30',
+    plannedFinish: '16:00',
+    start: '07:28',
+    finish: '15:58',
+    registeredBy: DashboardRegisteredBy.app,
+  ),
 ];
 
-/// A Dashboard with something in every card.
 /// A longer period's list: furthest under their planned hours first.
 const dashboardPeriodPeople = [
   DashboardPeriodPerson(id: 4, firstName: 'Nicolas', lastName: 'Lambert', code: 'NLA', registeredMinutes: 1260, plannedMinutes: 2400),
@@ -17,6 +56,7 @@ const dashboardPeriodPeople = [
   DashboardPeriodPerson(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', registeredMinutes: 2460, plannedMinutes: 2400),
 ];
 
+/// A Dashboard with something in every card.
 Dashboard dashboardWith({
   int working = 98,
   int finished = 8,
@@ -33,7 +73,11 @@ Dashboard dashboardWith({
   DashboardBucketSize bucketSize = DashboardBucketSize.day,
   int bars = 7,
   List<DashboardBirthday> birthdays = const [],
+  DashboardDayPart dayPart = DashboardDayPart.morning,
+  DashboardNeeds needs = const DashboardNeeds(),
 }) => Dashboard(
+  dayPart: dayPart,
+  needs: needs,
   birthdays: birthdays,
   working: working,
   finished: finished,

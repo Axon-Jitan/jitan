@@ -34,6 +34,7 @@ class EmployeesScreen extends StatefulWidget {
     required this.schedulesApi,
     required this.assignmentsApi,
     this.status,
+    this.search,
     this.birthdays,
   });
 
@@ -49,6 +50,9 @@ class EmployeesScreen extends StatefulWidget {
   /// Opened from the Dashboard: the status filter at first.
   final EmployeeStatusFilter? status;
 
+  /// Opened from the Dashboard for one employee: the search at first.
+  final String? search;
+
   @override
   State<EmployeesScreen> createState() => _EmployeesScreenState();
 }
@@ -59,9 +63,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   var _started = false;
 
   /// The search text, owned here so it survives any rebuild of the toolbar.
-  final _searchText = TextEditingController();
+  late final _searchText = TextEditingController(text: widget.search ?? '');
 
-  String _search = '';
+  late String _search = widget.search ?? '';
   late EmployeeStatusFilter _status = widget.status ?? EmployeeStatusFilter.all;
 
   /// Every company, to name an employee's in their pop-up.
