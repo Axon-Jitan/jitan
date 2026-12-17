@@ -273,7 +273,7 @@ void main() {
     expect(employees.calls.length, 2, reason: 'the list reloads');
     employees.succeed([employee(1, 'Disan', 'Ssebowa', 'SBW'), employee(2, 'Kevin', 'De Vos', 'KDV')]);
     await tester.pump();
-    expect(find.text('Kevin De Vos was added.'), findsOneWidget);
+    expect(find.text('Kevin De Vos was added. Not set up yet.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
 

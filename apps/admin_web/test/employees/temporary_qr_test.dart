@@ -3,6 +3,7 @@ import 'package:admin_web/src/employees/employees_screen.dart';
 import 'package:admin_web/src/employees/temporary_qr/temporary_qr_controller.dart';
 import 'package:admin_web/src/employees/temporary_qr/temporary_qr_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
@@ -119,6 +120,29 @@ void main() {
     now = _now.add(const Duration(minutes: 3, seconds: 25));
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Works once · Expires in 06:35'), findsOneWidget);
+  });
+
+  testWidgets('Copy setup link says "Link copied" in its place for two seconds (Figma 1769:2)', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String?;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await openAlone(tester, TemporaryQrPurpose.onboarding, () => _now);
+    employees.qrSucceeds('header.payload.signature', expiresAt: _now.add(const Duration(minutes: 10)));
+    await tester.pump();
+
+    await tester.tap(find.text('Copy setup link'));
+    await tester.pump();
+    expect(copied, contains('account-setup'));
+    expect(find.text('Link copied'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.text('Copy setup link'), findsNothing);
+
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Copy setup link'), findsOneWidget);
+    expect(find.text('Link copied'), findsNothing);
   });
 
   testWidgets('expired: Figma 1532:1363, in the same pop-up; Make a new QR replaces it', (tester) async {

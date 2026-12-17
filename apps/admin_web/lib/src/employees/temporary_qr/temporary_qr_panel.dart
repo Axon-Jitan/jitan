@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -102,30 +104,7 @@ class TemporaryQrPanel extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(context.t(AdminTextKeys.setupCantScan), style: _quiet),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: JitanColors.ink,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      minimumSize: const Size(0, 32),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () async {
-                      try {
-                        await Clipboard.setData(
-                          ClipboardData(text: browserSetupLink(Uri.base, qr.qrCode, recovery: _recovery).toString()),
-                        );
-                        if (context.mounted) showJitanToast(context, context.t(AdminTextKeys.setupCopied));
-                      } catch (_) {
-                        if (context.mounted) {
-                          showJitanToast(context, context.t(AdminTextKeys.setupCopyFailed), failed: true);
-                        }
-                      }
-                    },
-                    child: Text(
-                      context.t(AdminTextKeys.setupCopy),
-                      style: _quiet.copyWith(fontWeight: FontWeight.w500, color: JitanColors.ink),
-                    ),
-                  ),
+                  _CopySetupLink(link: () => browserSetupLink(Uri.base, qr.qrCode, recovery: _recovery).toString()),
                 ],
               ),
           ],
@@ -172,6 +151,73 @@ class TemporaryQrPanel extends StatelessWidget {
         message: context.t(keys.message),
         retryLabel: context.t(CommonTextKeys.retry),
         onRetry: controller.generate,
+      ),
+    );
+  }
+}
+
+/// "Copy setup link"; once copied, "✓ Link copied" in its place for two
+/// seconds (Figma `1769:2`): said where HR clicked, since a message at the
+/// bottom of the page would be behind the pop-up.
+class _CopySetupLink extends StatefulWidget {
+  const _CopySetupLink({required this.link});
+
+  final String Function() link;
+
+  @override
+  State<_CopySetupLink> createState() => _CopySetupLinkState();
+}
+
+class _CopySetupLinkState extends State<_CopySetupLink> {
+  static const _shown = Duration(seconds: 2);
+
+  bool _copied = false;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.link()));
+    } catch (_) {
+      if (mounted) showJitanToast(context, context.t(AdminTextKeys.setupCopyFailed), failed: true);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _timer?.cancel();
+    _timer = Timer(_shown, () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TemporaryQrPanel._quiet.copyWith(fontWeight: FontWeight.w500, color: JitanColors.ink);
+    return TextButton(
+      style: TextButton.styleFrom(
+        foregroundColor: JitanColors.ink,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        minimumSize: const Size(0, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: _copied ? null : _copy,
+      child: Semantics(
+        liveRegion: _copied,
+        child: _copied
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  const Icon(Icons.check, size: 14, color: JitanColors.ink),
+                  Text(context.t(AdminTextKeys.setupCopied), style: style),
+                ],
+              )
+            : Text(context.t(AdminTextKeys.setupCopy), style: style),
       ),
     );
   }

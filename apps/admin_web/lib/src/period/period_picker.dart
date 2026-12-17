@@ -459,7 +459,7 @@ class _PeriodPickerState extends State<_PeriodPicker> {
     padding: EdgeInsets.zero,
   );
 
-  /// The month's name opens the chooser, to jump months and years at once.
+  /// The month's name, with a ⌄, opens the chooser, to jump months and years at once.
   Widget _monthHeader(DateTime month, {required bool left, required bool previous, required bool next}) {
     final title = Center(
       child: Tooltip(
@@ -483,6 +483,9 @@ class _PeriodPickerState extends State<_PeriodPicker> {
                     style: JitanTextStyles.tableCellStrong,
                   ),
                 ),
+                // Says the name opens the months and years (Figma `1769:1138`).
+                const SizedBox(width: 4),
+                const Icon(Icons.keyboard_arrow_down, size: 16, color: JitanColors.inkMuted),
               ],
             ),
           ),
