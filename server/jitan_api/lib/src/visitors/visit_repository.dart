@@ -69,12 +69,11 @@ class VisitRepository {
     '$_select AND v.visitDeparture IS NULL ORDER BY v.visitArrival, v.visitID LIMIT $listLimit',
   )).map(_toRow).toList();
 
-  /// Everyone still inside and every visit that began at or after [since],
-  /// newest first.
-  Future<List<VisitRow>> list(SqlExecutor executor, DateTime since) async => (await executor.query(
-    '$_select AND (v.visitDeparture IS NULL OR v.visitArrival >= :since) '
+  /// Every visit that began at or after [start] and before [end], newest first.
+  Future<List<VisitRow>> between(SqlExecutor executor, DateTime start, DateTime end) async => (await executor.query(
+    '$_select AND v.visitArrival >= :start AND v.visitArrival < :end '
     'ORDER BY v.visitArrival DESC, v.visitID DESC LIMIT $listLimit',
-    {'since': TimeRecordRepository.sqlDateTime(since)},
+    {'start': TimeRecordRepository.sqlDateTime(start), 'end': TimeRecordRepository.sqlDateTime(end)},
   )).map(_toRow).toList();
 
   Future<VisitRow?> find(SqlExecutor executor, int visitId) async {

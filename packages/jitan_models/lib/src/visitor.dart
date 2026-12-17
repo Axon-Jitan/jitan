@@ -278,19 +278,27 @@ class VisitPhotoResponse {
   Map<String, Object?> toJson() => {VisitCheckInRequest.fieldPhoto: photo};
 }
 
-/// Response of `GET /visitors`: everyone still inside and the visits of the
-/// last [days] days, newest first.
+/// Response of `GET /visitors?from=…&to=…` (Figma `1762:2`): everyone still
+/// inside, whenever they came, and the visits that began in the period (workplace
+/// dates, both included), each newest first.
 class VisitListResponse {
-  const VisitListResponse({required this.visits});
+  const VisitListResponse({required this.inside, required this.visits});
 
-  factory VisitListResponse.fromJson(Map<String, Object?> json) =>
-      VisitListResponse(visits: json.readObjectList('visits').map(Visit.fromJson).toList());
+  factory VisitListResponse.fromJson(Map<String, Object?> json) => VisitListResponse(
+    inside: json.readObjectList('inside').map(Visit.fromJson).toList(),
+    visits: json.readObjectList('visits').map(Visit.fromJson).toList(),
+  );
 
-  static const days = 30;
+  /// "Inside now": not checked out yet.
+  final List<Visit> inside;
 
+  /// "All visits": those that began in the period.
   final List<Visit> visits;
 
-  Map<String, Object?> toJson() => {'visits': visits.map((v) => v.toJson()).toList()};
+  Map<String, Object?> toJson() => {
+    'inside': inside.map((v) => v.toJson()).toList(),
+    'visits': visits.map((v) => v.toJson()).toList(),
+  };
 }
 
 /// Response of `GET /features`: what this installation offers beyond IT's

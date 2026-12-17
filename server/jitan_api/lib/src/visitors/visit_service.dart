@@ -7,6 +7,7 @@ import '../audit/audit_event.dart';
 import '../audit/audit_log_repository.dart';
 import '../database/sql_executor.dart';
 import '../http/api_exception.dart';
+import '../reports/report_period.dart';
 import '../terminals/terminal_repository.dart';
 import '../time_registration/workplace_clock.dart';
 import 'visit_repository.dart';
@@ -118,12 +119,21 @@ class VisitService {
     return _forTablet(row, row.departure!);
   }
 
-  /// HR's Visitors page: everyone still inside and the last
-  /// [VisitListResponse.days] days, newest first.
-  Future<List<Visit>> list() async {
+  /// HR's Visitors page (Figma `1762:2`): everyone still inside, and the
+  /// visits that began from [from] to [to], workplace dates both included
+  /// (400 for a missing, malformed, reversed or too long period). Each newest
+  /// first.
+  Future<VisitListResponse> list({required String? from, required String? to}) async {
+    final (:first, :last) = ReportPeriod.parse(from, to);
     final now = _now().toUtc();
-    final rows = await _visits.list(_executor, now.subtract(const Duration(days: VisitListResponse.days)));
-    return [for (final row in rows) _forHr(row, now)];
+    final start = _clock.utcOf(DateTime(first.year, first.month, first.day));
+    final end = _clock.utcOf(DateTime(last.year, last.month, last.day + 1));
+    final inside = await _visits.open(_executor);
+    final visits = await _visits.between(_executor, start, end);
+    return VisitListResponse(
+      inside: [for (final row in inside.reversed) _forHr(row, now)],
+      visits: [for (final row in visits) _forHr(row, now)],
+    );
   }
 
   /// A visitor's face photo for HR, in base64; 404 when there is none or it

@@ -17,7 +17,8 @@ import 'visit_service.dart';
 /// - `GET /features`: what this installation offers (`ServerFeatures`), so
 ///   the website lists Visitors only where they work. Any signed-in person;
 ///   it says nothing about anyone, so no permission.
-/// - `GET /visitors` (`VisitListResponse`): `no-store`, it holds phone numbers.
+/// - `GET /visitors?from=…&to=…` (`VisitListResponse`): who is inside and the
+///   visits of the period; `no-store`, it holds phone numbers.
 /// - `GET /visitors/{id}/photo` (`VisitPhotoResponse`): their face, while it
 ///   is kept (a week); `no-store`.
 /// - `DELETE /visitors/{id}/photo` (`Visit`): removes it at the visitor's
@@ -46,7 +47,8 @@ class VisitRoutes {
 
   Future<Response> _list(Request request) async {
     await _authorizer.require(request, Permission.viewVisitors);
-    return _answer(VisitListResponse(visits: await _service.list()).toJson());
+    final query = request.url.queryParameters;
+    return _answer((await _service.list(from: query['from'], to: query['to'])).toJson());
   }
 
   Future<Response> _photo(Request request, String visitId) async {

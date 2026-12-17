@@ -26,7 +26,7 @@ void main() {
       final (status, body) = switch (r.method == 'DELETE' ? 'DELETE ${r.url.path}' : r.url.path) {
         'DELETE /visitors/7/photo' => (200, visit.toJson()),
         '/features' => (features, features == 200 ? const ServerFeatures(visitors: true).toJson() : {'code': 'not_found', 'message': 'x'}),
-        '/visitors' => (200, VisitListResponse(visits: [visit]).toJson()),
+        '/visitors' => (200, VisitListResponse(inside: [visit], visits: [visit]).toJson()),
         '/visitors/7/photo' => (200, VisitPhotoResponse(photo: base64Encode([0xFF, 0xD8, 0xFF])).toJson()),
         '/visitors/8/photo' => (404, {'code': 'not_found', 'message': 'No photo.'}),
         '/terminal/visits/find' => (200, const TabletVisitList(visits: []).toJson()),
@@ -43,7 +43,9 @@ void main() {
     final api = VisitorsApi(transport(requests));
 
     expect((await api.features()).visitors, isTrue);
-    expect((await api.list()).single.host, 'Kevin De Vos');
+    final list = await api.list(DateTime(2026, 12, 10), DateTime(2026, 12, 16));
+    expect((list.inside.single.host, list.visits.single.host), ('Kevin De Vos', 'Kevin De Vos'));
+    expect(requests[1].url.queryParameters, {'from': '2026-12-10', 'to': '2026-12-16'});
     expect((await api.checkOut(visit)).id, 7);
 
     expect(requests.map((r) => '${r.method} ${r.url.path}'), ['GET /features', 'GET /visitors', 'POST /visitors/7/check-out']);

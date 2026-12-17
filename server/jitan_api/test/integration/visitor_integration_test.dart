@@ -48,6 +48,15 @@ void main() {
   VisitCheckInRequest arriving(String phone, {String name = 'Sarah Johnson', String host = 'Kevin De Vos', DateTime? at}) =>
       VisitCheckInRequest(name: name, phone: phone, host: host, company: 'Coolair', plate: '1-ABC-234', at: at ?? testNow);
 
+  /// The workplace date [daysBack] days before the test's now, as the website sends it.
+  String day([int daysBack = 0]) {
+    final local = WorkplaceClock('Europe/Brussels').wallClockOf(testNow);
+    return TimeRecordDay.dateText(DateTime(local.year, local.month, local.day - daysBack));
+  }
+
+  /// HR's list for today.
+  Future<VisitListResponse> today() => visits.list(from: day(), to: day());
+
   Matcher refusedWith(int status, String code) =>
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', status).having((e) => e.code, 'code', code));
 
@@ -198,9 +207,14 @@ void main() {
     final number = phone();
     final visit = await visits.checkIn(reception, arriving(number));
 
-    final listed = (await visits.list()).firstWhere((v) => v.id == visit.id);
+    final list = await today();
+    final listed = list.inside.firstWhere((v) => v.id == visit.id);
+    expect(list.visits.map((v) => v.id), contains(visit.id), reason: 'inside, and a visit of today');
     final left = await visits.checkOutByHr(hr, visit.id);
     await visits.checkOutByHr(hr, visit.id);
+    final after = await today();
+    expect(after.inside.map((v) => v.id), isNot(contains(visit.id)));
+    expect(after.visits.firstWhere((v) => v.id == visit.id).isHere, isFalse);
 
     expect((listed.isHere, listed.isToday, listed.phone, listed.terminalName), (true, true, number, reception.name));
     expect(left.isHere, isFalse);
@@ -220,8 +234,8 @@ void main() {
     );
     final without = await visits.checkIn(reception, arriving(phone()));
 
-    expect((await visits.list()).firstWhere((v) => v.id == visit.id).hasPhoto, isTrue);
-    expect((await visits.list()).firstWhere((v) => v.id == without.id).hasPhoto, isFalse);
+    expect((await today()).visits.firstWhere((v) => v.id == visit.id).hasPhoto, isTrue);
+    expect((await today()).visits.firstWhere((v) => v.id == without.id).hasPhoto, isFalse);
     expect((await visits.photo(visit.id)).photo, face);
     await expectLater(visits.photo(without.id), refusedWith(404, ApiErrorCode.notFound));
 
@@ -266,6 +280,38 @@ void main() {
       {'actor': hr, 'device': null},
     ], reason: 'the check-in, then one removal: a repeat is not audited again');
     await expectLater(visits.removePhoto(hr, 2000000000), refusedWith(404, ApiErrorCode.notFound));
+  });
+
+  test('HR lists the visits of a period, and everyone inside whenever they came', () async {
+    if (notHere() case final reason?) return markTestSkipped(reason);
+    final earlier = await db.transaction(
+      (tx) => const VisitRepository().insert(tx, (
+        name: 'Visitor of three days ago',
+        phone: phone(),
+        host: 'Kevin De Vos',
+        company: null,
+        plate: null,
+        photo: null,
+        arrival: testNow.subtract(const Duration(days: 3)),
+        terminalId: reception.id,
+      )),
+    );
+
+    final now = await today();
+    expect(now.visits.map((v) => v.id), isNot(contains(earlier)), reason: 'not a visit of today');
+    expect(now.inside.firstWhere((v) => v.id == earlier).isToday, isFalse, reason: 'but still inside');
+
+    final then = await visits.list(from: day(3), to: day(3));
+    expect(then.visits.map((v) => v.id), contains(earlier));
+    expect((await visits.list(from: day(7), to: day())).visits.map((v) => v.id), contains(earlier));
+    expect((await visits.list(from: day(2), to: day())).visits.map((v) => v.id), isNot(contains(earlier)));
+
+    Matcher invalid(String field) => throwsA(isA<ApiException>().having((e) => e.field, 'field', field));
+    await expectLater(visits.list(from: null, to: day()), invalid('from'));
+    await expectLater(visits.list(from: day(), to: '2026-02-31'), invalid('to'));
+    await expectLater(visits.list(from: day(), to: day(1)), invalid('to'));
+    await expectLater(visits.list(from: "2026-01-01' OR 1=1 --", to: day()), invalid('from'));
+    await visits.checkOutByHr(hr, earlier);
   });
 
   test('a photo must be a JPEG of at most 300 KB', () async {

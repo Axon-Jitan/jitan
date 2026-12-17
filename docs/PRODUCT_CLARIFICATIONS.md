@@ -301,8 +301,8 @@ removed by HR, with Remove photo in the visit's side panel (Figma `1760:2`, `176
 `DELETE /visitors/{id}/photo`, audited as `visitor.photo_removed` under HR's name. The visit
 stays.
 
-Also open for visitors: how long visits themselves are kept (HR sees the last 30 days and
-everyone still inside; nothing is removed).
+Also open for visitors: how long visits themselves are kept (HR sees everyone still inside and
+the visits of any period they choose, up to a year at a time; nothing is removed).
 
 ## PRODUCT-CLARIFY-VAN-TRIP: A van trip with several people counted once
 Status: `PARKED` (product owner, 2026-11-11): not in this version. IT: "we only need distance

@@ -24,11 +24,15 @@ class VisitorsApi {
     }
   }
 
-  /// Everyone still inside and the last [VisitListResponse.days] days.
-  Future<List<Visit>> list() async {
-    final json = await _transport.getJson('visitors');
+  /// Everyone still inside, and the visits that began from [from] to [to]
+  /// (workplace dates, both included).
+  Future<VisitListResponse> list(DateTime from, DateTime to) async {
+    final json = await _transport.getJson(
+      'visitors',
+      query: {'from': TimeRecordDay.dateText(from), 'to': TimeRecordDay.dateText(to)},
+    );
     try {
-      return VisitListResponse.fromJson(json).visits;
+      return VisitListResponse.fromJson(json);
     } on FormatException catch (e) {
       throw ApiClientException.invalidResponse(200, 'Visitors: ${e.message}');
     }
