@@ -611,6 +611,16 @@ company `1524:233`, just added `1524:350`, nothing yet `1524:453`). A company ho
   by visitor, company or who they came for, a visit in the side panel, and Check out for
   someone who forgot, audited under HR's name. HR adds no visitors. Not checked on a
   real tablet yet.
+- 2026-12-17, **Birthdays** (product owner; Figma `1773:2` Add employee, `1773:223` the
+  employee, `1773:437` Dashboard, `1773:603` the app; GAP-17). Day and month only, on proposed
+  `tblUser.userBirthDay`/`userBirthMonth` in the local database (PROPOSED_TABLES), only with
+  `JITAN_DEV_BIRTHDAYS=true`; IT will add them. Add employee: a Birthday beside Email ("14 mar",
+  "14/3" → "14 March"). The employee's panel: Birthday under Phone. Dashboard: "Birthdays this
+  week" under Needs attention, whose birthday it is first in Today with a 🎂; both left cards
+  show two rows with "See all N" / "Show fewer", and Today holds as many people as fit beside
+  them, so the bottoms line up. App and employee website: "Happy birthday, Disan! 🎂". 29
+  February falls on 28 February in other years. Not yet: changing a birthday after Add
+  employee (no Edit details exists).
 - 2026-12-17, **A visitor's photo, kept a week** (product owner; Figma `1757:63`, the
   circle in `1758:252`). Arriving is now three steps: the third, "A photo for
   reception", takes one with the tablet's front camera (Flutter's `camera` plugin), or
