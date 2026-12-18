@@ -784,6 +784,15 @@ Columns: employee · date · registered time · actual time · total hours · so
 
 Filters: company · employee · period · status
 
+**Customise** (2026-12-18, Figma `1807:2`, `1807:1251`): HR chooses the columns, kept in the
+browser like the Dashboard's cards. Employee always shows; Counted, Worked and Status are on
+by default. Off by default: actual times, planned, late or left early (minutes beyond the
+schedule's tolerance), over or under plan, how registered, corrected (by HR or by hand), the
+not-a-work-day reason, time away, transport, trips, kilometres, employee code, company, group
+and project (the day's most recent activity that isn't travel). The server sends every number
+(`plannedMinutes`, `lateMinutes`, `leftEarlyMinutes`, `projectName`, `groups`). A phone keeps
+its own columns; the button shows from 1000 px wide.
+
 ---
 
 ## 33. Day Detail
@@ -846,6 +855,13 @@ HR can: resolve · dismiss · open day · set missing time
 - weekly totals
 
 Exports: `CSV`, `Excel`
+
+**Customise** (2026-12-18, Figma `1807:1713`): the Employees table's columns, kept in the
+browser. On by default: planned, worked, difference, kilometres, to review. Off by default:
+days worked, days late (`daysLate`, as Time records marks them), days with no registration,
+days missing a finish, corrected days, travel time, trips, trips without distance, time away
+(`awayMinutes`), company and group. Exports keep their own columns; the Projects tab has no
+Customise yet.
 
 ---
 
