@@ -101,7 +101,21 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   static const _flexEmployee = 265, _flexAction = 90;
   static const _flexPhone = [190, 150, 60];
 
+  /// The narrowest Employee and the action stay while the columns between
+  /// them slide sideways.
+  static const _minEmployee = 200.0, _minAction = 72.0;
+
   List<int> get _flex => [_flexEmployee, for (final column in widget.columns) column.flex, _flexAction];
+  List<double> get _minWidths => [_minEmployee, for (final column in widget.columns) column.minWidth, _minAction];
+
+  /// Every row and the column names slide together (product owner, 2026-12-18).
+  final _side = JitanSideScrollController();
+
+  @override
+  void dispose() {
+    _side.dispose();
+    super.dispose();
+  }
 
   static const _radius = Radius.circular(16);
 
@@ -195,20 +209,29 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   static double _headingHeight(TextScaler scaler, {required bool first}) =>
       (first ? 8 : 16) + 20 + scaler.scale(15) * 1.45;
 
-  Widget _cells(List<Widget> cells, bool phone) {
-    final flex = phone ? _flexPhone : _flex;
-    return Row(
-      children: [
-        for (final (i, cell) in cells.indexed)
-          // Many columns on a narrow screen: a cell is cut at its edge, never
-          // pushed into the next.
-          Expanded(
-            flex: flex[i],
-            child: ClipRect(
-              child: Align(alignment: i == cells.length - 1 ? Alignment.centerRight : Alignment.centerLeft, child: cell),
-            ),
-          ),
-      ],
+  /// A line's cells. More columns than fit: Employee and the action stay,
+  /// the columns between keep their width and slide sideways together.
+  Widget _cells(List<Widget> cells, bool phone, {Color background = JitanColors.surface}) {
+    final alignments = [for (var i = 0; i < cells.length; i++) i == cells.length - 1 ? Alignment.centerRight : Alignment.centerLeft];
+    if (phone) {
+      return Row(
+        children: [
+          for (final (i, cell) in cells.indexed)
+            Expanded(flex: _flexPhone[i], child: ClipRect(child: Align(alignment: alignments[i], child: cell))),
+        ],
+      );
+    }
+    return JitanSideScrollGestures(
+      controller: _side,
+      child: JitanSideScrollRow(
+        controller: _side,
+        cells: cells,
+        flexes: _flex,
+        minWidths: _minWidths,
+        alignments: alignments,
+        pinnedLast: 1,
+        background: background,
+      ),
     );
   }
 
@@ -225,16 +248,25 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
             children: [
               SizedBox(
                 height: 44,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _cells([
-        label(context.t(AdminTextKeys.timeRecordsColumnEmployee)),
-        if (phone)
-          label(context.t(AdminTextKeys.timeRecordsColumnStatus))
-        else
-          for (final column in widget.columns) label(TimeRecordColumnCells.title(context, column)),
-        const SizedBox.shrink(),
-      ], phone),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: _cells([
+                          label(context.t(AdminTextKeys.timeRecordsColumnEmployee)),
+                          if (phone)
+                            label(context.t(AdminTextKeys.timeRecordsColumnStatus))
+                          else
+                            for (final column in widget.columns) label(TimeRecordColumnCells.title(context, column)),
+                          const SizedBox.shrink(),
+                        ], phone, background: JitanColors.tableHeader),
+                      ),
+                    ),
+                    // How far the columns have slid; only while they slide.
+                    if (!phone)
+                      Positioned(left: 20, right: 20, bottom: 3, child: JitanSideScrollBar(controller: _side)),
+                  ],
                 ),
               ),
               const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),

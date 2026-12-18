@@ -40,6 +40,9 @@ class ReportsTable extends StatelessWidget {
   /// Column widths proportional to Figma.
   static const _flexEmployee = 270;
   static const _flexPhoneEmployee = 150;
+
+  /// Employee stays in place while the other columns slide, at this width.
+  static const _minEmployee = 220.0;
   static const _flexPhoneHours = 150;
   static const _flexPhoneOpen = 44;
 
@@ -59,8 +62,8 @@ class ReportsTable extends StatelessWidget {
       onRowTap: (i) => onOpen(employees[i]),
       hoverChevron: true,
       columns: [
-        JitanTableColumn(label: t.t(AdminTextKeys.reportColumnEmployee), flex: _flexEmployee),
-        for (final column in shown) JitanTableColumn(label: column.title(context), flex: column.flex),
+        JitanTableColumn(label: t.t(AdminTextKeys.reportColumnEmployee), flex: _flexEmployee, minWidth: _minEmployee),
+        for (final column in shown) JitanTableColumn(label: column.title(context), flex: column.flex, minWidth: column.minWidth),
       ],
       rowCount: employees.length,
       cells: (i) {
@@ -84,7 +87,7 @@ class ReportsTable extends StatelessWidget {
   );
 
   Widget _phone(BuildContext context, Translations t) => JitanSliverTable(
-      divided: true,
+    divided: true,
     minWidth: 0,
     onRowTap: (i) => onOpen(employees[i]),
     columns: [

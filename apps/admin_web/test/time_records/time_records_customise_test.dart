@@ -1,5 +1,7 @@
 import 'package:admin_web/src/customise/customise_panel.dart';
+import 'package:admin_web/src/time_records/time_record_column.dart';
 import 'package:admin_web/src/time_records/time_records_screen.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -164,5 +166,31 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('On plan'), findsOneWidget);
+  });
+
+  testWidgets('with every column on, Employee stays and the others slide sideways together (product owner, 2026-12-18)', (tester) async {
+    final store = MemorySessionStore()..write('jitan.timeRecords.columns', TimeRecordColumn.values.map((c) => c.name).join(','));
+    await _pump(tester, store);
+
+    final side = find.byType(JitanSideScrollBar);
+    expect(side, findsOneWidget);
+    expect(tester.widget<JitanSideScrollBar>(side).controller.scrolls, isTrue);
+    final nameAt = tester.getTopLeft(find.text('Kevin De Vos')).dx;
+    final projectAt = tester.getTopLeft(find.text('Roof repairs')).dx;
+    final headingAt = tester.getTopLeft(find.text('Project')).dx;
+
+    final pointer = TestPointer(1, PointerDeviceKind.trackpad);
+    await tester.sendEventToBinding(pointer.hover(tester.getCenter(find.text('Kevin De Vos'))));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(300, 0)));
+    await tester.pump();
+
+    expect(tester.getTopLeft(find.text('Kevin De Vos')).dx, nameAt, reason: 'Employee stays in place');
+    expect(tester.getTopLeft(find.text('Roof repairs')).dx, projectAt - 300);
+    expect(tester.getTopLeft(find.text('Project')).dx, headingAt - 300, reason: 'the column names slide with the rows');
+  });
+
+  testWidgets('the default columns fit and nothing slides', (tester) async {
+    await _pump(tester, MemorySessionStore());
+    expect(tester.widget<JitanSideScrollBar>(find.byType(JitanSideScrollBar)).controller.scrolls, isFalse);
   });
 }

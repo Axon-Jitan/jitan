@@ -1,5 +1,7 @@
 import 'package:admin_web/src/customise/customise_panel.dart';
+import 'package:admin_web/src/reports/report_column.dart';
 import 'package:admin_web/src/reports/reports_screen.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -121,5 +123,22 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, store);
     expect(find.text('Blue collar'), findsOneWidget, reason: 'still on in this browser');
+  });
+
+  testWidgets('with every column on, Employee stays and the others slide sideways together (product owner, 2026-12-18)', (tester) async {
+    final store = MemorySessionStore()..write('jitan.reports.columns', ReportColumn.values.map((c) => c.name).join(','));
+    await _pump(tester, store);
+
+    expect(tester.widget<JitanSideScrollBar>(find.byType(JitanSideScrollBar)).controller.scrolls, isTrue);
+    final nameAt = tester.getTopLeft(find.textContaining('Fabian Peeters', findRichText: true)).dx;
+    final groupAt = tester.getTopLeft(find.text('Blue collar')).dx;
+
+    final pointer = TestPointer(1, PointerDeviceKind.trackpad);
+    await tester.sendEventToBinding(pointer.hover(tester.getCenter(find.textContaining('Fabian Peeters', findRichText: true))));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(250, 0)));
+    await tester.pump();
+
+    expect(tester.getTopLeft(find.textContaining('Fabian Peeters', findRichText: true)).dx, nameAt, reason: 'Employee stays in place');
+    expect(tester.getTopLeft(find.text('Blue collar')).dx, groupAt - 250);
   });
 }

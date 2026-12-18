@@ -11,26 +11,29 @@ import 'report_text.dart';
 /// (Figma `1807:1713`, product owner 2026-12-18), in the table's order.
 /// Employee is always shown. [flex] is its width against the others.
 enum ReportColumn {
-  planned(130),
-  worked(130),
-  difference(130),
-  daysWorked(110),
-  daysLate(100),
-  noRegistration(130),
-  missingFinish(130),
-  corrected(110),
-  travel(120),
-  trips(80),
-  kilometres(240),
-  tripsUnknown(130),
-  away(110),
-  company(150),
-  group(140),
-  toReview(180);
+  planned(130, 90),
+  worked(130, 100),
+  difference(130, 100),
+  daysWorked(110, 100),
+  daysLate(100, 90),
+  noRegistration(130, 180),
+  missingFinish(130, 160),
+  corrected(110, 120),
+  travel(120, 100),
+  trips(80, 60),
+  kilometres(240, 110),
+  tripsUnknown(130, 160),
+  away(110, 90),
+  company(150, 160),
+  group(140, 140),
+  toReview(180, 130);
 
-  const ReportColumn(this.flex);
+  const ReportColumn(this.flex, this.minWidth);
 
   final int flex;
+
+  /// The narrowest it stays readable; past that the columns slide sideways.
+  final double minWidth;
 
   /// The table as it was before Customise (`1727:2`).
   static const defaults = {planned, worked, difference, kilometres, toReview};
