@@ -123,6 +123,10 @@ class HoursReportEmployee {
     this.travelMinutes = 0,
     this.everRegistered = true,
     this.tripList = const [],
+    this.daysLate = 0,
+    this.awayMinutes = 0,
+    this.companyIds = const [],
+    this.groups = const [],
   });
 
   factory HoursReportEmployee.fromJson(Map<String, Object?> json) => HoursReportEmployee(
@@ -140,6 +144,10 @@ class HoursReportEmployee {
     travelMinutes: json.readOptionalInt('travelMinutes') ?? 0,
     everRegistered: json['everRegistered'] != false,
     tripList: json['tripList'] == null ? const [] : json.readObjectList('tripList').map(ReportTrip.fromJson).toList(),
+    daysLate: json.readOptionalInt('daysLate') ?? 0,
+    awayMinutes: json.readOptionalInt('awayMinutes') ?? 0,
+    companyIds: json['companyIds'] == null ? const [] : json.readIntList('companyIds'),
+    groups: json['groups'] == null ? const [] : json.readStringList('groups'),
   );
 
   final int employeeId;
@@ -178,6 +186,18 @@ class HoursReportEmployee {
   /// [distanceMetres] and [tripsWithoutDistance] add up.
   final List<ReportTrip> tripList;
 
+  /// Finished days that started late against the schedule (D11b), counted
+  /// as Time records marks them.
+  final int daysLate;
+
+  /// Time away in the period (D34): minutes between a finish and the next
+  /// start of a day.
+  final int awayMinutes;
+
+  /// The employee's companies and groups (`tblGroup`).
+  final List<int> companyIds;
+  final List<String> groups;
+
   int get differenceMinutes => registeredMinutes - plannedMinutes;
 
   Map<String, Object?> toJson() => {
@@ -195,6 +215,10 @@ class HoursReportEmployee {
     'travelMinutes': travelMinutes,
     if (!everRegistered) 'everRegistered': false,
     if (tripList.isNotEmpty) 'tripList': [for (final trip in tripList) trip.toJson()],
+    if (daysLate > 0) 'daysLate': daysLate,
+    if (awayMinutes > 0) 'awayMinutes': awayMinutes,
+    if (companyIds.isNotEmpty) 'companyIds': companyIds,
+    if (groups.isNotEmpty) 'groups': groups,
   };
 }
 

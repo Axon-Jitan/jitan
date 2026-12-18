@@ -5,6 +5,7 @@ import '../companies/company_repository.dart';
 import '../employees/employee_repository.dart';
 import '../http/api_exception.dart';
 import 'report_period.dart';
+import '../time_records/day_attendances.dart';
 import '../time_records/my_day_service.dart';
 import '../time_records/time_record_service.dart';
 import '../time_records/week_plans.dart';
@@ -84,7 +85,7 @@ class ReportService {
     for (final employee in employees) {
       final week = plans[employee.id] ?? const {};
       final byDate = {for (final d in days) if (d.employeeId == employee.id) d.date: d};
-      var planned = 0, registered = 0, travel = 0, toReview = 0;
+      var planned = 0, registered = 0, travel = 0, toReview = 0, late = 0, away = 0;
       final reportDays = <HoursReportDay>[];
       for (var date = first; !date.isAfter(end); date = DateTime.utc(date.year, date.month, date.day + 1)) {
         final plan = week[date.weekday];
@@ -96,6 +97,8 @@ class ReportService {
             MyDayService.workedSoFar(day, plan, _now().toUtc(), _clock);
         registered += minutes ?? 0;
         travel += day.transportMinutes;
+        away += day.awayMinutes;
+        if (DayAttendances.of(day, plan, _clock) == DayAttendance.late) late++;
         if (_toReview.contains(day.status)) toReview++;
         reportDays.add(
           HoursReportDay(
@@ -126,6 +129,10 @@ class ReportService {
           tripList: travelled.reversed.toList(),
           travelMinutes: travel,
           everRegistered: everRegistered.contains(employee.id),
+          daysLate: late,
+          awayMinutes: away,
+          companyIds: employee.companyIds,
+          groups: employee.groups,
         ),
       );
     }

@@ -197,6 +197,19 @@ void main() {
       expect([for (final d in days) '${d.plannedStart} – ${d.plannedFinish}'], everyElement('08:00 – 16:30'), reason: 'the schedule HR sees beside a correction');
     });
 
+    test('a finished day says by how much it was late or left early, beyond the tolerance, and what was planned', () async {
+      final app = scheduled();
+      app.timeRecords.rows = [...day(1, 21, (8, 5), (16, 25)), ...day(2, 21, (8, 20), (16, 0))];
+
+      final days = await _days(app, 'from=2026-10-21&to=2026-10-21&company=7');
+
+      expect({for (final d in days) d.employeeCode: (d.lateMinutes, d.leftEarlyMinutes)}, {
+        'SBW': (null, null), // 5 minutes each way is within the tolerance
+        'KDV': (20, 30),
+      });
+      expect({for (final d in days) d.plannedMinutes}, {510}, reason: '08:00–16:30 without a break');
+    });
+
     test('today: someone scheduled without a registration is "Not started"; someone working is not', () async {
       final app = scheduled();
       app.timeRecords.rows = [

@@ -10,6 +10,7 @@ import '../time_registration/registration_rounding.dart';
 import '../time_registration/rounding/rounding_calculator.dart';
 import '../time_registration/rounding/rounding_policy.dart';
 import '../time_registration/workplace_clock.dart';
+import 'day_projects.dart';
 import 'time_record_days.dart';
 import 'day_attendances.dart';
 import 'my_day_service.dart';
@@ -28,6 +29,7 @@ class TimeRecordService {
     required this._schedules,
     required this._rounding,
     this._kilometres,
+    this._projects,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -40,6 +42,10 @@ class TimeRecordService {
 
   /// Trip distances (D23); `null` on a database without the proposed tables.
   final TripKilometres? _kilometres;
+
+  /// Each day's most recent project (D44), by employee and local date, for
+  /// employees from a UTC moment up to another; `null` leaves it out.
+  final DayProjectsOf? _projects;
 
   final DateTime Function() _now;
 
@@ -91,8 +97,21 @@ class TimeRecordService {
     final plans = await WeekPlans(_schedules).of([for (final e in employees) e.id]);
     final local = _clock.wallClockOf(_now().toUtc());
     final today = DateTime.utc(local.year, local.month, local.day);
+    final groups = {for (final e in employees) e.id: e.groups};
+    final projects = await _projects?.call(
+          [for (final e in employees) e.id],
+          _clock.utcOf(DateTime(first.year, first.month, first.day)),
+          _clock.utcOf(DateTime(last.year, last.month, last.day + 1)),
+        ) ??
+        const <(int, DateTime), String>{};
     final result = [
-      for (final day in days) _withPlan(day, plans[day.employeeId]?[day.date.weekday]),
+      for (final day in days)
+        _withPlan(
+          day,
+          plans[day.employeeId]?[day.date.weekday],
+          project: projects[(day.employeeId, day.date)],
+          groups: groups[day.employeeId] ?? const [],
+        ),
     ];
     if (today.isBefore(first) || today.isAfter(last)) return result;
     final hasToday = {
@@ -113,6 +132,8 @@ class TimeRecordService {
           companyIds: employee.companyIds,
           plannedStart: plans[employee.id]?[today.weekday]?.start,
           plannedFinish: plans[employee.id]?[today.weekday]?.finish,
+          plannedMinutes: WeekPlans.plannedMinutes(plans[employee.id]?[today.weekday]),
+          groups: employee.groups,
         ),
       );
     }
@@ -125,12 +146,24 @@ class TimeRecordService {
 
   /// [day] with its attendance against [plan], the plan's work hours, which
   /// HR sees beside a correction, and what the day counts as worked.
-  TimeRecordDay _withPlan(TimeRecordDay day, DayPlan? plan) => day.copyWith(
-    attendance: DayAttendances.of(day, plan, _clock),
-    plannedStart: plan?.start,
-    plannedFinish: plan?.finish,
-    workedMinutes: MyDayService.registeredMinutes(day, plan?.breakMinutes ?? 0),
-  );
+  /// [day] also gets by how much it was late or left early, the minutes its
+  /// schedule plans (none on a day that isn't a work day), its most recent
+  /// project from [projects] and the employee's [groups]: what HR may add as
+  /// columns (Figma `1807:2`).
+  TimeRecordDay _withPlan(TimeRecordDay day, DayPlan? plan, {String? project, List<String> groups = const []}) {
+    final off = DayAttendances.minutes(day, plan, _clock);
+    return day.copyWith(
+      attendance: DayAttendances.of(day, plan, _clock),
+      plannedStart: plan?.start,
+      plannedFinish: plan?.finish,
+      workedMinutes: MyDayService.registeredMinutes(day, plan?.breakMinutes ?? 0),
+      plannedMinutes: day.status == TimeRecordStatus.nonWork ? null : WeekPlans.plannedMinutes(plan),
+      lateMinutes: off.late,
+      leftEarlyMinutes: off.leftEarly,
+      projectName: project,
+      groups: groups,
+    );
+  }
 
   /// Those of [userIds] who have ever registered anything.
   Future<Set<int>> everRegistered(List<int> userIds) async => (await _records.firstRegistrations(userIds)).keys.toSet();

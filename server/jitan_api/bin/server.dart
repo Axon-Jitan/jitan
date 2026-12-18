@@ -76,6 +76,7 @@ import 'package:jitan_api/src/reports/report_routes.dart';
 import 'package:jitan_api/src/reports/project_report_service.dart';
 import 'package:jitan_api/src/reports/report_service.dart';
 import 'package:jitan_api/src/time_records/week_plans.dart';
+import 'package:jitan_api/src/time_records/day_projects.dart';
 import 'package:jitan_api/src/locations/location_repository.dart';
 import 'package:jitan_api/src/locations/location_routes.dart';
 import 'package:jitan_api/src/locations/location_service.dart';
@@ -288,6 +289,7 @@ Future<void> main() async {
     schedules: ScheduleRepository(db),
     rounding: RegistrationRounding(ScheduleRepository(db)),
     kilometres: tripKilometres,
+    projects: DayProjects(db, const ActivityRepository(), const ProjectRepository(), workplaceClock).latest,
   );
   final projectReports = ProjectReportService(
     days: timeRecordService,

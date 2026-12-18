@@ -1,6 +1,7 @@
 import 'package:jitan_models/jitan_models.dart';
 
 import '../time_registration/rounding/attendance_calculator.dart';
+import '../time_registration/rounding/rounding_calculator.dart';
 import '../time_registration/workplace_clock.dart';
 import 'week_plans.dart';
 
@@ -27,6 +28,24 @@ abstract final class DayAttendances {
       tolerance: Duration(minutes: plan.finishMargin),
     );
     return departure == DepartureStatus.early ? DayAttendance.leftEarly : DayAttendance.onTime;
+  }
+
+  /// By how many whole minutes [day] started late and finished early against
+  /// [plan], each only beyond the schedule's tolerance, as [of] decides; both
+  /// `null` where [of] has nothing to say.
+  static ({int? late, int? leftEarly}) minutes(TimeRecordDay day, DayPlan? plan, WorkplaceClock clock) {
+    if (of(day, plan, clock) == null) return (late: null, leftEarly: null);
+    final start = _at(day.date, plan!.start)!, finish = _at(day.date, plan.finish)!;
+    final arrived = clock.wallClockOf(day.start!.actual), left = clock.wallClockOf(day.finish!.actual);
+    final late = AttendanceCalculator.arrival(actual: arrived, scheduledStart: start, tolerance: Duration(minutes: plan.startMargin)) ==
+            ArrivalStatus.late
+        ? RoundingCalculator.wholeMinute(arrived).difference(start).inMinutes
+        : null;
+    final early = AttendanceCalculator.departure(actual: left, scheduledFinish: finish, tolerance: Duration(minutes: plan.finishMargin)) ==
+            DepartureStatus.early
+        ? finish.difference(RoundingCalculator.wholeMinute(left)).inMinutes
+        : null;
+    return (late: late, leftEarly: early);
   }
 
   static DateTime? _at(DateTime date, String? hhmm) {

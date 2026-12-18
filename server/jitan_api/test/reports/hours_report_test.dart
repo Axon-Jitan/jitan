@@ -134,6 +134,30 @@ void main() {
     expect(emma.daysToReview, 1);
   });
 
+  test('days late are counted as Time records marks them; time away, companies and groups come along', () async {
+    final app = _app();
+    app.employees.byCompany = {
+      7: [
+        EmployeeSummary(id: 11, firstName: 'Emma', lastName: 'Janssens', code: 'EJA', groups: const ['Blue collar'], isActive: true, isActivated: true, companyIds: const [7]),
+      ],
+    };
+    app.timeRecords.rows = [
+      ..._day(15),
+      // Monday 19th: 08:10, no tolerance.
+      _row('Start – actual – Manual', DateTime.utc(2026, 10, 19, 6, 10)),
+      _row('Start – rounded', DateTime.utc(2026, 10, 19, 6, 15)),
+      _row('Finish – actual – Manual', DateTime.utc(2026, 10, 19, 14, 30)),
+      _row('Finish – rounded', DateTime.utc(2026, 10, 19, 14, 30)),
+    ];
+
+    final emma = await _emma(app);
+
+    expect(emma.daysLate, 1);
+    expect(emma.awayMinutes, 0);
+    expect(emma.companyIds, [7]);
+    expect(emma.groups, ['Blue collar']);
+  });
+
   test('a non-work day is neither planned nor to review', () async {
     final app = _app();
     app.timeRecords.rows = [

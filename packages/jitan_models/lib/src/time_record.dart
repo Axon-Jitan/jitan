@@ -296,6 +296,11 @@ class TimeRecordDay {
     this.plannedStart,
     this.plannedFinish,
     this.workedMinutes,
+    this.plannedMinutes,
+    this.lateMinutes,
+    this.leftEarlyMinutes,
+    this.projectName,
+    this.groups = const [],
   });
 
   factory TimeRecordDay.fromJson(Map<String, Object?> json) => TimeRecordDay(
@@ -324,6 +329,11 @@ class TimeRecordDay {
     plannedStart: json.readOptionalString('plannedStart'),
     plannedFinish: json.readOptionalString('plannedFinish'),
     workedMinutes: json.readOptionalInt('workedMinutes'),
+    plannedMinutes: json.readOptionalInt('plannedMinutes'),
+    lateMinutes: json.readOptionalInt('lateMinutes'),
+    leftEarlyMinutes: json.readOptionalInt('leftEarlyMinutes'),
+    projectName: json.readOptionalString('projectName'),
+    groups: json['groups'] == null ? const [] : json.readStringList('groups'),
   );
 
   final int employeeId;
@@ -383,6 +393,25 @@ class TimeRecordDay {
   /// the server when asked, never stored.
   final int? workedMinutes;
 
+  /// The minutes the schedule plans this weekday (the work window less the
+  /// break), in HR's Time records only; `null` without a schedule that day or
+  /// on a day HR marked as not a work day. Over or under plan is
+  /// [workedMinutes] less this.
+  final int? plannedMinutes;
+
+  /// For a finished day in HR's Time records: by how many minutes the actual
+  /// start came after the schedule's start, or the actual finish before its
+  /// finish, beyond the schedule's tolerance (D11b); `null` when not.
+  final int? lateMinutes;
+  final int? leftEarlyMinutes;
+
+  /// The project of the day's most recent activity that is not travel, in
+  /// HR's Time records only; `null` when that activity is on no project.
+  final String? projectName;
+
+  /// The employee's groups (`tblGroup`), in HR's Time records only.
+  final List<String> groups;
+
   /// This day with [pending] and the trips replaced; everything else kept.
   TimeRecordDay copyWith({
     List<TimeRecordPending>? pending,
@@ -393,6 +422,11 @@ class TimeRecordDay {
     String? plannedStart,
     String? plannedFinish,
     int? workedMinutes,
+    int? plannedMinutes,
+    int? lateMinutes,
+    int? leftEarlyMinutes,
+    String? projectName,
+    List<String>? groups,
   }) => TimeRecordDay(
     employeeId: employeeId,
     employeeCode: employeeCode,
@@ -416,6 +450,11 @@ class TimeRecordDay {
     plannedStart: plannedStart ?? this.plannedStart,
     plannedFinish: plannedFinish ?? this.plannedFinish,
     workedMinutes: workedMinutes ?? this.workedMinutes,
+    plannedMinutes: plannedMinutes ?? this.plannedMinutes,
+    lateMinutes: lateMinutes ?? this.lateMinutes,
+    leftEarlyMinutes: leftEarlyMinutes ?? this.leftEarlyMinutes,
+    projectName: projectName ?? this.projectName,
+    groups: groups ?? this.groups,
   );
 
   Map<String, Object?> toJson() => {
@@ -441,6 +480,11 @@ class TimeRecordDay {
     'plannedStart': ?plannedStart,
     'plannedFinish': ?plannedFinish,
     'workedMinutes': ?workedMinutes,
+    'plannedMinutes': ?plannedMinutes,
+    'lateMinutes': ?lateMinutes,
+    'leftEarlyMinutes': ?leftEarlyMinutes,
+    'projectName': ?projectName,
+    if (groups.isNotEmpty) 'groups': groups,
   };
 
   /// A `yyyy-MM-dd` date as a UTC-flagged calendar day (no time zone meant).
