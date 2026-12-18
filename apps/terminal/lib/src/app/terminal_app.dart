@@ -109,6 +109,12 @@ class _TerminalAppState extends State<TerminalApp> {
           },
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
+            // Every screen gets the whole room and places itself, as drawn:
+            // a question or a list from the top, a message in the middle.
+            layoutBuilder: (current, previous) => Stack(
+              fit: StackFit.expand,
+              children: [...previous, ?current],
+            ),
             child: KeyedSubtree(key: ValueKey(widget.controller.view.runtimeType), child: _screen(context)),
           ),
         ),

@@ -96,6 +96,15 @@ class TerminalPage extends StatelessWidget {
       style: TerminalStyles.small.copyWith(color: dark ? JitanColors.surface : JitanColors.ink, fontWeight: FontWeight.w500),
     );
     if (languages.length < 2) return label;
+    final menu = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        label,
+        // A choice: "English ▾" (Figma `1747:3`).
+        const SizedBox(width: 2),
+        Icon(Icons.arrow_drop_down, size: 22, color: dark ? JitanColors.surface : JitanColors.ink),
+      ],
+    );
     return PopupMenuButton<String>(
       onSelected: onLanguage,
       color: JitanColors.surface,
@@ -103,7 +112,7 @@ class TerminalPage extends StatelessWidget {
       itemBuilder: (_) => [
         for (final MapEntry(key: code, value: name) in languages.entries) PopupMenuItem(value: code, child: Text(name)),
       ],
-      child: label,
+      child: menu,
     );
   }
 }

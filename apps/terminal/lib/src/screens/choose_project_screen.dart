@@ -3,6 +3,7 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/terminal_text_keys.dart';
+import '../widgets/dashed_outline.dart';
 import '../widgets/terminal_button.dart';
 import '../widgets/terminal_styles.dart';
 import 'project_text.dart';
@@ -54,16 +55,14 @@ class ChooseProjectScreen extends StatelessWidget {
       color: other ? Colors.transparent : JitanColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(28),
-        side: selected
-            ? const BorderSide(color: JitanColors.ink, width: 3)
-            : other
-            ? const BorderSide(color: Color(0xFFD9D6CF), width: 2)
-            : BorderSide.none,
+        side: selected ? const BorderSide(color: JitanColors.ink, width: 3) : BorderSide.none,
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
+        child: _outlined(
+          other,
+          Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,13 +77,18 @@ class ChooseProjectScreen extends StatelessWidget {
               Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TerminalStyles.cardTitle),
               const SizedBox(height: 8),
               // The tag takes a line of the card it is on.
-              Text(detail, maxLines: selected ? 1 : 2, overflow: TextOverflow.ellipsis, style: TerminalStyles.rowDetail),
+              Text(detail, maxLines: selected ? 1 : 2, overflow: TextOverflow.ellipsis, style: TerminalStyles.cardDetail),
             ],
           ),
+        ),
         ),
       ),
     ),
   );
+
+  /// "Another project": a dashed outline, no card.
+  static Widget _outlined(bool other, Widget child) =>
+      other ? DashedOutline(color: const Color(0xFFD9D6CF), child: child) : child;
 
   @override
   Widget build(BuildContext context) {

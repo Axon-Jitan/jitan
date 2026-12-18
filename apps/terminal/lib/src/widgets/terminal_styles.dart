@@ -42,6 +42,9 @@ abstract final class TerminalStyles {
   static final answerDetail = _base.copyWith(fontSize: 26, color: JitanColors.inkMuted, height: 1.25);
   static final rowTitle = _base.copyWith(fontSize: 30, fontWeight: FontWeight.w600);
   static final rowDetail = _base.copyWith(fontSize: 22, color: JitanColors.inkMuted);
+
+  /// Under a project card's name (Figma `1751:24`).
+  static final cardDetail = _base.copyWith(fontSize: 20, color: JitanColors.inkMuted, height: 1.2);
   static final tag = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w600);
   static final button = _base.copyWith(fontSize: 24, fontWeight: FontWeight.w600);
 }

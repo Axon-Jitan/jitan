@@ -42,6 +42,11 @@ class ResultScreen extends StatelessWidget {
 
   static final _quiet = JitanColors.surface.withValues(alpha: 0.65);
 
+  /// Where the tick and its line start under the header (Figma `1754:29`,
+  /// `1754:2`, `1757:109`).
+  static const _greetingTop = 150.0;
+  static const _largeTop = 300.0;
+
   @override
   Widget build(BuildContext context) {
     final largeTime = timeLabel != null && time != null;
@@ -50,9 +55,13 @@ class ResultScreen extends StatelessWidget {
     return Stack(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(56, 0, 56, 56),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          // As drawn: a greeting starts high, whatever follows it; a project
+          // and its time, on their own, start lower.
+          padding: EdgeInsets.fromLTRB(56, largeTime ? _largeTop : _greetingTop, 56, 56),
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -69,7 +78,7 @@ class ResultScreen extends StatelessWidget {
                   if (timeLabel ?? (largeTime ? null : time) case final right?) Text(right, style: quiet),
                 ],
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: largeTime ? 40 : 32),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -93,16 +102,17 @@ class ResultScreen extends StatelessWidget {
                 ],
               ),
               if (detail case final detail?) ...[
-                const SizedBox(height: 16),
+                SizedBox(height: largeTime ? 26 : 16),
                 Text(detail, style: TerminalStyles.lead.copyWith(color: JitanColors.surface.withValues(alpha: 0.72))),
               ],
               if (below case final below?) ...[
-                const SizedBox(height: 64),
+                const SizedBox(height: 104),
                 Divider(height: 1, thickness: 1, color: JitanColors.surface.withValues(alpha: 0.16)),
                 const SizedBox(height: 40),
                 below,
               ],
             ],
+          ),
           ),
         ),
         if (returnsIn case final time?) Positioned(left: 0, right: 0, bottom: 0, child: _TimeLeft(time: time)),
