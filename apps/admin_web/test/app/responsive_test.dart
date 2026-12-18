@@ -413,6 +413,12 @@ void main() {
         await tester.pumpAndSettle();
       }
       _fitsTheWindow(tester, width, 'Dashboard, every card folded');
+      final page = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first;
+      await tester.scrollUntilVisible(find.text('Customise'), -600, scrollable: page);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Customise'));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Customise the Dashboard');
     });
 
     testWidgets('Dashboard: a week of bars, a long name, and nothing to do, at $width px', (tester) async {

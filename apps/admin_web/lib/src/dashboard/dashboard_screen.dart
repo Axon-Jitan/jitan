@@ -11,9 +11,11 @@ import '../l10n/admin_text_keys.dart';
 import '../reports/reports_controller.dart';
 import 'dashboard_attention.dart';
 import 'dashboard_birthdays.dart';
+import 'dashboard_card_choice.dart';
 import 'dashboard_changes_card.dart';
 import 'dashboard_company_card.dart';
 import 'dashboard_controller.dart';
+import 'dashboard_customise_panel.dart';
 import 'dashboard_over_under_card.dart';
 import 'dashboard_projects_card.dart';
 import 'dashboard_right_now.dart';
@@ -35,7 +37,8 @@ import 'dashboard_text.dart';
 /// the company beside the recent changes by HR and Admin. A card with a
 /// chevron stays folded in this browser; a card with nothing in it is left
 /// out and its neighbour takes the width (product owner, 2026-12-17). Only
-/// what Jitan can calculate, and every number from the server.
+/// what Jitan can calculate, and every number from the server. Customise
+/// switches cards off in this browser (Figma `1801:2`); Right now stays.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.api, required this.store, this.firstName, this.today});
 
@@ -71,6 +74,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
   };
 
   bool _isFolded(String card) => _folded.contains(card);
+
+  /// The cards switched off in Customise, kept in this browser.
+  late var _hidden = DashboardCardChoices.hiddenIn(widget.store);
+
+  bool _shows(DashboardCardChoice card) => !_hidden.contains(card);
+
+  void _customise() => showJitanSidePanel<void>(
+    context,
+    builder: (_) => DashboardCustomisePanel(
+      hidden: _hidden,
+      onChanged: (hidden) {
+        DashboardCardChoices.save(widget.store, hidden);
+        setState(() => _hidden = hidden);
+      },
+    ),
+  );
 
   ValueChanged<bool> _fold(String card) => (folded) {
     setState(() => folded ? _folded.add(card) : _folded.remove(card));
@@ -139,7 +158,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) => JitanListPage(
     top: Padding(
       padding: const EdgeInsets.only(bottom: _gap),
-      child: JitanPageHeader(title: _greeting(context), subtitle: DashboardText.longDate(context, _now)),
+      child: JitanPageHeader(
+        title: _greeting(context),
+        subtitle: DashboardText.longDate(context, _now),
+        action: TextButton(
+          onPressed: _customise,
+          style: TextButton.styleFrom(
+            foregroundColor: JitanColors.ink,
+            textStyle: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+          ),
+          child: Text(context.t(AdminTextKeys.dashboardCustomise)),
+        ),
+      ),
     ),
     list: [
       ListenableBuilder(
@@ -165,13 +195,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final wide = constraints.maxWidth >= _middleAcrossFrom;
       final phone = constraints.maxWidth < JitanDimensions.phoneBreakpoint;
 
-      final attention = DashboardAttention.hasAny(dashboard)
+      final attention = _shows(DashboardCardChoice.needs) && DashboardAttention.hasAny(dashboard)
           ? DashboardAttention(dashboard: dashboard, period: _controller.period, today: _now)
           : null;
-      final birthdays = dashboard.birthdays.isEmpty
+      final birthdays = !_shows(DashboardCardChoice.birthdays) || dashboard.birthdays.isEmpty
           ? null
           : DashboardBirthdays(birthdays: dashboard.birthdays, today: _now);
-      final overUnder = dashboard.overUnder.isEmpty
+      final overUnder = !_shows(DashboardCardChoice.overUnder) || dashboard.overUnder.isEmpty
           ? null
           : DashboardOverUnderCard(
               people: dashboard.overUnder,
@@ -182,10 +212,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 _open(AdminRoutes.timeRecordsOf(from: days.from, to: days.to, search: code));
               },
             );
-      final shares = DashboardSharesCard.hasAny(dashboard)
+      final shares = _shows(DashboardCardChoice.shares) && DashboardSharesCard.hasAny(dashboard)
           ? DashboardSharesCard(groups: dashboard.groups, companies: dashboard.companies)
           : null;
-      final projects = dashboard.projects.isEmpty
+      final projects = !_shows(DashboardCardChoice.projects) || dashboard.projects.isEmpty
           ? null
           : DashboardProjectsCard(
               projects: dashboard.projects,
@@ -193,8 +223,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onFold: _fold(_projects),
               onOpenProject: _openProject,
             );
-      final where = DashboardWhereCard.splitOf(dashboard) == null ? null : DashboardWhereCard(dashboard: dashboard);
-      final changes = DashboardChangesCard.known(dashboard.changes).isEmpty
+      final where = !_shows(DashboardCardChoice.where) || DashboardWhereCard.splitOf(dashboard) == null
+          ? null
+          : DashboardWhereCard(dashboard: dashboard);
+      final worked = _shows(DashboardCardChoice.worked)
+          ? DashboardWorkedChart(
+              dashboard: dashboard,
+              fill: false,
+              onOpen: (bucket) => _open(AdminRoutes.timeRecordsOf(from: bucket.from, to: _lastOf(bucket.from, bucket.to))),
+            )
+          : null;
+      final company = _shows(DashboardCardChoice.company) ? DashboardCompanyCard(dashboard: dashboard, now: _now) : null;
+      final changes = !_shows(DashboardCardChoice.changes) || DashboardChangesCard.known(dashboard.changes).isEmpty
           ? null
           : DashboardChangesCard(changes: dashboard.changes, now: _now);
 
@@ -234,7 +274,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // Their day in Time records, where HR fixes and approves.
               onOpenPerson: (code) => _open(AdminRoutes.timeRecordsOf(from: day, to: day, search: code)),
             ),
-            if (dashboard.people.isNotEmpty)
+            if (dashboard.people.isNotEmpty && _shows(DashboardCardChoice.timeline))
               DashboardTimelineCard(
                 people: dashboard.people,
                 now: _now,
@@ -243,32 +283,31 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onOpenPerson: (code) => _open(AdminRoutes.timeRecordsOf(from: day, to: day, search: code)),
               ),
             ...pair(attention, birthdays),
-            // The period's section: everything under its heading follows it.
-            _Section(
-              title: _periodName(context),
-              note: context.t(AdminTextKeys.dashboardPeriodSectionNote),
-              stacked: phone,
-              action: PeriodButton(
-                period: _controller.period,
-                today: _now,
-                onChanged: _controller.updatePeriod,
-                expanded: phone,
+            // The period's section: everything under its heading follows it;
+            // no heading when every card under it is switched off.
+            if ([worked, overUnder, shares, projects, where].any((card) => card != null))
+              _Section(
+                title: _periodName(context),
+                note: context.t(AdminTextKeys.dashboardPeriodSectionNote),
+                stacked: phone,
+                action: PeriodButton(
+                  period: _controller.period,
+                  today: _now,
+                  onChanged: _controller.updatePeriod,
+                  expanded: phone,
+                ),
               ),
-            ),
-            DashboardWorkedChart(
-              dashboard: dashboard,
-              fill: false,
-              onOpen: (bucket) => _open(AdminRoutes.timeRecordsOf(from: bucket.from, to: _lastOf(bucket.from, bucket.to))),
-            ),
+            ?worked,
             ...pair(overUnder, shares),
             ...pair(projects, where),
             // The company as it is now, whatever the period.
-            _Section(
-              title: context.t(AdminTextKeys.dashboardCompanySection),
-              note: context.t(AdminTextKeys.dashboardCompanySectionNote),
-              stacked: phone,
-            ),
-            ...pair(DashboardCompanyCard(dashboard: dashboard, now: _now), changes),
+            if (company != null || changes != null)
+              _Section(
+                title: context.t(AdminTextKeys.dashboardCompanySection),
+                note: context.t(AdminTextKeys.dashboardCompanySectionNote),
+                stacked: phone,
+              ),
+            ...pair(company, changes),
           ],
         ),
       );

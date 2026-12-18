@@ -7,6 +7,7 @@ import 'package:admin_web/src/dashboard/dashboard_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_changes_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_chart_view.dart';
 import 'package:admin_web/src/dashboard/dashboard_company_card.dart';
+import 'package:admin_web/src/dashboard/dashboard_customise_panel.dart';
 import 'package:admin_web/src/dashboard/dashboard_timeline_filter.dart';
 import 'package:admin_web/src/dashboard/dashboard_where_card.dart';
 import 'package:admin_web/src/l10n/admin_text_keys.dart';
@@ -1416,6 +1417,88 @@ void main() {
       expect([for (final w in weeks) w.to.day], [4, 11, 14]);
       expect(weeks[1].registeredMinutes, 7 * 60);
       expect(weeks[1].plannedMinutes, 7 * 120);
+    });
+  });
+
+  group('Customise (Figma 1801:2)', () {
+    Future<void> openCustomise(WidgetTester tester) async {
+      await tester.tap(find.text('Customise'));
+      await tester.pumpAndSettle();
+    }
+
+    Finder toggleOf(String card) => find.descendant(
+      of: find.ancestor(of: find.text(card).last, matching: find.byType(MergeSemantics)).first,
+      matching: find.byType(JitanToggle),
+    );
+
+    testWidgets('every card under its level; Right now always shown', (tester) async {
+      await _pump(tester, FakeDashboardApi());
+      await openCustomise(tester);
+
+      final panel = find.byType(DashboardCustomisePanel);
+      expect(find.text('Customise the Dashboard'), findsOneWidget);
+      expect(find.text('Choose the cards you see. Kept in this browser.'), findsOneWidget);
+      for (final name in [
+        'Today', 'Right now', 'Today’s timeline', 'Needs you', 'Birthdays, next 7 days',
+        'The period', 'Worked vs planned', 'Over and under plan', 'By group', 'Hours by project', 'Where hours were worked',
+        'The company', 'Around the company', 'Recent changes',
+      ]) {
+        expect(find.descendant(of: panel, matching: find.text(name)), findsOneWidget, reason: name);
+      }
+      expect(find.text('Always shown'), findsOneWidget);
+      expect(find.text('Shown when something waits'), findsOneWidget);
+      expect(tester.widget<JitanToggle>(toggleOf('Right now')).onChanged, isNull, reason: 'it can\'t be switched off');
+      expect(find.descendant(of: panel, matching: find.byIcon(Icons.drag_indicator)), findsNothing, reason: 'nothing to drag');
+    });
+
+    testWidgets('a card switched off leaves the page at once, its neighbour takes the width, and this browser keeps it', (tester) async {
+      final store = MemorySessionStore();
+      await _pump(tester, FakeDashboardApi(), store: store);
+      await openCustomise(tester);
+
+      await tester.tap(toggleOf('Recent changes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardChangesCard), findsNothing);
+      expect(store.read('jitan.dashboard.hidden'), 'changes');
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DashboardCustomisePanel), findsNothing);
+      expect(
+        tester.getRect(find.byType(DashboardCompanyCard)).width,
+        moreOrLessEquals(tester.getRect(find.byType(DashboardRightNow)).width),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi(), store: store);
+      expect(find.byType(DashboardChangesCard), findsNothing, reason: 'still off in this browser');
+      expect(find.byType(DashboardCompanyCard), findsOneWidget);
+    });
+
+    testWidgets('a level with every card off loses its heading; Restore default brings everything back', (tester) async {
+      final store = MemorySessionStore()..write('jitan.dashboard.hidden', 'company,changes,somethingOld');
+      await _pump(tester, FakeDashboardApi(), store: store);
+
+      expect(find.text('The company'), findsNothing);
+      expect(find.byType(DashboardCompanyCard), findsNothing);
+      await openCustomise(tester);
+      await tester.tap(find.text('Restore default'));
+      await tester.pumpAndSettle();
+      expect(store.read('jitan.dashboard.hidden'), isNull);
+      expect(tester.widget<JitanToggle>(toggleOf('Around the company')).value, isTrue);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('The company'), findsOneWidget);
+      expect(find.byType(DashboardChangesCard), findsOneWidget);
+    });
+
+    testWidgets('the whole period switched off: no period heading, no picker', (tester) async {
+      final store = MemorySessionStore()..write('jitan.dashboard.hidden', 'worked,overUnder,shares,projects,where');
+      await _pump(tester, FakeDashboardApi(), store: store);
+
+      expect(_periodButton, findsNothing);
+      expect(find.byType(DashboardWorkedChart), findsNothing);
+      expect(find.byType(DashboardRightNow), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

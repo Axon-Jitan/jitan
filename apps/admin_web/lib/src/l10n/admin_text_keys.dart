@@ -891,6 +891,15 @@ abstract final class AdminTextKeys {
   static const dashboardBirthdayToday = 'dashboard.birthdays.today';
   static const dashboardToday = 'dashboard.today';
   static const dashboardRightNow = 'dashboard.rightNow';
+  static const dashboardCustomise = 'dashboard.customise';
+  static const dashboardCustomiseTitle = 'dashboard.customise.title';
+  static const dashboardCustomiseNote = 'dashboard.customise.note';
+  static const dashboardCustomiseAlways = 'dashboard.customise.always';
+  static const dashboardCustomiseWhenWaits = 'dashboard.customise.whenWaits';
+  static const dashboardCustomiseWhenBirthdays = 'dashboard.customise.whenBirthdays';
+  static const dashboardCustomiseRestore = 'dashboard.customise.restore';
+  static const dashboardCustomiseDone = 'dashboard.customise.done';
+  static const dashboardPeriodLevel = 'dashboard.periodLevel';
   static const dashboardViewCumulative = 'dashboard.view.cumulative';
   static const dashboardViewByDay = 'dashboard.view.byDay';
   static const dashboardViewByWeek = 'dashboard.view.byWeek';
@@ -902,7 +911,7 @@ abstract final class AdminTextKeys {
   static const dashboardFigureVisitors = 'dashboard.figure.visitors';
   static const dashboardWhereTitle = 'dashboard.where.title';
   static const dashboardWhereProjects = 'dashboard.where.projects';
-  static const dashboardWhereOther = 'dashboard.where.other';
+  static const dashboardWhereOther = 'dashboard.where.notOnProject';
   static const dashboardWhereNote = 'dashboard.where.note';
   static const dashboardCompanySection = 'dashboard.companySection';
   static const dashboardCompanySectionNote = 'dashboard.companySection.note';
