@@ -740,38 +740,34 @@ Reports
 
 ## 31. Dashboard
 
-Rebuilt 2026-12-11 (Figma `1646:2`, V5): a greeting with the date and the period picker;
-one card with **Right now** (a ring of today's status: working, finished, not started, out
-of everyone scheduled today) and **Worked** (worked against planned hours per day, week or
-month of the period, today's bar marked: one day is a single line of worked against
-planned, up to 14 days a bar per day, up to 91 days a bar per calendar week cut at the
-period's ends, longer a bar per month, so never more than 14 bars; a bar under the pointer
-shows a card with its days, worked, planned and the difference; Figma `1654:2`, `1654:201`); **Needs attention** (corrections waiting, days to
-review, employees not set up yet, or "Nothing needs you"); and **Today**, the first
-`Dashboard.peopleShown` people scheduled today (not started first, by planned start; then
-working; then finished) with a link to everyone in Time records. When the period is
-longer than today (Figma `1652:2`) the list is named after the period and shows each
-person's hours worked of planned, furthest under first, with a link to Reports. A person's
-row opens Time records searched on them, for today or for the period, where HR fixes and
-approves; no pop-up opens. The first version
-(2026-10-31, Figma `1470:2`) also showed counts of companies, employees and locations,
-employees by company and on time / late / left early; these were removed as not worth a
-place on the page. Temporarily away, terminals, onboarding progress, recent activity and
-system health are left out until there is data for them. Past periods compare with today's
-schedules, as Reports does.
+Rebuilt 2026-12-18 (Figma V11 `1799:2`, Customise `1801:2`, phone `1801:969`) in three
+levels, every number from `GET /dashboard?from=&to=`:
 
-- companies
-- employees
-- terminals
-- needs attention
-- employees working now
-- not started
-- finished
-- temporarily away
-- onboarding progress
-- terminal status
-- recent activity
-- system health
+- **Today, live.** **Right now**: a ring of everyone scheduled today (working, finished,
+  not started), who is not in yet and who started late, where people are and how they
+  registered. **Today's timeline**: each person's day against their plan (work, travel,
+  a vermilion tick where a planned start passed with no registration, the now line), those
+  who need attention first, with Group, Project, Place and Status filters. **Needs you**
+  (corrections waiting, days to review, not set up, access reset, no group or schedule,
+  schedule to choose, times added afterwards; the heading is the sum of the counts) beside
+  **Birthdays, next 7 days** (only with `JITAN_DEV_BIRTHDAYS`).
+- **The period**, with its picker on its heading. **Worked vs planned** across the width:
+  cumulative, or bars by day, week or month regrouped from the server's bars, with below or
+  above plan, travel counted apart (D46), new people and visitors. **Over and under plan**
+  as a diverging chart (the four most over and under) beside **By group** (or company).
+  **Hours by project** beside **Where hours were worked** (on projects or not: Jitan does
+  not guess where the rest was worked).
+- **The company, as it is now.** **Around the company**: employees, set up, inactive,
+  workplaces, project locations, each tablet's scans today and when it was last seen,
+  visitors. **Recent changes** by HR and Admin from `tblEventLog`, in words, only about
+  what the signed-in person may see.
+
+Every row opens what it counted (Time records, Employees, Reports). Cards fold, and
+**Customise** switches cards off; both are kept in the browser (no table for a person's
+page settings). A card with nothing in it is left out. Left out on purpose: finished early
+(needs a rule), overtime (PRODUCT-CLARIFY-OVERTIME), kilometres driven (the Dashboard asks
+for no driving distances), registration methods as links (Time records cannot filter on
+them).
 
 ---
 
@@ -1031,7 +1027,7 @@ Server work of the phase may start while that happens.
 | 8 | **Projects and transport**: client projects (in-house and on site) and internal projects, default company and project, switching project in the app, transport as an activity (not working time), kilometres calculated from addresses, projects from SAP, project report, kilometres by client agreement | **IT**: projects and default company in the ERD, SAP connection | **In progress** on IT's ERD (D44, 2026-11-10): projects are `tblAddress` rows (HR Projects page, Choose a project on the phone, website and tablet), activities and transport are `tblTimeReg` rows, project report done (REP-02, 2026-11-11). Waiting: SAP's API (D43); a project's company, status, dates and assignments are left out of this version |
 | 9 | **Terminals**: workshop, front-desk and van terminals (scan, start, switch project, finish), terminal pairing and management. **Visitors** were left out (2026-11-01) and are built since 2026-12-16 on a proposed table in the local database only (GAP-10); the face photo is kept a week (2026-12-17) | **IT**: terminals in the ERD | **Done** on IT's device tables (GAP-09, 2026-11-10): pairing, scan, start, switch project, finish, HR's Terminals page. Last seen is kept in memory |
 | 10 | **HR/Admin sign-in and permissions**: sign-in for the HR web app, production permission check over credential groups (HR and Admin have the same rights in V1, access to all companies) | — | **Done** (2026-10-31): sign-in (AUTH-02), and IT gives access in its own tables |
-| 11 | **Dashboard, Employee Web, iOS** | Phases 5–10 | Dashboard **done** (2026-10-31); Employee Web **done** (2026-11-01, without what needs GAP-05); iOS to do |
+| 11 | **Dashboard, Employee Web, iOS** | Phases 5–10 | Dashboard **done** (2026-10-31, rebuilt in three levels with Customise 2026-12-18); Employee Web **done** (2026-11-01, without what needs GAP-05); iOS to do |
 | 12 | **Before production**: security checklist (database certificate check, no unencrypted database connection, sign-in attempt limit), verification against IT's database, QA, Linux deployment following IT's configuration contract (DEPLOY-01) | IT's database and server | To do. IT's VM already runs the network-test executable (2026-10-16) |
 
 The **core time engine, rounding and audit trail** receive the most careful testing.
