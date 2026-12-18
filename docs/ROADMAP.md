@@ -791,7 +791,10 @@ schedule's tolerance), over or under plan, how registered, corrected (by HR or b
 not-a-work-day reason, time away, transport, trips, kilometres, employee code, company, group
 and project (the day's most recent activity that isn't travel). The server sends every number
 (`plannedMinutes`, `lateMinutes`, `leftEarlyMinutes`, `projectName`, `groups`). A phone keeps
-its own columns; the button shows from 1000 px wide.
+its own columns; the button shows from 1000 px wide. When the chosen columns don't fit, each
+keeps a readable width and they slide sideways together, rows and column names alike, while
+Employee and the open action stay in place: a soft fade at the edge with more beyond it, a thin
+bar under the column names, a trackpad swipe, Shift with the wheel, or a drag.
 
 ---
 
@@ -862,6 +865,7 @@ days worked, days late (`daysLate`, as Time records marks them), days with no re
 days missing a finish, corrected days, travel time, trips, trips without distance, time away
 (`awayMinutes`), company and group. Exports keep their own columns; the Projects tab has no
 Customise yet.
+Columns that don't fit slide sideways as in Time records, Employee staying in place.
 
 ---
 
