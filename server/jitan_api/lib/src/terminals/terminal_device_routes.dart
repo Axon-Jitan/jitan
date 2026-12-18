@@ -17,6 +17,8 @@ import 'terminal_repository.dart';
 /// - `GET /terminal/me`: the tablet's regular check-in.
 /// - `POST /terminal/scan` (`TerminalScanRequest`).
 /// - `POST /terminal/switch` (`TerminalSwitchRequest`).
+/// - `POST /terminal/switch/undo` (`TerminalUndoRequest`): takes back the
+///   switch just made.
 /// - `POST /terminal/projects` (`TerminalProjectsRequest`): the active
 ///   projects that match a search, for the employee whose QR it carries.
 ///
@@ -31,6 +33,7 @@ class TerminalDeviceRoutes {
     ..get('/terminal/me', _me)
     ..post('/terminal/scan', _scan)
     ..post('/terminal/switch', _switch)
+    ..post('/terminal/switch/undo', _undo)
     ..post('/terminal/projects', _projects);
 
   Future<Response> _pair(Request request) async {
@@ -48,6 +51,11 @@ class TerminalDeviceRoutes {
   Future<Response> _switch(Request request) async {
     final terminal = await _terminal(request);
     return _answer((await _service.switchTo(terminal, await _read(request, TerminalSwitchRequest.fromJson))).toJson());
+  }
+
+  Future<Response> _undo(Request request) async {
+    final terminal = await _terminal(request);
+    return _answer((await _service.undoSwitch(terminal, await _read(request, TerminalUndoRequest.fromJson))).toJson());
   }
 
   Future<Response> _projects(Request request) async {

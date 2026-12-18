@@ -28,10 +28,11 @@ abstract final class TerminalTextKeys {
   static const backSoon = 'tablet.backSoon';
   static const change = 'tablet.change';
   static const chooseTitle = 'tablet.choose.title';
-  static const chooseNow = 'tablet.choose.now';
   static const choose = 'tablet.choose';
   static const noProject = 'tablet.project.none';
-  static const chooseAnother = 'tablet.choose.another';
+  static const chooseNoProject = 'tablet.choose.noProject';
+  static const chooseSaving = 'tablet.choose.saving';
+  static const undo = 'tablet.undo';
   static const chooseAnotherHint = 'tablet.choose.anotherHint';
   static const findHint = 'tablet.find.hint';
   static const findNone = 'tablet.find.none';

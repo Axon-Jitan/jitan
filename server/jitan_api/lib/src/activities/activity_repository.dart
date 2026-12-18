@@ -112,6 +112,13 @@ class ActivityRepository {
     return byUser;
   }
 
+  /// Takes [userId]'s activity row out: switched off and marked, never
+  /// deleted.
+  Future<void> switchOff(SqlExecutor tx, {required int userId, required int id}) => tx.execute(
+    'UPDATE tblTimeReg SET timeRegActive = 0, timeRegMFD = 1 WHERE timeRegID = :id AND userID = :user',
+    {'id': id, 'user': userId},
+  );
+
   /// Adds an activity row; `timeRegManualEntry = 0`, it is what happened.
   Future<int> insert(SqlExecutor tx, {required int userId, required int typeId, required DateTime at, int? addressId}) async =>
       (await tx.execute(

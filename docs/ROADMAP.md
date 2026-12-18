@@ -671,10 +671,25 @@ Successful outcomes: `Checked in`, `Checked out`.
 
 A later scan the same day asks **"Check out, or change project?"** (product owner, 2026-12-18,
 Figma `1803:2`): Check out ends the day at the scan's moment; Change project opens their
-projects, where "Stop working on it" leaves them checked in on no project. Without an answer
+projects, where "No project" leaves them checked in on none. Without an answer
 nothing changes and the next scan asks again. Someone with no project to choose is checked out at
 once. Checking in stays 10 seconds, and a touch stops the countdown so there is time to tap
 Change. Projects are closed in SAP, never at the tablet (D41).
+
+**"What are you working on?"** (product owner, 2026-12-18, Figma `1824:2`): the choices are the
+screen. One large tile each, three across: their five most recent projects, Transport, and "No
+project" while they are on one. What they are on is not a tile: it is the line under the
+question ("Disan · on Cooling towers since 08:02") and the Keep button. The touched tile says
+"Saving…" and the rest step back until the server answers. "Search all projects" opens an
+ordinary field with Cancel and the matches two across, the typed letters bold, so eight show
+above the keyboard. A line along the bottom edge shows the 30 seconds the question waits.
+
+The result ("You're now working on …", "You've stopped working on …") stays 10 seconds and has
+**Undo**, so a mis-tap is put right without scanning again: `POST /terminal/switch/undo` switches
+the mistaken activity row off (`timeRegActive = 0, timeRegMFD = 1`; never deleted), audited as
+`time.activity.switch_undone`, only while it is still their latest activity and never what the
+day started on. They are then on what they were on before, from when that began, and the
+question is there again.
 
 Grouped errors:
 

@@ -127,6 +127,38 @@ class ActivityService {
     return mine(userId);
   }
 
+  /// Takes back the switch made at [at] by mistake (the tablet's Undo,
+  /// product owner 2026-12-18): its row is switched off, never deleted, so
+  /// they are on what they were on before, from when that began. Only while
+  /// that switch is still their latest activity. What the day started on is
+  /// not a switch and stays. Anything else, and the same undo again, changes
+  /// nothing.
+  Future<MyActivity> undoSwitch(int userId, DateTime at) async {
+    final moment = _toSecond(at);
+    await _transactions.transaction((tx) async {
+      await _writes.lockUser(tx, userId);
+      final (from, to) = _todayBounds();
+      final latest = (await _activities.between(tx, userId, from, to)).lastOrNull;
+      if (latest == null || latest.at != moment) return;
+      final boundaries = (await _activities.boundaries(tx, [userId], from, to))[userId] ?? const [];
+      if (boundaries.any((b) => b.isStart && b.at == moment)) return;
+      await _activities.switchOff(tx, userId: userId, id: latest.id);
+      await _audit.record(
+        tx,
+        AuditEvent(
+          type: AuditEventType.activitySwitchUndone,
+          actorUserId: userId,
+          references: {
+            EventLogReference.user: userId,
+            EventLogReference.timeReg: latest.id,
+            EventLogReference.address: ?latest.addressId,
+          },
+        ),
+      );
+    });
+    return mine(userId);
+  }
+
   /// On Automatic: left one location and stayed at another (D40). It is a
   /// trip when one end is a client project of theirs; moving between other
   /// workplaces simply continues the day. What they registered themselves

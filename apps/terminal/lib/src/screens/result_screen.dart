@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-import '../l10n/terminal_text_keys.dart';
 import '../widgets/terminal_styles.dart';
+import '../widgets/time_left.dart';
 
 /// It went through (Figma `1754:2`, `1754:29`): the screen is dark, one thing
 /// is very large and set to the left, and what else there is to know stays
@@ -18,6 +18,7 @@ class ResultScreen extends StatelessWidget {
     this.timeLabel,
     this.detail,
     this.below,
+    this.action,
   });
 
   /// The one large thing: a greeting, or the project they are now on.
@@ -36,6 +37,9 @@ class ResultScreen extends StatelessWidget {
 
   /// Under a hairline: the project they are on, with Change.
   final Widget? below;
+
+  /// Beside [detail], at the right: Undo (Figma `1824:137`).
+  final Widget? action;
 
   /// How long before the camera is back; `null` once a touch stopped it.
   final Duration? returnsIn;
@@ -101,7 +105,24 @@ class ResultScreen extends StatelessWidget {
                   ],
                 ],
               ),
-              if (detail case final detail?) ...[
+              if (action case final action?) ...[
+                // The button is taller than the line it sits on.
+                SizedBox(height: largeTime ? 10 : 0),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        detail ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TerminalStyles.lead.copyWith(color: JitanColors.surface.withValues(alpha: 0.72)),
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+                    action,
+                  ],
+                ),
+              ] else if (detail case final detail?) ...[
                 SizedBox(height: largeTime ? 26 : 16),
                 Text(detail, style: TerminalStyles.lead.copyWith(color: JitanColors.surface.withValues(alpha: 0.72))),
               ],
@@ -115,33 +136,9 @@ class ResultScreen extends StatelessWidget {
           ),
           ),
         ),
-        if (returnsIn case final time?) Positioned(left: 0, right: 0, bottom: 0, child: _TimeLeft(time: time)),
+        if (returnsIn case final time?)
+          Positioned(left: 0, right: 0, bottom: 0, child: TimeLeft(time: time, onDark: true)),
       ],
     );
   }
-}
-
-/// The fine line along the bottom edge that runs out before the camera is
-/// back.
-class _TimeLeft extends StatelessWidget {
-  const _TimeLeft({required this.time});
-
-  final Duration time;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: context.t(TerminalTextKeys.backSoon),
-    child: SizedBox(
-      height: 6,
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 1, end: 0),
-        duration: time,
-        builder: (context, left, _) => LinearProgressIndicator(
-          value: left,
-          backgroundColor: JitanColors.surface.withValues(alpha: 0.12),
-          color: JitanColors.surface.withValues(alpha: 0.9),
-        ),
-      ),
-    ),
-  );
 }

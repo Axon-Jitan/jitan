@@ -36,6 +36,9 @@ class TerminalController extends ChangeNotifier {
   /// 2026-12-18). A touch stops it ([hold]).
   static const checkedInFor = Duration(seconds: 10);
 
+  /// A changed project stays this long: time to see it and to tap Undo.
+  static const projectResultFor = Duration(seconds: 10);
+
   /// A screen that waits for a choice goes back to the camera after this
   /// long untouched, so a shared tablet isn't left on someone's name.
   static const choiceIdleFor = Duration(seconds: 30);
@@ -249,7 +252,7 @@ class TerminalController extends ChangeNotifier {
     }
   }
 
-  /// "Another project": every active project, the first of them at once.
+  /// "Search all projects": every active project, the first of them at once.
   void anotherProject() {
     final view = _view;
     if (view is! ChoosingProject) return;
@@ -311,16 +314,59 @@ class TerminalController extends ChangeNotifier {
     _search?.cancel();
     _setBusy(true);
     try {
-      final changed = await _api.switchTo(
-        TerminalSwitchRequest(qrCode: qrCode, kind: kind, at: _clock().toUtc(), projectId: projectId),
-      );
+      final at = _clock().toUtc();
+      final changed = await _api.switchTo(TerminalSwitchRequest(qrCode: qrCode, kind: kind, at: at, projectId: projectId));
       // Says what they are on now, then the camera is back.
-      _show(stopping == null ? ProjectChanged(changed) : ProjectStopped(changed, stopping));
-      _returnIn(resultFor);
+      final made = (qrCode: qrCode, at: at, before: result);
+      _show(stopping == null ? ProjectChanged(changed, made) : ProjectStopped(changed, stopping, made));
+      _returnIn(projectResultFor);
     } on ApiClientException catch (e) {
       if (e.statusCode == 401) return await _disconnected();
       _show(ChoosingProject(result, qrCode, failed: true));
       _returnIn(choiceIdleFor);
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  /// Undo on the result: the switch just made is taken back, and the
+  /// question is there again with what they are on, so a mis-tap is put
+  /// right without another scan.
+  Future<void> undoSwitch() async {
+    final view = _view;
+    final made = switch (view) {
+      ProjectChanged(:final made) || ProjectStopped(:final made) => made,
+      _ => null,
+    };
+    if (made == null || _busy) return;
+    _back?.cancel();
+    _setBusy(true);
+    try {
+      final now = await _api.undoSwitch(TerminalUndoRequest(qrCode: made.qrCode, at: made.at));
+      final before = made.before;
+      _show(
+        ChoosingProject(
+          // On nothing again: checked in since when they were, not since now.
+          TerminalScanResult(
+            outcome: before.outcome,
+            timeLocal: before.timeLocal,
+            firstName: now.firstName ?? before.firstName,
+            current: now.current,
+            projects: now.projects,
+            canChoose: now.canChoose,
+          ),
+          made.qrCode,
+        ),
+      );
+      _returnIn(choiceIdleFor);
+    } on ApiClientException catch (e) {
+      if (e.statusCode == 401) return await _disconnected();
+      _show(switch (view) {
+        ProjectChanged(:final result) => ProjectChanged(result, made, undoFailed: true),
+        ProjectStopped(:final result, :final projectName) => ProjectStopped(result, projectName, made, undoFailed: true),
+        _ => view,
+      });
+      _returnIn(projectResultFor);
     } finally {
       _setBusy(false);
     }

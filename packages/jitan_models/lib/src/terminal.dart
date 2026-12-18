@@ -344,6 +344,24 @@ class TerminalSwitchRequest {
   String toString() => 'TerminalSwitchRequest(<redacted>)';
 }
 
+/// Body of `POST /terminal/switch/undo`: Undo, right after a switch made by
+/// mistake. [at] is the moment of that switch, as the tablet sent it. The
+/// Terminal QR proves who it is for, as the switch did.
+class TerminalUndoRequest {
+  const TerminalUndoRequest({required this.qrCode, required this.at});
+
+  factory TerminalUndoRequest.fromJson(Map<String, Object?> json) =>
+      TerminalUndoRequest(qrCode: json.readString('qrCode'), at: _moment(json, TerminalScanRequest.fieldAt));
+
+  final String qrCode;
+  final DateTime at;
+
+  Map<String, Object?> toJson() => {'qrCode': qrCode, TerminalScanRequest.fieldAt: at.toUtc().toIso8601String()};
+
+  @override
+  String toString() => 'TerminalUndoRequest(<redacted>)';
+}
+
 /// Body of `POST /terminal/projects`: "Another project", the search of every
 /// active project. The Terminal QR proves who is choosing, as the scan did.
 class TerminalProjectsRequest {

@@ -35,7 +35,6 @@ abstract final class TerminalStyles {
   static final body = _base.copyWith(fontSize: 30, color: JitanColors.inkMuted, height: 1.25);
   static final hint = _base.copyWith(fontSize: 24, color: JitanColors.inkMuted, height: 1.3);
   static final small = _base.copyWith(fontSize: 18, color: JitanColors.inkMuted);
-  static final cardTitle = _base.copyWith(fontSize: 28, fontWeight: FontWeight.w600, height: 1.15);
 
   /// "Check out" and "Change project": two answers read from a step away.
   static final answer = _base.copyWith(fontSize: 52, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -1);
@@ -43,8 +42,14 @@ abstract final class TerminalStyles {
   static final rowTitle = _base.copyWith(fontSize: 30, fontWeight: FontWeight.w600);
   static final rowDetail = _base.copyWith(fontSize: 22, color: JitanColors.inkMuted);
 
-  /// Under a project card's name (Figma `1751:24`).
-  static final cardDetail = _base.copyWith(fontSize: 20, color: JitanColors.inkMuted, height: 1.2);
-  static final tag = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w600);
+  /// "What are you working on?" and its choices (Figma `1824:3`).
+  static final question = _base.copyWith(fontSize: 56, fontWeight: FontWeight.w600, height: 1.2, letterSpacing: -1.4);
+  static final choiceTitle = _base.copyWith(fontSize: 30, fontWeight: FontWeight.w600, height: 1.2, letterSpacing: -0.5);
+  static final choiceDetail = _base.copyWith(fontSize: 24, color: JitanColors.inkMuted, height: 1.2);
+
+  /// A project found by searching (Figma `1824:155`).
+  static final foundTitle = _base.copyWith(fontSize: 26, height: 1.2, letterSpacing: -0.3);
+  static final foundDetail = _base.copyWith(fontSize: 20, color: JitanColors.inkMuted, height: 1.2);
+  static final searchText = _base.copyWith(fontSize: 28, height: 1.25);
   static final button = _base.copyWith(fontSize: 24, fontWeight: FontWeight.w600);
 }

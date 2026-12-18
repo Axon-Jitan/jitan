@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:terminal/src/flow/terminal_controller.dart';
+import 'package:terminal/src/screens/choose_project_screen.dart';
 
 import 'support/fakes.dart';
 
@@ -356,7 +359,14 @@ void main() {
       expect(find.text('Clean the workshop'), findsOneWidget);
       expect(find.text('Our workshop · Almeco'), findsOneWidget);
       expect(find.text('Transport'), findsOneWidget);
-      expect(find.text('Now'), findsOneWidget, reason: 'only the project they are on is marked');
+      expect(find.textContaining('Disan · on Cooling towers since '), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(ChooseProjectScreen), matching: find.text('Cooling towers')),
+        findsNothing,
+        reason: 'what they are on is the line and Keep, not a choice',
+      );
+      expect(find.text('Keep Cooling towers'), findsOneWidget);
+      expect(find.text('No project'), findsOneWidget);
 
       await tester.pump(TerminalController.resultFor * 2);
       expect(find.text('What are you working on?'), findsOneWidget);
@@ -379,8 +389,9 @@ void main() {
       expect(find.text('Our workshop · Almeco'), findsOneWidget);
       expect(find.text('from'), findsOneWidget);
       expect(find.text('09:42'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
 
-      await tester.pump(TerminalController.resultFor);
+      await tester.pump(TerminalController.projectResultFor);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
       await leave(tester);
@@ -417,6 +428,68 @@ void main() {
       await leave(tester);
     });
 
+    testWidgets('the touched choice says Saving… until the server answers', (tester) async {
+      final h = await choosing(tester);
+      h.api.switched = scanResult(TerminalScanOutcome.checkedIn, project: workshop);
+      final answer = h.api.holdSwitch = Completer<void>();
+
+      await tester.tap(find.text('Clean the workshop'));
+      await tester.pump();
+      expect(find.text('Saving…'), findsOneWidget);
+      expect(find.text('Our workshop · Almeco'), findsNothing);
+      await tester.tap(find.text('Transport'), warnIfMissed: false);
+      await tester.pump();
+      expect(h.api.switches, hasLength(1), reason: 'nothing else can be chosen meanwhile');
+
+      answer.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Saving…'), findsNothing);
+      await leave(tester);
+    });
+
+    testWidgets('Undo takes the switch back at its own moment, and asks again with what they are on (Figma 1824:137)', (tester) async {
+      final h = await choosing(tester);
+      h.api.switched = scanResult(TerminalScanOutcome.checkedIn, project: workshop);
+      await tester.tap(find.text('Clean the workshop'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      h.api.undone = scanResult(TerminalScanOutcome.checkedIn);
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final (made, undone) = (h.api.switches.single, h.api.undos.single);
+      expect((undone.qrCode, undone.at), (made.qrCode, made.at));
+      expect(find.text('What are you working on?'), findsOneWidget);
+      expect(find.textContaining('Disan · on Cooling towers since '), findsOneWidget);
+      expect(h.api.switches, hasLength(1), reason: 'nothing else is sent');
+
+      await tester.pump(TerminalController.choiceIdleFor);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('an Undo that fails says so and can be tapped again', (tester) async {
+      final h = await choosing(tester);
+      h.api.switched = scanResult(TerminalScanOutcome.checkedIn, project: workshop);
+      await tester.tap(find.text('Clean the workshop'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      h.api.failUndo = const ApiClientException.network('offline');
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('That could not be saved. Try again.'), findsOneWidget);
+      expect(find.text('Clean the workshop'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+      await leave(tester);
+    });
+
     testWidgets('a switch that fails says so and stays', (tester) async {
       final h = await choosing(tester);
       h.api.failSwitch = const ApiClientException.network('offline');
@@ -441,7 +514,7 @@ void main() {
       return h;
     }
 
-    testWidgets('someone with no project yet is offered Choose, then Transport and Another project (Figma 1751:2)', (tester) async {
+    testWidgets('someone with no project yet is offered Choose, then Transport and the search (Figma 1824:103)', (tester) async {
       final h = await newcomer(tester);
 
       expect(find.text('No project yet'), findsOneWidget);
@@ -452,9 +525,9 @@ void main() {
 
       expect(find.text('What are you working on?'), findsOneWidget);
       expect(find.text('Transport'), findsOneWidget);
-      expect(find.text('Another project'), findsOneWidget);
       expect(find.text('Search all projects'), findsOneWidget);
-      expect(find.text('Now'), findsNothing);
+      expect(find.text('No project'), findsNothing, reason: 'nothing to stop');
+      expect(find.text('Disan · checked in since 09:42, no project yet'), findsOneWidget);
       expect(find.text('Keep it as it is'), findsOneWidget);
       expect(h.api.searches, isEmpty, reason: 'nothing is searched until they ask');
       await leave(tester);
@@ -472,15 +545,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.textContaining('Site '), findsNWidgets(4));
-      expect(find.text('Cooling towers'), findsOneWidget);
+      expect(find.text('Keep Cooling towers'), findsOneWidget);
       await leave(tester);
     });
 
-    testWidgets('the search lists projects at once, searches when the typing pauses, and a tap switches with the QR (Figma 1751:71)', (tester) async {
+    testWidgets('the search lists projects at once, searches when the typing pauses, and a tap switches with the QR (Figma 1824:155)', (tester) async {
       final h = await newcomer(tester);
       await tester.tap(find.text('Choose'));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Another project'));
+      await tester.tap(find.text('Search all projects'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -506,18 +579,18 @@ void main() {
       expect(h.api.switches.single.kind, ActivityKind.clientOnSite);
       expect(h.api.switches.single.qrCode, 'employee-qr');
       expect(find.text('You’re now working on'), findsOneWidget, reason: 'says what was stored');
-      await tester.pump(TerminalController.resultFor);
+      await tester.pump(TerminalController.projectResultFor);
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
       await leave(tester);
     });
 
-    testWidgets('nothing found and a failed search say so; Back returns to their own projects', (tester) async {
+    testWidgets('nothing found and a failed search say so; Cancel returns to their own projects', (tester) async {
       final h = await newcomer(tester);
       await tester.tap(find.text('Choose'));
       await tester.pump(const Duration(milliseconds: 300));
       h.api.found = const [];
-      await tester.tap(find.text('Another project'));
+      await tester.tap(find.text('Search all projects'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('No project found'), findsOneWidget);
@@ -528,7 +601,7 @@ void main() {
       await tester.pump();
       expect(find.text('That could not be loaded. Try again.'), findsOneWidget);
 
-      await tester.tap(find.text('Back'));
+      await tester.tap(find.text('Cancel'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('What are you working on?'), findsOneWidget);
       await leave(tester);
@@ -538,12 +611,12 @@ void main() {
       final h = await newcomer(tester);
       await tester.tap(find.text('Choose'));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.text('Another project'));
+      await tester.tap(find.text('Search all projects'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 20));
       await tester.enterText(find.byType(TextField), 'r');
       await tester.pump(const Duration(seconds: 20));
-      expect(find.text('Search by name or number'), findsOneWidget, reason: 'typing starts the wait again');
+      expect(find.byType(TextField), findsOneWidget, reason: 'typing starts the wait again');
 
       await tester.pump(TerminalController.searchIdleFor);
       await tester.pump(const Duration(milliseconds: 300));
@@ -580,14 +653,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull, reason: 'choose');
 
-        await tester.tap(find.text('Another project'));
+        await tester.tap(find.text('Search all projects'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull, reason: 'search');
         tester.view.viewInsets = FakeViewPadding(bottom: size.height * 0.42);
         await tester.pump();
         expect(tester.takeException(), isNull, reason: 'search with the keyboard up');
-        expect(find.text('Back').hitTestable(), findsOneWidget, reason: 'Back stays above the keyboard');
+        expect(find.text('Cancel').hitTestable(), findsOneWidget, reason: 'Cancel stays above the keyboard');
         tester.view.resetViewInsets();
         await leave(tester);
 

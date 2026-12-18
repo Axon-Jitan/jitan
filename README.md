@@ -104,7 +104,7 @@ dart run bin/server.dart
 - `POST /me/activity/trip`: on Automatic, left one location and stayed at another (D40)
 - `GET /terminal-options`, `GET`/`POST /terminals`, `GET`/`PUT /terminals/{terminalId}`,
   `POST …/{terminalId}/deactivate`, `/reactivate`, `/pairing-qr`: HR/Admin (no remove: a tablet no longer used is deactivated)
-- `POST /terminal/pair`, `GET /terminal/me`, `POST /terminal/scan`, `POST /terminal/switch`, `POST /terminal/projects` (search of the active projects for the employee whose QR it carries): the tablet itself
+- `POST /terminal/pair`, `GET /terminal/me`, `POST /terminal/scan`, `POST /terminal/switch`, `POST /terminal/switch/undo` (takes back the switch just made), `POST /terminal/projects` (search of the active projects for the employee whose QR it carries): the tablet itself
 - `GET /dashboard?from=&to=` (at most 366 days): today, the totals and the period, per the Dashboard page
 - `GET /reports/hours?month=yyyy-MM&company=`: each employee's month (planned, registered, days to
   review, their days). Calculated when opened, never stored

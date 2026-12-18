@@ -35,6 +35,10 @@ class TerminalDeviceApi {
   Future<TerminalScanResult> switchTo(TerminalSwitchRequest request) async =>
       _result(await _transport.postJson('terminal/switch', request.toJson()));
 
+  /// Undo, right after a switch made by mistake: what they are on again.
+  Future<TerminalScanResult> undoSwitch(TerminalUndoRequest request) async =>
+      _result(await _transport.postJson('terminal/switch/undo', request.toJson()));
+
   /// "Another project": the active projects that match [request]'s search.
   Future<TerminalProjectList> projects(TerminalProjectsRequest request) async {
     final json = await _transport.postJson('terminal/projects', request.toJson());

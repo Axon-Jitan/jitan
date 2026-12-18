@@ -537,6 +537,50 @@ void main() {
       expect(moved.current?.kind, ActivityKind.transport);
     });
 
+    test('Undo takes back the switch just made: its row is switched off, never deleted, and audited', () async {
+      if (!activitiesHere) return markTestSkipped('The proposed activity tables are not here.');
+      final terminal = await tablet();
+      final (user, qr) = await newEmployee();
+      final started = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(10)));
+      await device.switchTo(terminal, TerminalSwitchRequest(qrCode: qr, kind: ActivityKind.transport, at: moment(3)));
+
+      await expectLater(
+        device.undoSwitch(terminal, TerminalUndoRequest(qrCode: 'not-a-jitan-qr', at: moment(3))),
+        refusedWith(400, 'qr_not_recognised'),
+      );
+      final other = await device.undoSwitch(terminal, TerminalUndoRequest(qrCode: qr, at: moment(4)));
+      expect(other.current?.kind, ActivityKind.transport, reason: 'only the switch of that moment');
+
+      final back = await device.undoSwitch(terminal, TerminalUndoRequest(qrCode: qr, at: moment(3)));
+      expect(back.current?.kind, started.current?.kind);
+      expect(back.current?.since, started.current?.since, reason: 'from when that began');
+
+      final rows = await db.query(
+        'SELECT r.timeRegID, r.timeRegActive, r.timeRegMFD FROM tblTimeReg r '
+        'JOIN tblTimeRegType t ON t.timeRegTypeID = r.timeRegTypeID '
+        'WHERE r.userID = :u AND t.timeRegTypeName = :type',
+        {'u': user, 'type': ActivityRepository.transportType},
+      );
+      expect(rows, hasLength(1), reason: 'the row stays');
+      expect(rows.single.readBool('timeRegActive'), isFalse);
+      expect(rows.single.readBool('timeRegMFD'), isTrue);
+      final audited = await db.query(
+        'SELECT COUNT(*) AS n FROM tblEventLog WHERE userIDInit = :u AND timeRegID = :r',
+        {'u': user, 'r': rows.single.readInt('timeRegID')},
+      );
+      expect(audited.single.readInt('n'), 2, reason: 'the switch, and taking it back');
+
+      // The same undo again, and the moment the day started: nothing changes.
+      await device.undoSwitch(terminal, TerminalUndoRequest(qrCode: qr, at: moment(3)));
+      final still = await device.undoSwitch(terminal, TerminalUndoRequest(qrCode: qr, at: moment(10)));
+      expect(still.current?.since, started.current?.since);
+      final after = await db.query(
+        'SELECT COUNT(*) AS n FROM tblTimeReg WHERE userID = :u AND timeRegActive = 0 AND timeRegMFD = 1',
+        {'u': user},
+      );
+      expect(after.single.readInt('n'), 1);
+    });
+
     test('someone with no project yet can still choose: every active project is searched for them, never by a stranger', () async {
       if (!activitiesHere) return markTestSkipped('The proposed activity tables are not here.');
       final terminal = await tablet();

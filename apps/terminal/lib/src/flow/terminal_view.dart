@@ -57,7 +57,7 @@ class CheckOutOrProject extends TerminalView {
   final TerminalScanRequest scan;
 }
 
-/// What are you working on? (Figma `1494:65`).
+/// What are you working on? (Figma `1824:3`).
 class ChoosingProject extends TerminalView {
   const ChoosingProject(this.result, this.qrCode, {this.failed = false});
 
@@ -66,24 +66,34 @@ class ChoosingProject extends TerminalView {
   final bool failed;
 }
 
-/// "You're now working on …" (Figma `1754:2`), right after a project was
-/// chosen: what the server stored, and from when.
+/// What Undo needs to take a switch back (Figma `1824:137`): who it was for,
+/// the moment it was made, and what they were choosing from. In memory only
+/// as long as the result shows.
+typedef SwitchMade = ({String qrCode, DateTime at, TerminalScanResult before});
+
+/// "You're now working on …" (Figma `1754:2`, `1824:137`), right after a
+/// project was chosen: what the server stored, and from when. [undoFailed]:
+/// Undo could not be sent.
 class ProjectChanged extends TerminalView {
-  const ProjectChanged(this.result);
+  const ProjectChanged(this.result, this.made, {this.undoFailed = false});
 
   final TerminalScanResult result;
+  final SwitchMade made;
+  final bool undoFailed;
 }
 
 /// "You've stopped working on …" (Figma `1803:67`): still checked in, on no
 /// project from [result]'s time.
 class ProjectStopped extends TerminalView {
-  const ProjectStopped(this.result, this.projectName);
+  const ProjectStopped(this.result, this.projectName, this.made, {this.undoFailed = false});
 
   final TerminalScanResult result;
   final String projectName;
+  final SwitchMade made;
+  final bool undoFailed;
 }
 
-/// "Another project" (Figma `1751:71`): every active project, searched.
+/// The search of every active project (Figma `1824:155`).
 /// [matches] is `null` while the first ones are on their way.
 class FindingProject extends TerminalView {
   const FindingProject(this.result, this.qrCode, {this.matches, this.failed = false});

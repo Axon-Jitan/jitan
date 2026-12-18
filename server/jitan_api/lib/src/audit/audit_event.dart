@@ -172,6 +172,10 @@ enum AuditEventType {
   /// The employee switched activity, project or company; the day goes on.
   activitySwitched('time.activity.switched'),
 
+  /// The employee took back a switch made by mistake (the tablet's Undo):
+  /// its row was switched off, and they are on what they were on before.
+  activitySwitchUndone('time.activity.switch_undone'),
+
   /// A visitor checked in at a tablet; no employee did this, so no actor.
   visitorCheckedIn('visitor.checked_in'),
 

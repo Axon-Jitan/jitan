@@ -154,6 +154,17 @@ class TerminalDeviceService {
     return _result(owner, TerminalScanOutcome.checkedIn, at);
   }
 
+  /// Undo, right after a switch made by mistake: they are on what they were
+  /// on before. Answers what they are on now, also when there was nothing
+  /// left to take back.
+  Future<TerminalScanResult> undoSwitch(TerminalRow terminal, TerminalUndoRequest request) async {
+    final at = _toSecond(request.at);
+    final owner = await _ownerAt(terminal, request.qrCode, at);
+    final activities = _activities ?? (throw const ApiException.notFound('Switching is not available.'));
+    await activities.undoSwitch(owner.id, at);
+    return _result(owner, TerminalScanOutcome.checkedIn, at);
+  }
+
   /// [mine] when already read for this answer: a scan changes the day, not
   /// the activities.
   Future<TerminalScanResult> _result(QrOwner owner, TerminalScanOutcome outcome, DateTime at, {MyActivity? mine}) async {

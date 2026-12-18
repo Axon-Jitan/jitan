@@ -124,6 +124,14 @@ class _TerminalAppState extends State<TerminalApp> {
 
   String _place(BuildContext context) => widget.controller.terminal?.name ?? context.t(TerminalTextKeys.newTablet);
 
+  /// Undo on a changed project (Figma `1824:137`): a mis-tap is put right
+  /// without scanning again.
+  Widget _undo(BuildContext context) => TerminalButton(
+    kind: TerminalButtonKind.onDark,
+    label: context.t(TerminalTextKeys.undo),
+    onPressed: widget.controller.busy ? null : widget.controller.undoSwitch,
+  );
+
   Widget _screen(BuildContext context) {
     final controller = widget.controller;
     return switch (controller.view) {
@@ -135,24 +143,28 @@ class _TerminalAppState extends State<TerminalApp> {
         // Shared by every company (GAP-09): the tablet says only its name.
         detail: context.t(TerminalTextKeys.readyPlace, args: {'terminal': terminal.name}),
       ),
-      ProjectChanged(:final result) => ResultScreen(
-        returnsIn: TerminalController.resultFor,
+      ProjectChanged(:final result, :final undoFailed) => ResultScreen(
+        returnsIn: controller.busy ? null : TerminalController.projectResultFor,
         label: context.t(TerminalTextKeys.nowWorkingOn),
         timeLabel: context.t(TerminalTextKeys.from),
         time: result.timeLocal,
         title: result.current?.project?.name ?? context.t(TerminalTextKeys.transport),
-        detail: switch (result.current?.project) {
-          final project? => ProjectText.detail(context, project),
-          null => null,
-        },
+        detail: undoFailed
+            ? context.t(TerminalTextKeys.chooseFailed)
+            : switch (result.current?.project) {
+                final project? => ProjectText.detail(context, project),
+                null => null,
+              },
+        action: _undo(context),
       ),
-      ProjectStopped(:final result, :final projectName) => ResultScreen(
-        returnsIn: TerminalController.resultFor,
+      ProjectStopped(:final result, :final projectName, :final undoFailed) => ResultScreen(
+        returnsIn: controller.busy ? null : TerminalController.projectResultFor,
         label: context.t(TerminalTextKeys.stoppedWorkingOn),
         timeLabel: context.t(TerminalTextKeys.stoppedAt),
         time: result.timeLocal,
         title: projectName,
-        detail: context.t(TerminalTextKeys.stillCheckedIn),
+        detail: context.t(undoFailed ? TerminalTextKeys.chooseFailed : TerminalTextKeys.stillCheckedIn),
+        action: _undo(context),
       ),
       Scanning(:final unreadable) => ScanHomeScreen(
         camera: widget.camera,
@@ -192,6 +204,7 @@ class _TerminalAppState extends State<TerminalApp> {
         onKeep: controller.backToCamera,
         onOther: controller.anotherProject,
         onStop: controller.stopProject,
+        returnsIn: TerminalController.choiceIdleFor,
       ),
       FindingProject(:final matches, :final failed) => FindProjectScreen(
         matches: matches,

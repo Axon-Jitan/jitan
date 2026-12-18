@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -73,6 +74,9 @@ class FakeDeviceApi implements TerminalDeviceApi {
   /// What a switch answers; the scan's answer when not set.
   TerminalScanResult? switched;
 
+  /// A switch waits for this before it answers.
+  Completer<void>? holdSwitch;
+
   @override
   Future<TerminalInfo> me() async {
     if (failMe case final failure?) throw failure;
@@ -103,8 +107,22 @@ class FakeDeviceApi implements TerminalDeviceApi {
   @override
   Future<TerminalScanResult> switchTo(TerminalSwitchRequest request) async {
     switches.add(request);
+    if (holdSwitch case final hold?) await hold.future;
     if (failSwitch case final failure?) throw failure;
     return switched ?? result;
+  }
+
+  final undos = <TerminalUndoRequest>[];
+  ApiClientException? failUndo;
+
+  /// What an undo answers; the scan's answer when not set.
+  TerminalScanResult? undone;
+
+  @override
+  Future<TerminalScanResult> undoSwitch(TerminalUndoRequest request) async {
+    undos.add(request);
+    if (failUndo case final failure?) throw failure;
+    return undone ?? result;
   }
 
   final visitorsIn = <VisitCheckInRequest>[];
