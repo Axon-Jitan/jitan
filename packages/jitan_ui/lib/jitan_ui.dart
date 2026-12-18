@@ -36,6 +36,7 @@ export 'src/components/jitan_secondary_button.dart';
 export 'src/components/jitan_segmented_switch.dart';
 export 'src/components/jitan_select_field.dart';
 export 'src/components/jitan_settings_card.dart';
+export 'src/components/jitan_side_scroll.dart';
 export 'src/components/jitan_sliver_table.dart';
 export 'src/components/jitan_status_label.dart';
 export 'src/components/jitan_status_pill.dart';

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'jitan_side_scroll.dart';
 import '../theme/jitan_colors.dart';
 import '../theme/jitan_dimensions.dart';
 import '../theme/jitan_text_styles.dart';
@@ -14,10 +15,16 @@ class JitanTableColumn {
     required this.flex,
     this.align = JitanColumnAlign.start,
     this.endInset = 0,
+    this.minWidth,
   });
 
   final String label;
   final int flex;
+
+  /// The narrowest it stays readable. When every column of a
+  /// [JitanSliverTable] has one and they don't all fit, they keep it and all
+  /// but the first slide sideways ([JitanSideScrollRow]).
+  final double? minWidth;
 
   /// Names and text: start. Numbers: as the module's design says. Actions:
   /// end (the rightmost column).
@@ -201,22 +208,43 @@ class _JitanTappableRowState extends State<JitanTappableRow> {
 /// The warm-gray heading row of a [JitanDataTable], on its own so a page
 /// can keep it in view while the rows scroll (a pinned sliver header).
 class JitanTableHeaderRow extends StatelessWidget {
-  const JitanTableHeaderRow({super.key, required this.columns});
+  const JitanTableHeaderRow({super.key, required this.columns, this.side});
 
   final List<JitanTableColumn> columns;
 
+  /// As [JitanTableRow.side]; its bar lies over the bottom of the names.
+  final JitanSideScrollController? side;
+
   @override
-  Widget build(BuildContext context) => ColoredBox(
-        color: JitanColors.tableHeader,
-        child: JitanTableRow(
-          height: JitanDimensions.tableHeaderHeight,
-          columns: columns,
-          cells: [
-            for (final column in columns)
-              Text(column.label, style: JitanTextStyles.tableHeader, overflow: TextOverflow.ellipsis),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final side = this.side;
+    final row = JitanTableRow(
+      height: JitanDimensions.tableHeaderHeight,
+      columns: columns,
+      side: side,
+      background: JitanColors.tableHeader,
+      cells: [
+        for (final column in columns)
+          Text(column.label, style: JitanTextStyles.tableHeader, overflow: TextOverflow.ellipsis),
+      ],
+    );
+    return ColoredBox(
+      color: JitanColors.tableHeader,
+      child: side == null
+          ? row
+          : Stack(
+              children: [
+                row,
+                Positioned(
+                  left: JitanDimensions.tableHorizontalPadding,
+                  right: JitanDimensions.tableHorizontalPadding,
+                  bottom: 3,
+                  child: JitanSideScrollBar(controller: side),
+                ),
+              ],
+            ),
+    );
+  }
 }
 
 /// One row of [JitanDataTable] cells laid out by [columns] (without its
@@ -227,11 +255,20 @@ class JitanTableRow extends StatelessWidget {
     this.height = JitanDimensions.tableRowHeight,
     required this.columns,
     required this.cells,
+    this.side,
+    this.background = JitanColors.surface,
   });
 
   final double height;
   final List<JitanTableColumn> columns;
   final List<Widget> cells;
+
+  /// When every column has a [JitanTableColumn.minWidth]: the columns
+  /// after the first slide sideways under it where they don't all fit.
+  final JitanSideScrollController? side;
+
+  /// The row's colour, for the fades at the edges of what slides.
+  final Color background;
 
   static Alignment _alignment(JitanColumnAlign align) => switch (align) {
         JitanColumnAlign.start => Alignment.centerLeft,
@@ -240,7 +277,34 @@ class JitanTableRow extends StatelessWidget {
       };
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) {
+    final side = this.side;
+    if (side != null && columns.every((c) => c.minWidth != null)) {
+      return SizedBox(
+        height: height,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: JitanDimensions.tableHorizontalPadding),
+          child: JitanSideScrollGestures(
+            controller: side,
+            child: JitanSideScrollRow(
+              controller: side,
+              flexes: [for (final c in columns) c.flex],
+              minWidths: [for (final c in columns) c.minWidth!],
+              alignments: [for (final c in columns) _alignment(c.align)],
+              gap: 12,
+              background: background,
+              cells: [
+                for (final cell in cells) DefaultTextStyle.merge(overflow: TextOverflow.ellipsis, maxLines: 1, child: cell),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return _flexRow();
+  }
+
+  Widget _flexRow() => SizedBox(
         height: height,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: JitanDimensions.tableHorizontalPadding),
