@@ -669,6 +669,13 @@ Welcome
 
 Successful outcomes: `Checked in`, `Checked out`.
 
+A later scan the same day asks **"Check out, or change project?"** (product owner, 2026-12-18,
+Figma `1803:2`): Check out ends the day at the scan's moment; Change project opens their
+projects, where "Stop working on it" leaves them checked in on no project. Without an answer
+nothing changes and the next scan asks again. Someone with no project to choose is checked out at
+once. Checking in stays 10 seconds, and a touch stops the countdown so there is time to tap
+Change. Projects are closed in SAP, never at the tablet (D41).
+
 Grouped errors:
 
 - Couldn't read QR

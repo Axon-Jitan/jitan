@@ -714,7 +714,8 @@ Status: `IN PROGRESS`: built on IT's device tables (GAP-09, 2026-11-10); needs a
 
 HR manages terminals (Figma `1488:2` …, `1494:*`) and connects a tablet with a temporary QR. The
 tablet app (`apps/terminal`, Figma `1489:*`, `1494:*`) is a scanner from the first screen, so
-nobody taps anything: the first scan of the day checks in, the next checks out (D41). No offline
+nobody taps anything: the first scan of the day checks in, a later one asks "Check out, or change
+project?" when there is a project to choose, and checks out when there isn't (D41, 2026-12-18). No offline
 scanning in this version (D42). Visitors came later, on a proposed table (2026-12-16, below).
 
 The approved redesign replaces the older Terminal and HR Terminals frames. Different on purpose:
