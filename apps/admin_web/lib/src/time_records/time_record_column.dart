@@ -13,7 +13,7 @@ enum TimeRecordColumn {
   status(385, 230),
   method(130, 120),
   corrected(110, 100),
-  nonWorkReason(150, 140),
+  nonWorkReason(170, 175),
   away(100, 90),
   transport(100, 90),
   trips(70, 60),
