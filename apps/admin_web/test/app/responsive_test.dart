@@ -16,6 +16,7 @@ import 'package:admin_web/src/projects/projects_screen.dart';
 import 'package:admin_web/src/lists/lists_screen.dart';
 import 'package:admin_web/src/terminals/terminals_screen.dart';
 import 'package:admin_web/src/visitors/visitors_screen.dart';
+import 'package:admin_web/src/reports/reports_layout.dart';
 import 'package:admin_web/src/reports/reports_screen.dart';
 import 'package:admin_web/src/schedules/schedule_form_fields.dart';
 import 'package:admin_web/src/schedules/schedule_dialog.dart';
@@ -1073,5 +1074,84 @@ void main() {
       _fitsTheWindow(tester, width, 'Correction approved');
     });
   }
-}
 
+  // Customise (Figma 1807:2, 1807:1713): every column on, and the panels.
+  for (final width in _widths) {
+    testWidgets('Time records with every column, and Customise, at $width px', (tester) async {
+      final api = FakeTimeRecordsApi();
+      final companies = FakeCompaniesApi();
+      final store = MemorySessionStore()
+        ..write('jitan.timeRecords.columns', 'counted,actual,planned,worked,overUnder,lateOrEarly,status,method,corrected,nonWorkReason,away,transport,trips,kilometres,code,company,group,project');
+      await _pump(tester, width, TimeRecordsScreen(api: api, companiesApi: companies, today: () => DateTime(2026, 10, 22), store: store));
+      companies.succeed([company(7, 'Almeco Industrial Cooling Solutions')]);
+      api.succeed([
+        recordDay(
+          1,
+          'Alexandra-Marie',
+          'Vandenbroucke-Verstraete',
+          'AVV',
+          DateTime.utc(2026, 10, 21),
+          TimeRecordStatus.complete,
+          start: recordTime('08:20', rounded: '08:30'),
+          finish: recordTime('16:00', rounded: '16:00'),
+          plannedStart: '08:00',
+          plannedFinish: '16:30',
+        ).copyWith(
+          workedMinutes: 450,
+          plannedMinutes: 480,
+          lateMinutes: 20,
+          leftEarlyMinutes: 30,
+          projectName: 'Office refurbishment with a long name',
+          groups: const ['Blue collar', 'Workshop'],
+        ),
+      ]);
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Time records, every column');
+
+      if (width < customiseFrom) {
+        expect(find.text('Customise'), findsNothing, reason: 'no room beside the period and Export');
+        return;
+      }
+      await tester.tap(find.text('Customise'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'Customise Time records');
+    });
+
+    testWidgets('Reports with every column, and Customise, at $width px', (tester) async {
+      final store = MemorySessionStore()
+        ..write('jitan.reports.columns', 'planned,worked,difference,daysWorked,daysLate,noRegistration,missingFinish,corrected,travel,trips,kilometres,tripsUnknown,away,company,group,toReview');
+      final api = FakeReportsApi()
+        ..employees = [
+          HoursReportEmployee(
+            employeeId: 1,
+            firstName: 'Alexandra-Marie',
+            lastName: 'Vandenbroucke-Verstraete',
+            code: 'AVV',
+            plannedMinutes: 9600,
+            registeredMinutes: 8460,
+            daysToReview: 3,
+            days: [HoursReportDay(date: DateTime.utc(2026, 10, 21), status: TimeRecordStatus.missingFinish, start: '08:00')],
+            trips: 12,
+            distanceMetres: 214000,
+            tripsWithoutDistance: 2,
+            travelMinutes: 720,
+            daysLate: 4,
+            awayMinutes: 95,
+            companyIds: const [7],
+            groups: const ['Blue collar', 'Workshop'],
+          ),
+        ];
+      await _pump(tester, width, ReportsScreen(api: api, companiesApi: FakeCompaniesApi(), today: () => DateTime(2026, 10, 23), store: store));
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Reports, every column');
+
+      if (width < customiseFrom) {
+        expect(find.text('Customise'), findsNothing, reason: 'no room beside the period and Export');
+        return;
+      }
+      await tester.tap(find.text('Customise'));
+      await _settle(tester);
+      _fitsTheWindow(tester, width, 'Customise Reports');
+    });
+  }
+}

@@ -16,6 +16,11 @@ abstract final class ReportText {
     );
   }
 
+  /// "50m" under an hour, else as [hours]: "1h 05m".
+  static String short(BuildContext context, int minutes) => minutes.abs() < 60
+      ? context.t(AdminTextKeys.timeRecordsCellMinutes, args: {'minutes': minutes.abs()})
+      : hours(context, minutes);
+
   /// "+6h", "−1h 30m", "0h".
   static String difference(BuildContext context, int minutes) =>
       '${minutes > 0 ? '+' : minutes < 0 ? '−' : ''}${hours(context, minutes)}';

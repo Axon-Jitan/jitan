@@ -149,6 +149,7 @@ GoRouter buildAdminRouter({required AdminServices services, String? initialLocat
                 status: TimeRecordStatusFilter.fromWire(state.uri.queryParameters['status']),
                 range: _range(state.uri.queryParameters),
                 search: state.uri.queryParameters['search'],
+                store: browserSessionStore(),
               ),
             ),
           ),

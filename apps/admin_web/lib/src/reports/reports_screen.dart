@@ -6,6 +6,7 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../app/admin_routes.dart';
+import '../customise/customise_panel.dart';
 import '../employees/import/platform/file_download.dart';
 import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
@@ -14,6 +15,7 @@ import '../period/period_button.dart';
 import 'project_report_dialog.dart';
 import 'project_reports_controller.dart';
 import 'project_reports_view.dart';
+import 'report_column.dart';
 import 'report_employee_dialog.dart';
 import 'report_export.dart';
 import 'report_export_button.dart';
@@ -69,6 +71,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
   ProjectReportsController? _projects;
   ReportView _view = ReportView.employees;
   List<CompanySummary>? _companies;
+  late final _store = widget.store ?? MemorySessionStore();
+  late var _columns = ReportColumn.kept.read(_store);
+
+  /// Customise the Employees table's columns (Figma `1807:1713`).
+  void _customise() => showJitanSidePanel<void>(
+    context,
+    builder: (_) => CustomisePanel<ReportColumn>(
+      title: context.t(AdminTextKeys.reportsCustomiseTitle),
+      note: context.t(AdminTextKeys.customiseColumnsNote),
+      restoreLabel: context.t(AdminTextKeys.dashboardCustomiseRestore),
+      doneLabel: context.t(AdminTextKeys.dashboardCustomiseDone),
+      groups: ReportColumn.groups(context),
+      on: _columns,
+      defaults: ReportColumn.defaults,
+      onChanged: (on) {
+        ReportColumn.kept.save(_store, on);
+        setState(() => _columns = on);
+      },
+    ),
+  );
 
   @override
   void initState() {
@@ -193,6 +215,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 PeriodButton(period: _controller.period, today: _now, expanded: _phone(context), onChanged: _changePeriod),
                 ReportExportButton(onExcel: _exportExcel, onCsv: _exportCsv, enabled: loaded),
                 phone: _phone(context),
+                customise: MediaQuery.sizeOf(context).width < customiseFrom
+                    ? null
+                    : customiseButton(context.t(AdminTextKeys.dashboardCustomise), _customise),
               ),
             ),
             const SizedBox(height: 24),
@@ -250,6 +275,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         slivers: [
           ReportsTable(
             employees: employees,
+            columns: ReportColumn.kept.ordered(_columns),
+            companies: {for (final c in _companies ?? const <CompanySummary>[]) c.id: c.name},
             onOpen: (employee) => showReportEmployeeDialog(
               context,
               employee: employee,

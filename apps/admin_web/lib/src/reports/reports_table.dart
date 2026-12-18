@@ -4,6 +4,7 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
+import 'report_column.dart';
 import 'report_text.dart';
 
 /// One row per employee (Figma `HR / Reports V6` `1727:2`, phone
@@ -14,17 +15,30 @@ import 'report_text.dart';
 /// nobody in the list travelled (`1727:604`). Someone
 /// who never registered anything is grey, with "No registrations yet". On a
 /// phone only the name, the worked hours and a dot for days to review.
+///
+/// Figma `HR / Reports V7` (`1807:1713`; product owner, 2026-12-18): HR
+/// chooses the [columns] in Customise; Employee is always there, and a
+/// phone keeps its own three.
 class ReportsTable extends StatelessWidget {
-  const ReportsTable({super.key, required this.employees, required this.onOpen});
+  const ReportsTable({
+    super.key,
+    required this.employees,
+    required this.onOpen,
+    this.columns = const [ReportColumn.planned, ReportColumn.worked, ReportColumn.difference, ReportColumn.kilometres, ReportColumn.toReview],
+    this.companies = const {},
+  });
 
   final List<HoursReportEmployee> employees;
   final ValueChanged<HoursReportEmployee> onOpen;
 
+  /// The columns after Employee, in the table's order.
+  final List<ReportColumn> columns;
+
+  /// The names of the companies the page knows, for the Company column.
+  final Map<int, String> companies;
+
   /// Column widths proportional to Figma.
   static const _flexEmployee = 270;
-  static const _flexHours = 130;
-  static const _flexKilometres = 240;
-  static const _flexReview = 180;
   static const _flexPhoneEmployee = 150;
   static const _flexPhoneHours = 150;
   static const _flexPhoneOpen = 44;
@@ -36,57 +50,22 @@ class ReportsTable extends StatelessWidget {
     final t = TranslationScope.of(context);
     if (MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint) return _phone(context, t);
     final travelled = employees.any((e) => e.trips > 0);
+    final shown = [
+      for (final column in columns)
+        if (column != ReportColumn.kilometres || travelled) column,
+    ];
     return JitanSliverTable(
       divided: true,
       onRowTap: (i) => onOpen(employees[i]),
       hoverChevron: true,
       columns: [
         JitanTableColumn(label: t.t(AdminTextKeys.reportColumnEmployee), flex: _flexEmployee),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportPlanned), flex: _flexHours),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportRegistered), flex: _flexHours),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportDifference), flex: _flexHours),
-        if (travelled) JitanTableColumn(label: t.t(AdminTextKeys.reportColumnKilometres), flex: _flexKilometres),
-        JitanTableColumn(label: t.t(AdminTextKeys.reportColumnToReview), flex: _flexReview),
+        for (final column in shown) JitanTableColumn(label: column.title(context), flex: column.flex),
       ],
       rowCount: employees.length,
       cells: (i) {
         final e = employees[i];
-        if (!e.everRegistered) {
-          return [
-            _name(e),
-            Text(ReportText.hours(context, e.plannedMinutes), style: _muted),
-            const SizedBox.shrink(),
-            const SizedBox.shrink(),
-            if (travelled) const SizedBox.shrink(),
-            Text(context.t(AdminTextKeys.reportNoRegistrations), overflow: TextOverflow.ellipsis, style: _muted),
-          ];
-        }
-        return [
-          _name(e),
-          Text(ReportText.hours(context, e.plannedMinutes), style: JitanTextStyles.tableCell),
-          Text(ReportText.hours(context, e.registeredMinutes), style: JitanTextStyles.tableCellStrong),
-          Text(ReportText.difference(context, e.differenceMinutes), style: _muted),
-          if (travelled) ReportText.distanceCell(context, e.trips, e.distanceMetres, e.tripsWithoutDistance),
-          e.daysToReview == 0
-              ? const SizedBox.shrink()
-              : Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(color: JitanColors.warning, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        context.tPlural(AdminTextKeys.reportDays, e.daysToReview),
-                        overflow: TextOverflow.ellipsis,
-                        style: JitanTextStyles.tableCell.copyWith(color: JitanColors.warning),
-                      ),
-                    ),
-                  ],
-                ),
-        ];
+        return [_name(e), for (final column in shown) column.cell(context, e, companies)];
       },
     );
   }

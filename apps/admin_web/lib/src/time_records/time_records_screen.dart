@@ -4,12 +4,15 @@ import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
+import '../customise/customise_panel.dart';
 import '../groups/group_state_text.dart';
 import '../l10n/admin_text_keys.dart';
 import '../employees/import/platform/file_download.dart';
 import '../reports/report_export.dart';
 import '../reports/report_export_button.dart';
 import '../reports/reports_layout.dart';
+import 'time_record_column.dart';
+import 'time_record_column_cells.dart';
 import 'time_record_export.dart';
 import 'time_correction_flow.dart';
 import 'time_record_dialog.dart';
@@ -23,7 +26,8 @@ import 'time_records_days.dart';
 /// every employee's days in a period, grouped by day, with the period at the
 /// top right, what is shown as plain tabs, the search and the company, and a
 /// day's panel (`1710:2`) and its corrections (`1711:2`, `1711:283`,
-/// `1711:566`, `1711:842`).
+/// `1711:566`, `1711:842`). Customise chooses the columns, kept in this
+/// browser (Figma `1807:2`).
 class TimeRecordsScreen extends StatefulWidget {
   const TimeRecordsScreen({
     super.key,
@@ -34,6 +38,7 @@ class TimeRecordsScreen extends StatefulWidget {
     this.range,
     this.search,
     this.download = downloadFile,
+    this.store,
   });
 
   final TimeRecordsApi api;
@@ -52,6 +57,10 @@ class TimeRecordsScreen extends StatefulWidget {
   /// Hands the exported file to the browser.
   final DownloadFile download;
 
+  /// Where this browser keeps the chosen columns; only for this visit when
+  /// `null`.
+  final SessionStore? store;
+
   @override
   State<TimeRecordsScreen> createState() => _TimeRecordsScreenState();
 }
@@ -66,6 +75,25 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
   )..load();
   late final _search = TextEditingController(text: widget.search);
   List<CompanySummary>? _companies;
+  late final _store = widget.store ?? MemorySessionStore();
+  late var _columns = TimeRecordColumn.kept.read(_store);
+
+  void _customise() => showJitanSidePanel<void>(
+    context,
+    builder: (_) => CustomisePanel<TimeRecordColumn>(
+      title: context.t(AdminTextKeys.timeRecordsCustomiseTitle),
+      note: context.t(AdminTextKeys.customiseColumnsNote),
+      restoreLabel: context.t(AdminTextKeys.dashboardCustomiseRestore),
+      doneLabel: context.t(AdminTextKeys.dashboardCustomiseDone),
+      groups: TimeRecordColumnCells.groups(context),
+      on: _columns,
+      defaults: TimeRecordColumn.defaults,
+      onChanged: (on) {
+        TimeRecordColumn.kept.save(_store, on);
+        setState(() => _columns = on);
+      },
+    ),
+  );
 
   @override
   void initState() {
@@ -102,6 +130,9 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
               _period(context),
               ReportExportButton(onExcel: () => _export(excel: true), onCsv: () => _export(excel: false), enabled: _controller.visibleDays.isNotEmpty),
               phone: MediaQuery.sizeOf(context).width < JitanDimensions.phoneBreakpoint,
+              customise: MediaQuery.sizeOf(context).width < customiseFrom
+                  ? null
+                  : customiseButton(context.t(AdminTextKeys.dashboardCustomise), _customise),
             ),
           ),
           const SizedBox(height: 24),
@@ -258,6 +289,8 @@ class _TimeRecordsScreenState extends State<TimeRecordsScreen> {
         days: days,
         today: _controller.today,
         foldNotStarted: _controller.status == null && _search.text.trim().isEmpty,
+        columns: TimeRecordColumn.kept.ordered(_columns),
+        companies: {for (final c in _companies ?? const <CompanySummary>[]) c.id: c.name},
         actionOf: (day) => _companyOf(day) == null ? null : TimeCorrectionStep.forRow(day),
         onOpen: _open,
       ),

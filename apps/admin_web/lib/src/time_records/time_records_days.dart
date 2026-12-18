@@ -3,9 +3,9 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
-import '../reports/report_text.dart';
-import 'attendance_mark.dart';
 import 'time_correction_flow.dart';
+import 'time_record_column.dart';
+import 'time_record_column_cells.dart';
 import 'time_record_text.dart';
 
 /// Time records grouped by day (Figma `HR / Time records V2 — page`
@@ -49,6 +49,10 @@ import 'time_record_text.dart';
 /// while HR scrolls, the date of the day at the top stays there with the
 /// column names under it and a soft shadow; the rows pass beneath, and the
 /// next day's date takes its place when it arrives.
+///
+/// Figma `HR / Time records V8` (`1807:2`, `1807:1251`; product owner,
+/// 2026-12-18): HR chooses the [columns] in Customise; Employee is always
+/// there. A phone keeps the employee and the status whatever is chosen.
 class TimeRecordsDays extends StatefulWidget {
   const TimeRecordsDays({
     super.key,
@@ -57,6 +61,8 @@ class TimeRecordsDays extends StatefulWidget {
     required this.actionOf,
     required this.onOpen,
     this.foldNotStarted = true,
+    this.columns = const [TimeRecordColumn.counted, TimeRecordColumn.worked, TimeRecordColumn.status],
+    this.companies = const {},
   });
 
   /// In the server's order: newest day first.
@@ -70,6 +76,12 @@ class TimeRecordsDays extends StatefulWidget {
   /// `false` while HR searches or filters on a status: every row that
   /// matches is then shown.
   final bool foldNotStarted;
+
+  /// The columns after Employee, in the table's order.
+  final List<TimeRecordColumn> columns;
+
+  /// The names of the companies the page knows, for the Company column.
+  final Map<int, String> companies;
 
   /// How many people every day shows before the line for the others.
   static const shownPerDay = 5;
@@ -85,9 +97,11 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   /// The days HR folded from their date.
   final _folded = <DateTime>{};
 
-  /// As Figma `1722:2` (265 / 170 / 170, the status and the action in the rest).
-  static const _flex = [265, 170, 170, 385, 90];
+  /// As Figma `1722:2`: Employee 265, each column its own width, the action 90.
+  static const _flexEmployee = 265, _flexAction = 90;
   static const _flexPhone = [190, 150, 60];
+
+  List<int> get _flex => [_flexEmployee, for (final column in widget.columns) column.flex, _flexAction];
 
   static const _radius = Radius.circular(16);
 
@@ -186,14 +200,21 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
     return Row(
       children: [
         for (final (i, cell) in cells.indexed)
-          Expanded(flex: flex[i], child: Align(alignment: i == cells.length - 1 ? Alignment.centerRight : Alignment.centerLeft, child: cell)),
+          // Many columns on a narrow screen: a cell is cut at its edge, never
+          // pushed into the next.
+          Expanded(
+            flex: flex[i],
+            child: ClipRect(
+              child: Align(alignment: i == cells.length - 1 ? Alignment.centerRight : Alignment.centerLeft, child: cell),
+            ),
+          ),
       ],
     );
   }
 
   Widget _columns(BuildContext context, bool phone) {
     final style = JitanTextStyles.tableCell.copyWith(fontSize: 13, color: JitanColors.ink, fontWeight: FontWeight.w500);
-    Text label(String key) => Text(context.t(key), maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    Text label(String text) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     return CustomPaint(
       foregroundPainter: const _CardEdge(top: true, bottom: false),
       child: ClipRRect(
@@ -207,12 +228,11 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _cells([
-        label(AdminTextKeys.timeRecordsColumnEmployee),
-        if (!phone) ...[
-          label(AdminTextKeys.timeRecordsColumnRounded),
-          label(AdminTextKeys.timeRecordsColumnWorked),
-        ],
-        label(AdminTextKeys.timeRecordsColumnStatus),
+        label(context.t(AdminTextKeys.timeRecordsColumnEmployee)),
+        if (phone)
+          label(context.t(AdminTextKeys.timeRecordsColumnStatus))
+        else
+          for (final column in widget.columns) label(TimeRecordColumnCells.title(context, column)),
         const SizedBox.shrink(),
       ], phone),
                 ),
@@ -278,34 +298,13 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
   Widget _row(BuildContext context, _Row row, bool phone) {
     final day = row.day;
     final action = widget.actionOf(day);
-    final muted = JitanTextStyles.tableCell.copyWith(color: JitanColors.inkMuted);
-    final open = day.status == TimeRecordStatus.working;
-    // Nothing registered: the time columns stay empty (no row of dashes).
-    final none = day.start == null && day.finish == null;
-    final status = switch (day.plannedStart) {
-      final String from when day.status == TimeRecordStatus.notStarted => context.t(
-        AdminTextKeys.timeRecordsStatusNotStartedFrom,
-        args: {'time': from},
-      ),
-      _ => TimeRecordText.status(context, day.status),
-    };
     Text text(String value, TextStyle style) => Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     final cells = [
       text(TimeRecordText.name(day), JitanTextStyles.tableCellStrong),
-      if (!phone) ...[
-        text(none ? '' : TimeRecordText.range(day.start?.roundedLocal, day.finish?.roundedLocal, open: open), JitanTextStyles.tableCell),
-        // What the day counts as, once it is finished.
-        text(day.workedMinutes == null ? '' : ReportText.hours(context, day.workedMinutes!), muted),
-      ],
-      Row(
-        spacing: 8,
-        children: [
-          Flexible(child: TimeRecordText.statusLabel(status, day.status)),
-          // On time needs no mark: only what HR should notice.
-          if (!phone)
-            if (day.attendance case final attendance? when attendance != DayAttendance.onTime) AttendanceMark(attendance: attendance),
-        ],
-      ),
+      if (phone)
+        TimeRecordColumnCells.phoneStatus(context, day)
+      else
+        for (final column in widget.columns) TimeRecordColumnCells.cell(context, column, day, widget.companies),
       if (action == null)
         const SizedBox.shrink()
       else
