@@ -6,6 +6,7 @@ import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
 import 'dashboard_person_row.dart';
 import 'dashboard_ring.dart';
+import 'dashboard_tap_row.dart';
 import 'dashboard_text.dart';
 
 /// Today, first on the Dashboard (Figma V10.3 `1787:2`): the people
@@ -137,7 +138,7 @@ class DashboardRightNow extends StatelessWidget {
             Expanded(
               child: Semantics(
                 header: true,
-                child: Text(context.t(AdminTextKeys.dashboardToday), style: DashboardCard.titleStyle),
+                child: Text(context.t(AdminTextKeys.dashboardRightNow), style: DashboardCard.titleStyle),
               ),
             ),
             const DecoratedBox(
@@ -238,12 +239,10 @@ class _Exception extends StatelessWidget {
   final VoidCallback onOpen;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(12),
-    hoverColor: JitanColors.tableHover,
+  Widget build(BuildContext context) => DashboardTapRow(
     onTap: onOpen,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           DecoratedBox(

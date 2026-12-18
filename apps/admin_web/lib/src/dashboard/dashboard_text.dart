@@ -9,6 +9,10 @@ abstract final class DashboardText {
   /// "3,127".
   static String number(int value) => value.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
 
+  /// A time of day: "08:40".
+  static String clock(DateTime time) =>
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
   /// Whole hours: "3,127h".
   static String hours(BuildContext context, int minutes) =>
       context.t(AdminTextKeys.reportHours, args: {'hours': number((minutes / 60).round())});

@@ -4,16 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import 'dashboard_card.dart';
+import 'dashboard_tap_row.dart';
 import 'dashboard_text.dart';
 
 /// One part of the ring and its legend row; [onOpen] opens the page that
 /// shows who was counted.
 typedef RingPart = ({String label, int value, double strength, VoidCallback onOpen});
 
-/// Today's status (Figma V10.2 `1782:2`): everyone scheduled today as one
-/// ring in shades of ink, the total in its centre, and every part listed
-/// beside it (under it where there is no room). A click on a part opens the
-/// people it counts.
+/// Today's status (Figma V11 `1799:2`): everyone scheduled today as one
+/// ring in shades of ink, the total in its centre, and every part beside it
+/// as a large number under its name (under the ring where there is no room).
+/// A click on a part opens the people it counts.
 class DashboardRing extends StatelessWidget {
   const DashboardRing({super.key, required this.parts, required this.caption, this.stacked = false});
 
@@ -29,7 +30,14 @@ class DashboardRing extends StatelessWidget {
   /// Narrower than this, the legend goes under the ring.
   static const stackedBelow = 340.0;
 
-  static const _size = 160.0;
+  static const _size = 192.0;
+
+  static final _number = JitanTextStyles.pageTitle.copyWith(
+    fontSize: 30,
+    height: 1.15,
+    letterSpacing: -0.6,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -63,33 +71,36 @@ class DashboardRing extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final part in parts)
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            hoverColor: JitanColors.tableHover,
+          DashboardTapRow(
             onTap: part.onOpen,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: JitanColors.ink.withValues(alpha: math.max(part.strength, 0.14)),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const SizedBox.square(dimension: 8),
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      part.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: JitanColors.ink.withValues(alpha: math.max(part.strength, 0.14)),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const SizedBox.square(dimension: 8),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(part.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: DashboardCard.noteStyle),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(DashboardText.number(part.value), style: _number),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Text(DashboardText.number(part.value), style: JitanTextStyles.tableCellStrong),
-                  const SizedBox(width: 6),
                   const Icon(Icons.chevron_right, size: 18, color: JitanColors.disabledText),
                 ],
               ),
@@ -102,7 +113,7 @@ class DashboardRing extends StatelessWidget {
         : Row(
             children: [
               ring,
-              const SizedBox(width: 28),
+              const SizedBox(width: 40),
               Expanded(child: legend),
             ],
           );

@@ -293,6 +293,33 @@ void main() {
       final api = FakeDashboardApi()
         ..answer = dashboardWith(
           dayPart: DashboardDayPart.midday,
+          overUnder: [
+            for (var i = 0; i < 10; i++)
+              DashboardPeriodPerson(
+                id: 200 + i,
+                firstName: 'Maximiliaan-Alexander',
+                lastName: 'Vandenbroucke $i',
+                code: 'O$i',
+                registeredMinutes: 2400 + (5 - i) * 450,
+                plannedMinutes: 2400,
+              ),
+          ],
+          tablets: [
+            DashboardTablet(id: 1, name: 'Main entrance of the Kortrijk workshop, ground floor', scansToday: 1204, lastSeen: DateTime.utc(2026, 10, 30, 7)),
+            const DashboardTablet(id: 2, name: 'Van 12', scansToday: 0),
+          ],
+          visitors: const DashboardVisitors(inside: 12, today: 140, inPeriod: 1820),
+          changes: [
+            for (var i = 0; i < 5; i++)
+              DashboardChange(
+                kind: 'employee.group.assigned',
+                actor: 'Maximiliaan-Alexander Vandenbroucke-Delacroix',
+                date: DateTime(2026, 10, 31 - i),
+                time: '08:4$i',
+                person: 'Maximiliaan-Alexander Number $i',
+                name: 'Blue collar workers on the Mouscron site',
+              ),
+          ],
           needs: DashboardNeeds(
             resetPending: named,
             withoutGroupOrSchedule: named,
@@ -344,7 +371,7 @@ void main() {
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard, birthdays');
 
-      for (final see in find.text('See all 7').evaluate().toList() + find.text('See all 4').evaluate().toList()) {
+      for (final see in find.text('And 2 more').evaluate().toList() + find.text('See all 4').evaluate().toList()) {
         await tester.ensureVisible(find.byWidget(see.widget));
         await tester.pump();
         await tester.tap(find.byWidget(see.widget));
@@ -361,19 +388,28 @@ void main() {
       await tester.tap(find.text('See all 12'));
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard, the whole timeline');
-      await tester.ensureVisible(find.text('See all 8'));
+      final filter = find.bySemanticsLabel(RegExp('^Status: '));
+      await tester.ensureVisible(filter);
       await tester.pump();
-      await tester.tap(find.text('See all 8'));
+      await tester.tap(filter);
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, the timeline\'s Status filter');
+      await tester.tap(find.text('Working').last);
+      await tester.pumpAndSettle();
+      _fitsTheWindow(tester, width, 'Dashboard, the timeline filtered');
+      await tester.ensureVisible(find.text('See all 10'));
+      await tester.pump();
+      await tester.tap(find.text('See all 10'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Company'));
       await tester.pump();
       await tester.tap(find.text('Company'));
       await tester.pumpAndSettle();
       _fitsTheWindow(tester, width, 'Dashboard, everyone over and under plan, by company');
-      while (find.text('Fold').evaluate().isNotEmpty) {
-        await tester.ensureVisible(find.text('Fold').first);
+      while (find.byTooltip('Fold').evaluate().isNotEmpty) {
+        await tester.ensureVisible(find.byTooltip('Fold').first);
         await tester.pump();
-        await tester.tap(find.text('Fold').first);
+        await tester.tap(find.byTooltip('Fold').first);
         await tester.pumpAndSettle();
       }
       _fitsTheWindow(tester, width, 'Dashboard, every card folded');

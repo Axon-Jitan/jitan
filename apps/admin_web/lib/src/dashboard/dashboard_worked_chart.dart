@@ -6,14 +6,18 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
+import 'dashboard_chart_view.dart';
+import 'dashboard_hairline.dart';
 import 'dashboard_text.dart';
 
-/// Worked vs planned (Figma V10.3 `1787:2`): the period's hours so far as
-/// a running total, worked as a line over a soft area and planned as a
-/// dashed line, on light gridlines. Hovering a day shows its totals and
-/// the day itself; a click opens that day (or week) in Time records. A
-/// single day has no line: its hours stand alone.
-class DashboardWorkedChart extends StatelessWidget {
+/// Worked vs planned (Figma V11 `1799:2`): the period's hours so far as
+/// running totals, worked as a line over a soft area and planned as a
+/// dashed line; or, switched, a bar per day, week or month with its plan as
+/// a dashed mark. Hovering shows the numbers; a click opens those days in
+/// Time records. A single day has no chart: its hours stand alone. Under
+/// it the period's figures: how far below or above plan, travel (counted
+/// apart, D46), who joined, and visitors where there are any.
+class DashboardWorkedChart extends StatefulWidget {
   const DashboardWorkedChart({
     super.key,
     required this.dashboard,
@@ -24,14 +28,29 @@ class DashboardWorkedChart extends StatelessWidget {
   final Dashboard dashboard;
   final ValueChanged<DashboardHoursBucket> onOpen;
 
-  /// The line grows to the card's height, beside the side column.
+  /// The chart grows to the card's height.
   final bool fill;
 
-  /// The least height the line gets; it grows with the card.
+  /// The least height the chart gets; it grows with the card.
   static const chartHeight = 230.0;
 
   @override
+  State<DashboardWorkedChart> createState() => _DashboardWorkedChartState();
+}
+
+class _DashboardWorkedChartState extends State<DashboardWorkedChart> {
+  DashboardChartView _view = DashboardChartView.cumulative;
+
+  static const _labels = {
+    DashboardChartView.cumulative: AdminTextKeys.dashboardViewCumulative,
+    DashboardChartView.byDay: AdminTextKeys.dashboardViewByDay,
+    DashboardChartView.byWeek: AdminTextKeys.dashboardViewByWeek,
+    DashboardChartView.byMonth: AdminTextKeys.dashboardViewByMonth,
+  };
+
+  @override
   Widget build(BuildContext context) {
+    final dashboard = widget.dashboard;
     final planned = dashboard.plannedMinutes, worked = dashboard.registeredMinutes;
     final note = planned == 0
         ? context.t(AdminTextKeys.dashboardWorkedNothingPlanned)
@@ -39,16 +58,37 @@ class DashboardWorkedChart extends StatelessWidget {
             AdminTextKeys.dashboardWorkedNote,
             args: {'percent': '${(worked * 100 / planned).round()}', 'hours': DashboardText.hours(context, planned)},
           );
-    final line = dashboard.buckets.length > 1;
+    final views = DashboardChartViews.of(dashboard.bucketSize, dashboard.buckets);
+    final view = views.contains(_view) ? _view : DashboardChartView.cumulative;
+    final line = views.isNotEmpty;
+    final chart = _Line(
+      buckets: DashboardChartViews.regroup(dashboard.buckets, view),
+      view: view,
+      onOpen: widget.onOpen,
+    );
     return DashboardCard(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The period is named by the section heading above.
-          Semantics(
-            header: true,
-            child: Text(context.t(AdminTextKeys.dashboardWorkedTitle), style: DashboardCard.titleStyle),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(context.t(AdminTextKeys.dashboardWorkedTitle), style: DashboardCard.titleStyle),
+              ),
+              if (views.length > 1)
+                JitanPillSwitch<DashboardChartView>(
+                  options: [for (final v in views) (v, context.t(_labels[v]!))],
+                  value: view,
+                  onChanged: (v) => setState(() => _view = v),
+                ),
+            ],
           ),
           const SizedBox(height: 10),
           Wrap(
@@ -66,39 +106,90 @@ class DashboardWorkedChart extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          if (line && fill)
+          if (line && widget.fill)
             Expanded(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: chartHeight),
-                child: _Line(dashboard: dashboard, onOpen: onOpen),
+                constraints: const BoxConstraints(minHeight: DashboardWorkedChart.chartHeight),
+                child: chart,
               ),
             )
           else if (line)
-            SizedBox(height: chartHeight, child: _Line(dashboard: dashboard, onOpen: onOpen))
+            SizedBox(height: DashboardWorkedChart.chartHeight, child: chart)
           else
             _Meter(worked: worked, planned: planned),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 20,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (line) ...[
+          if (line) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 20,
+              runSpacing: 6,
+              children: [
                 _Key(dashed: false, label: context.t(AdminTextKeys.dashboardWorkedLegend)),
                 _Key(dashed: true, label: context.t(AdminTextKeys.dashboardPlannedLegend)),
               ],
-              if (dashboard.travelMinutes > 0)
-                Text(
-                  context.t(
-                    AdminTextKeys.dashboardWorkedTravel,
-                    args: {'hours': DashboardText.hours(context, dashboard.travelMinutes)},
-                  ),
-                  style: DashboardCard.noteStyle.copyWith(fontSize: 12),
-                ),
-            ],
-          ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          const DashboardHairline(),
+          const SizedBox(height: 16),
+          _Figures(dashboard: dashboard),
         ],
       ),
+    );
+  }
+}
+
+/// The period's figures in a row, each a number over its name; they wrap on
+/// a narrow screen.
+class _Figures extends StatelessWidget {
+  const _Figures({required this.dashboard});
+
+  final Dashboard dashboard;
+
+  static const _width = 150.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = dashboard.plannedMinutes - dashboard.registeredMinutes;
+    final figures = [
+      if (gap != 0)
+        (
+          DashboardText.hours(context, gap.abs()),
+          context.t(gap > 0 ? AdminTextKeys.dashboardFigureBelowPlan : AdminTextKeys.dashboardFigureAbovePlan),
+        ),
+      if (dashboard.travelMinutes > 0)
+        (DashboardText.hours(context, dashboard.travelMinutes), context.t(AdminTextKeys.dashboardFigureTravel)),
+      (DashboardText.number(dashboard.newPeople), context.t(AdminTextKeys.dashboardFigureNewPeople)),
+      if (dashboard.visitors case final visitors?)
+        (DashboardText.number(visitors.inPeriod), context.t(AdminTextKeys.dashboardFigureVisitors)),
+    ];
+    return Wrap(
+      runSpacing: 14,
+      children: [
+        for (final (value, name) in figures)
+          SizedBox(
+            width: _width,
+            child: Semantics(
+              label: '$value $name',
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    value,
+                    style: JitanTextStyles.pageTitle.copyWith(
+                      fontSize: 20,
+                      height: 1.2,
+                      letterSpacing: -0.3,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: DashboardCard.noteStyle),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -171,11 +262,12 @@ class _KeyPainter extends CustomPainter {
   bool shouldRepaint(_KeyPainter old) => old.dashed != dashed;
 }
 
-/// The running totals, with the hovered day's tooltip.
+/// The chart itself, with the hovered day's, week's or month's tooltip.
 class _Line extends StatefulWidget {
-  const _Line({required this.dashboard, required this.onOpen});
+  const _Line({required this.buckets, required this.view, required this.onOpen});
 
-  final Dashboard dashboard;
+  final List<DashboardHoursBucket> buckets;
+  final DashboardChartView view;
   final ValueChanged<DashboardHoursBucket> onOpen;
 
   @override
@@ -185,28 +277,36 @@ class _Line extends StatefulWidget {
 class _LineState extends State<_Line> {
   int? _hovered;
 
-  List<DashboardHoursBucket> get _buckets => widget.dashboard.buckets;
+  List<DashboardHoursBucket> get _buckets => widget.buckets;
 
-  /// The bucket under [x], measured in this box.
+  bool get _bars => widget.view != DashboardChartView.cumulative;
+
+  /// The point or bar under [x], measured in this box.
   int? _at(double x) {
     final width = context.size?.width;
     if (width == null) return null;
     final plotWidth = width - _LinePainter.axisWidth;
     if (plotWidth <= 0) return null;
-    final step = plotWidth / (_buckets.length - 1);
-    return ((x - _LinePainter.axisWidth) / step).round().clamp(0, _buckets.length - 1);
+    final n = _buckets.length;
+    if (_bars) return ((x - _LinePainter.axisWidth) / (plotWidth / n)).floor().clamp(0, n - 1);
+    final step = plotWidth / (n - 1);
+    return ((x - _LinePainter.axisWidth) / step).round().clamp(0, n - 1);
   }
 
-  String _title(BuildContext context, DashboardHoursBucket bucket) => switch (widget.dashboard.bucketSize) {
-    DashboardBucketSize.day => DashboardText.longDate(context, bucket.from),
-    _ => context.t(AdminTextKeys.dashboardWorkedWeekOf, args: {'date': DashboardText.shortDate(context, bucket.from)}),
-  };
+  String _title(BuildContext context, DashboardHoursBucket bucket) {
+    if (bucket.from == bucket.to) return DashboardText.longDate(context, bucket.from);
+    if (widget.view == DashboardChartView.byMonth) {
+      return '${context.t(CommonTextKeys.monthLong[bucket.from.month - 1])} ${bucket.from.year}';
+    }
+    return context.t(AdminTextKeys.dashboardWorkedWeekOf, args: {'date': DashboardText.shortDate(context, bucket.from)});
+  }
 
   @override
   Widget build(BuildContext context) {
     var worked = 0, planned = 0;
     final totals = [
-      for (final b in _buckets) (worked += b.registeredMinutes, planned += b.plannedMinutes),
+      for (final b in _buckets)
+        _bars ? (b.registeredMinutes, b.plannedMinutes) : (worked += b.registeredMinutes, planned += b.plannedMinutes),
     ];
     final hovered = _hovered;
     _Tip? tip;
@@ -218,22 +318,24 @@ class _LineState extends State<_Line> {
         rows: [
           (context.t(AdminTextKeys.dashboardWorkedLegend), hours(totals[hovered].$1)),
           (context.t(AdminTextKeys.dashboardPlannedLegend), hours(totals[hovered].$2)),
-          (
-            context.t(
-              widget.dashboard.bucketSize == DashboardBucketSize.day
-                  ? AdminTextKeys.dashboardWorkedThatDay
-                  : AdminTextKeys.dashboardWorkedThatWeek,
+          if (!_bars)
+            (
+              context.t(
+                bucket.from == bucket.to ? AdminTextKeys.dashboardWorkedThatDay : AdminTextKeys.dashboardWorkedThatWeek,
+              ),
+              context.t(
+                AdminTextKeys.dashboardWorkedOf,
+                args: {'worked': hours(bucket.registeredMinutes), 'planned': hours(bucket.plannedMinutes)},
+              ),
             ),
-            context.t(
-              AdminTextKeys.dashboardWorkedOf,
-              args: {'worked': hours(bucket.registeredMinutes), 'planned': hours(bucket.plannedMinutes)},
-            ),
-          ),
         ],
       );
     }
     final first = _buckets.first.from, last = _buckets.last.from;
     final labelled = <int>{0, _buckets.length - 1, for (var i = 1; i < 4; i++) (_buckets.length - 1) * i ~/ 4};
+    String label(DateTime d) => widget.view == DashboardChartView.byMonth
+        ? context.t(CommonTextKeys.monthShort[d.month - 1])
+        : '${d.day} ${context.t(CommonTextKeys.monthShort[d.month - 1])}';
     return Semantics(
       label: '${context.t(AdminTextKeys.dashboardWorkedTitle)}: '
           '${DashboardText.shortDate(context, first)} – ${DashboardText.shortDate(context, last)}',
@@ -248,12 +350,10 @@ class _LineState extends State<_Line> {
           child: CustomPaint(
             painter: _LinePainter(
               totals: totals,
+              bars: _bars,
               hovered: hovered,
               tip: tip,
-              labels: {
-                for (final i in labelled)
-                  i: '${_buckets[i].from.day} ${context.t(CommonTextKeys.monthShort[_buckets[i].from.month - 1])}',
-              },
+              labels: {for (final i in labelled) i: label(_buckets[i].from)},
               hoursLabel: (minutes) => DashboardText.hours(context, minutes),
               textDirection: Directionality.of(context),
             ),
@@ -270,6 +370,7 @@ typedef _Tip = ({String title, List<(String, String)> rows});
 class _LinePainter extends CustomPainter {
   _LinePainter({
     required this.totals,
+    required this.bars,
     required this.hovered,
     required this.tip,
     required this.labels,
@@ -277,8 +378,11 @@ class _LinePainter extends CustomPainter {
     required this.textDirection,
   });
 
-  /// Running (worked, planned) minutes per bucket.
+  /// (worked, planned) minutes per bucket: running totals, or each bar's.
   final List<(int, int)> totals;
+
+  /// A bar per bucket rather than a line.
+  final bool bars;
   final int? hovered;
   final _Tip? tip;
   final Map<int, String> labels;
@@ -308,7 +412,8 @@ class _LinePainter extends CustomPainter {
     final step = _step(peak);
     final top = math.max(step * 2, ((peak / step).ceil()) * step);
     final plot = Rect.fromLTRB(axisWidth, _top, size.width, size.height - _bottom);
-    double x(int i) => plot.left + plot.width * i / (totals.length - 1);
+    final n = totals.length;
+    double x(int i) => bars ? plot.left + plot.width * (i + 0.5) / n : plot.left + plot.width * i / (n - 1);
     double y(int minutes) => plot.bottom - plot.height * minutes / top;
 
     final grid = Paint()
@@ -331,6 +436,14 @@ class _LinePainter extends CustomPainter {
       if (taken.any((t) => left < t.$2 + 8 && right > t.$1 - 8)) continue;
       label.paint(canvas, Offset(left, plot.bottom + 6));
       taken.add((left, right));
+    }
+
+    if (bars) {
+      _bars(canvas, plot, x, y);
+      if (hovered case final at?) {
+        if (tip case final tip?) _tooltip(canvas, size, plot, x(at) + plot.width / n / 2, tip);
+      }
+      return;
     }
 
     final worked = Path()..moveTo(x(0), y(totals.first.$1));
@@ -368,6 +481,46 @@ class _LinePainter extends CustomPainter {
     canvas.drawCircle(point, 6, Paint()..color = JitanColors.surface);
     canvas.drawCircle(point, 4.5, Paint()..color = JitanColors.ink);
     if (tip case final tip?) _tooltip(canvas, size, plot, point.dx, tip);
+  }
+
+  /// Each bucket's worked hours as a bar with its plan as a dashed mark
+  /// across it; the hovered one on a soft column.
+  void _bars(Canvas canvas, Rect plot, double Function(int) x, double Function(int) y) {
+    final slot = plot.width / totals.length;
+    final width = math.min(28.0, math.max(3.0, slot * 0.56));
+    if (hovered case final at?) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset(x(at), plot.center.dy), width: math.min(slot, width + 16), height: plot.height),
+          const Radius.circular(6),
+        ),
+        Paint()..color = JitanColors.ink.withValues(alpha: 0.04),
+      );
+    }
+    final mark = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = JitanColors.ink.withValues(alpha: 0.45);
+    for (var i = 0; i < totals.length; i++) {
+      final (worked, planned) = totals[i];
+      final left = x(i) - width / 2;
+      if (worked > 0) {
+        canvas.drawRRect(
+          RRect.fromRectAndCorners(
+            Rect.fromLTRB(left, y(worked), left + width, plot.bottom),
+            topLeft: const Radius.circular(3),
+            topRight: const Radius.circular(3),
+          ),
+          Paint()..color = JitanColors.ink.withValues(alpha: hovered == null || hovered == i ? 0.85 : 0.55),
+        );
+      }
+      if (planned > 0) {
+        final path = Path()
+          ..moveTo(left - 3, y(planned))
+          ..lineTo(left + width + 3, y(planned));
+        _dashed(canvas, path, mark);
+      }
+    }
   }
 
   void _tooltip(Canvas canvas, Size size, Rect plot, double atX, _Tip tip) {
@@ -422,7 +575,7 @@ class _LinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinePainter old) =>
-      old.hovered != hovered || !_same(old.totals, totals) || old.tip?.title != tip?.title;
+      old.bars != bars || old.hovered != hovered || !_same(old.totals, totals) || old.tip?.title != tip?.title;
 
   static bool _same(List<(int, int)> a, List<(int, int)> b) {
     if (a.length != b.length) return false;

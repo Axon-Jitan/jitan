@@ -8,9 +8,10 @@ import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
 import 'dashboard_fold_header.dart';
 import 'dashboard_hairline.dart';
+import 'dashboard_tap_row.dart';
 import 'dashboard_text.dart';
 
-/// Hours by project (Figma V10.5 `1795:2`): a quiet table of the projects
+/// Hours by project (Figma V11 `1799:2`, first V10.5): a quiet table of the projects
 /// worked on in the period, most hours first: each with how many people and
 /// their travel, counted apart (D46), its share of the hours on a hairline
 /// bar, and its hours. The total sits in the heading. A row opens the
@@ -32,8 +33,9 @@ class DashboardProjectsCard extends StatefulWidget {
   /// Rows shown until See all.
   static const foldedRows = 5;
 
-  /// From this width a row shows its share bar.
-  static const _barFrom = 640.0;
+  /// From this width a row shows its share bar (Figma V11: beside Where
+  /// hours were worked the card is narrower).
+  static const _barFrom = 560.0;
 
   @override
   State<DashboardProjectsCard> createState() => _DashboardProjectsCardState();
@@ -41,6 +43,8 @@ class DashboardProjectsCard extends StatefulWidget {
 
 class _DashboardProjectsCardState extends State<DashboardProjectsCard> {
   bool _all = false;
+
+  static const _barWidth = 160.0;
 
   static String _hours(BuildContext context, int minutes) =>
       context.t(AdminTextKeys.dashboardWholeHours, args: {'hours': DashboardText.number((minutes / 60).round())});
@@ -131,8 +135,7 @@ class _DashboardProjectsCardState extends State<DashboardProjectsCard> {
       button: true,
       label: '${project.name}, $note, $hours, $percent',
       excludeSemantics: true,
-      child: InkWell(
-        hoverColor: JitanColors.tableHover,
+      child: DashboardTapRow(
         onTap: () => widget.onOpenProject(project.id),
         child: SizedBox(
           height: 64,
@@ -155,7 +158,7 @@ class _DashboardProjectsCardState extends State<DashboardProjectsCard> {
                   ],
                 ),
               ),
-              if (bar) SizedBox(width: 240, child: DashboardShareBar(share: project.workedMinutes / most)),
+              if (bar) SizedBox(width: _barWidth, child: DashboardShareBar(share: project.workedMinutes / most)),
               SizedBox(
                 width: 44,
                 child: Text(

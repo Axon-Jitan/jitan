@@ -6,9 +6,12 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
+import 'dashboard_filter_button.dart';
 import 'dashboard_fold_header.dart';
 import 'dashboard_person_row.dart';
+import 'dashboard_tap_row.dart';
 import 'dashboard_text.dart';
+import 'dashboard_timeline_filter.dart';
 
 /// Today's timeline (Figma V10.3 `1787:2`): everyone scheduled or started
 /// today on one time axis, those who need attention first. Each row shows
@@ -16,6 +19,8 @@ import 'dashboard_text.dart';
 /// travel lighter over it, and a vermilion mark at a planned start that
 /// passed without a registration. A line marks now. A row opens their day
 /// in Time records. Folds to its title; [folded] is kept by the screen.
+/// Filters for group, project, place and status narrow the rows (Figma V11);
+/// a filter with nothing to choose today is left out.
 class DashboardTimelineCard extends StatefulWidget {
   const DashboardTimelineCard({
     super.key,
@@ -63,15 +68,64 @@ class DashboardTimelineCard extends StatefulWidget {
 
 class _DashboardTimelineCardState extends State<DashboardTimelineCard> {
   bool _all = false;
+  DashboardTimelineFilter _filter = const DashboardTimelineFilter();
+
+  static const _statusNames = {
+    DashboardDayStatus.notIn: AdminTextKeys.dashboardFocusNotIn,
+    DashboardDayStatus.notStarted: AdminTextKeys.dashboardRingNotStarted,
+    DashboardDayStatus.working: AdminTextKeys.dashboardRingWorking,
+    DashboardDayStatus.travelling: AdminTextKeys.dashboardFocusTravelling,
+    DashboardDayStatus.finished: AdminTextKeys.dashboardRingFinished,
+  };
+
+  Widget? _filters(BuildContext context) {
+    final choices = DashboardTimelineFilter.choicesOf(widget.people);
+    List<(String, String)> named(List<String> names) => [for (final n in names) (n, n)];
+    void set(DashboardTimelineFilter filter) => setState(() => _filter = filter);
+    final buttons = [
+      if (choices.groups.isNotEmpty)
+        DashboardFilterButton<String>(
+          label: context.t(AdminTextKeys.dashboardFilterGroup),
+          options: named(choices.groups),
+          value: _filter.group,
+          onChanged: (v) => set(_filter.withGroup(v)),
+        ),
+      if (choices.projects.isNotEmpty)
+        DashboardFilterButton<String>(
+          label: context.t(AdminTextKeys.dashboardFilterProject),
+          options: named(choices.projects),
+          value: _filter.project,
+          onChanged: (v) => set(_filter.withProject(v)),
+        ),
+      if (choices.places.isNotEmpty)
+        DashboardFilterButton<String>(
+          label: context.t(AdminTextKeys.dashboardFilterPlace),
+          options: named(choices.places),
+          value: _filter.place,
+          onChanged: (v) => set(_filter.withPlace(v)),
+        ),
+      if (choices.statuses.length > 1)
+        DashboardFilterButton<DashboardDayStatus>(
+          label: context.t(AdminTextKeys.dashboardFilterStatus),
+          options: [for (final s in choices.statuses) (s, context.t(_statusNames[s]!))],
+          value: _filter.status,
+          onChanged: (v) => set(_filter.withStatus(v)),
+        ),
+    ];
+    return buttons.isEmpty ? null : Wrap(spacing: 8, runSpacing: 8, children: buttons);
+  }
 
   static const _rowHeight = 46.0;
 
   @override
   Widget build(BuildContext context) {
-    final people = DashboardTimelineCard.ordered(widget.people);
+    final everyone = DashboardTimelineCard.ordered(widget.people);
+    final people = [for (final p in everyone) if (_filter.matches(p)) p];
     final shown = _all ? people : people.take(DashboardTimelineCard.foldedRows).toList();
     final nowMinute = widget.now.hour * 60 + widget.now.minute;
-    final axis = _Axis.of(people, nowMinute);
+    // The same hours whatever the filters, so the bars don't jump.
+    final axis = _Axis.of(everyone, nowMinute);
+    final filters = _filters(context);
     final header = DashboardFoldHeader(
       title: context.t(AdminTextKeys.dashboardTimelineTitle),
       note: context.t(AdminTextKeys.dashboardTimelineNote),
@@ -89,7 +143,14 @@ class _DashboardTimelineCardState extends State<DashboardTimelineCard> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     header,
-                    const SizedBox(height: 8),
+                    if (filters != null) ...[const SizedBox(height: 12), filters],
+                    const SizedBox(height: 12),
+                    if (people.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: Text(context.t(AdminTextKeys.dashboardFilterNobody), style: DashboardCard.noteStyle),
+                      ),
+                    if (people.isNotEmpty)
                     Padding(
                       padding: EdgeInsets.only(left: nameWidth, right: 8),
                       child: SizedBox(
@@ -286,9 +347,7 @@ class _Row extends StatelessWidget {
       button: true,
       label: '$name, $note',
       excludeSemantics: true,
-      child: InkWell(
-        hoverColor: JitanColors.tableHover,
-        borderRadius: BorderRadius.circular(8),
+      child: DashboardTapRow(
         onTap: onOpen,
         child: SizedBox(
           height: height,

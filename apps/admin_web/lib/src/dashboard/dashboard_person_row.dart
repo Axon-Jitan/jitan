@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import 'dashboard_card.dart';
+import 'dashboard_tap_row.dart';
 
 /// One person in a Dashboard list (Figma V10.2 `1782:2`): initials, the
 /// name with a note under it, a quiet value at the right and a chevron.
@@ -47,8 +48,7 @@ class DashboardPersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colour = alert ? JitanColors.vermilion : JitanColors.ink;
-    return InkWell(
-      hoverColor: JitanColors.tableHover,
+    return DashboardTapRow(
       onTap: onOpen,
       child: Padding(
         padding: padding.add(const EdgeInsets.symmetric(vertical: 7)),

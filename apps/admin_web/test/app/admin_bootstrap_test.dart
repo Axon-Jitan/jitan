@@ -11,7 +11,7 @@ import '../support/test_services.dart';
 /// The full client translation path for the Company list (I18N-01).
 void main() {
   const dutch = {
-    'dashboard.today': 'Vandaag',
+    'dashboard.section.today': 'Vandaag',
     'dashboard.greeting.morning': 'Dag, {name}',
     'dashboard.greeting.afternoon': 'Dag, {name}',
     'dashboard.greeting.evening': 'Dag, {name}',

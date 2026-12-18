@@ -9,6 +9,7 @@ import '../period/chosen_period.dart';
 import '../time_records/time_record_status_filter.dart';
 import 'dashboard_card.dart';
 import 'dashboard_person_row.dart';
+import 'dashboard_tap_row.dart';
 import 'dashboard_text.dart';
 
 /// What waits for HR (Figma V10.2 `1782:2`): one quiet line per thing with
@@ -19,7 +20,8 @@ import 'dashboard_text.dart';
 /// opens them. Not shown when nothing waits ([hasAny], product owner,
 /// 2026-12-17: a card with nothing in it is left out, like Birthdays).
 ///
-/// [foldedRows] rows at most until HR asks for all with "See all 7 ›".
+/// [foldedRows] rows at most until HR asks for the rest with "And 2 more";
+/// the heading counts everything waiting, the sum of the rows (V11).
 class DashboardAttention extends StatefulWidget {
   const DashboardAttention({super.key, required this.dashboard, required this.period, required this.today});
 
@@ -161,10 +163,12 @@ class _DashboardAttentionState extends State<DashboardAttention> {
   Widget build(BuildContext context) {
     final needs = _needs(context);
     final setup = !widget.dashboard.setupFinished;
-    final total = needs.length + (setup ? 1 : 0);
-    if (total == 0) return const SizedBox.shrink();
+    final rows = needs.length + (setup ? 1 : 0);
+    if (rows == 0) return const SizedBox.shrink();
+    // The heading counts what waits, the sum of the rows' numbers (V11).
+    final things = needs.fold(setup ? 1 : 0, (sum, need) => sum + need.count);
     final shown = _all ? needs : needs.take(DashboardAttention.foldedRows).toList();
-    final folded = total > DashboardAttention.foldedRows;
+    final folded = rows > DashboardAttention.foldedRows;
     final value = JitanTextStyles.tableCell.copyWith(fontWeight: FontWeight.w500, color: JitanColors.inkMuted);
     final urgent = JitanTextStyles.tableCellStrong.copyWith(color: JitanColors.vermilion);
     return DashboardCard(
@@ -176,7 +180,7 @@ class _DashboardAttentionState extends State<DashboardAttention> {
             title: context.t(AdminTextKeys.dashboardAttention),
             trailing: Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Text(context.tPlural(AdminTextKeys.dashboardAttentionCount, total), style: DashboardCard.noteStyle),
+              child: Text(context.tPlural(AdminTextKeys.dashboardAttentionCount, things), style: DashboardCard.noteStyle),
             ),
           ),
           for (final (i, need) in shown.indexed) ...[
@@ -193,11 +197,12 @@ class _DashboardAttentionState extends State<DashboardAttention> {
             ),
             if (_open == need.title && need.names != null) ...[
               for (final name in need.names!)
-                InkWell(
-                  hoverColor: JitanColors.tableHover,
+                Padding(
+                  padding: const EdgeInsets.only(left: 40, right: 24),
+                  child: DashboardTapRow(
                   onTap: () => context.go(name.path),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(40, 6, 24, 6),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       children: [
                         Expanded(
@@ -211,6 +216,7 @@ class _DashboardAttentionState extends State<DashboardAttention> {
                         const Icon(Icons.chevron_right, size: 16, color: JitanColors.disabledText),
                       ],
                     ),
+                  ),
                   ),
                 ),
               if (need.count > need.names!.length)
@@ -248,7 +254,7 @@ class _DashboardAttentionState extends State<DashboardAttention> {
                   child: Text(
                     _all
                         ? context.t(AdminTextKeys.dashboardShowFewer)
-                        : context.t(AdminTextKeys.dashboardSeeAll, args: {'count': DashboardText.number(total)}),
+                        : context.tPlural(AdminTextKeys.dashboardMoreNamed, rows - DashboardAttention.foldedRows),
                   ),
                 ),
               ),
@@ -280,11 +286,12 @@ class _Line extends StatelessWidget {
   final bool open;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    hoverColor: JitanColors.tableHover,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 24),
+    child: DashboardTapRow(
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 11),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
         children: [
           Expanded(
@@ -301,6 +308,7 @@ class _Line extends StatelessWidget {
           Icon(open ? Icons.expand_more : Icons.chevron_right, size: 18, color: JitanColors.disabledText),
         ],
       ),
+    ),
     ),
   );
 }

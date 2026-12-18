@@ -890,6 +890,89 @@ abstract final class AdminTextKeys {
   static const dashboardBirthdays = 'dashboard.birthdays';
   static const dashboardBirthdayToday = 'dashboard.birthdays.today';
   static const dashboardToday = 'dashboard.today';
+  static const dashboardRightNow = 'dashboard.rightNow';
+  static const dashboardViewCumulative = 'dashboard.view.cumulative';
+  static const dashboardViewByDay = 'dashboard.view.byDay';
+  static const dashboardViewByWeek = 'dashboard.view.byWeek';
+  static const dashboardViewByMonth = 'dashboard.view.byMonth';
+  static const dashboardFigureBelowPlan = 'dashboard.figure.belowPlan';
+  static const dashboardFigureAbovePlan = 'dashboard.figure.abovePlan';
+  static const dashboardFigureTravel = 'dashboard.figure.travel';
+  static const dashboardFigureNewPeople = 'dashboard.figure.newPeople';
+  static const dashboardFigureVisitors = 'dashboard.figure.visitors';
+  static const dashboardWhereTitle = 'dashboard.where.title';
+  static const dashboardWhereProjects = 'dashboard.where.projects';
+  static const dashboardWhereOther = 'dashboard.where.other';
+  static const dashboardWhereNote = 'dashboard.where.note';
+  static const dashboardCompanySection = 'dashboard.companySection';
+  static const dashboardCompanySectionNote = 'dashboard.companySection.note';
+  static const dashboardTodayLive = 'dashboard.todaySection.live';
+  static const dashboardCompanyTitle = 'dashboard.company.title';
+  static const dashboardCompanyNote = 'dashboard.company.note';
+  static const dashboardCompanyPeople = 'dashboard.company.people';
+  static const dashboardCompanyEmployees = 'dashboard.company.employees';
+  static const dashboardCompanySetUp = 'dashboard.company.setUp';
+  static const dashboardCompanyInactive = 'dashboard.company.inactive';
+  static const dashboardCompanyPlaces = 'dashboard.company.places';
+  static const dashboardCompanyWorkplaces = 'dashboard.company.workplaces';
+  static const dashboardCompanyProjectLocations = 'dashboard.company.projectLocations';
+  static const dashboardCompanyVisitors = 'dashboard.company.visitors';
+  static const dashboardVisitorsInside = 'dashboard.company.visitors.inside';
+  static const dashboardVisitorsToday = 'dashboard.company.visitors.today';
+  static const dashboardTabletNoScans = 'dashboard.company.tablet.noScans';
+  static const dashboardTabletSeen = 'dashboard.company.tablet.seen';
+  static const dashboardChangesTitle = 'dashboard.changes.title';
+  static const dashboardChangesNote = 'dashboard.changes.note';
+  static const dashboardChangeToday = 'dashboard.changes.today';
+  static const dashboardChangeYesterday = 'dashboard.changes.yesterday';
+  static const dashboardFilterAll = 'dashboard.filter.all';
+  static const dashboardFilterGroup = 'dashboard.filter.group';
+  static const dashboardFilterProject = 'dashboard.filter.project';
+  static const dashboardFilterPlace = 'dashboard.filter.place';
+  static const dashboardFilterStatus = 'dashboard.filter.status';
+  static const dashboardFilterNobody = 'dashboard.filter.nobody';
+
+  /// Plural, argument `{n}`.
+  static const dashboardTabletScans = 'dashboard.company.tablet.scans';
+
+  /// Recent changes: each event name (`tblEventType`) the Dashboard words,
+  /// and its sentence; arguments `{actor}`, `{person}` and `{name}`.
+  static const dashboardChangeSentences = {
+    'employee.created': 'dashboard.change.employeeCreated',
+    'employee.deactivated': 'dashboard.change.employeeDeactivated',
+    'employee.reactivated': 'dashboard.change.employeeReactivated',
+    'employee.access.reset': 'dashboard.change.accessReset',
+    'time.correction.approved': 'dashboard.change.correctionApproved',
+    'time.correction.rejected': 'dashboard.change.correctionRejected',
+    'time.corrected': 'dashboard.change.timeCorrected',
+    'time.marked_non_work': 'dashboard.change.markedNonWork',
+    'employee.company.assigned': 'dashboard.change.companyAssigned',
+    'employee.company.removed': 'dashboard.change.companyRemoved',
+    'employee.group.assigned': 'dashboard.change.groupAssigned',
+    'employee.group.removed': 'dashboard.change.groupRemoved',
+    'employee.schedule_source.changed': 'dashboard.change.scheduleSourceChanged',
+    'schedule.created': 'dashboard.change.scheduleChanged',
+    'group.created': 'dashboard.change.groupCreated',
+    'group.renamed': 'dashboard.change.groupRenamed',
+    'group.deactivated': 'dashboard.change.groupDeactivated',
+    'group.reactivated': 'dashboard.change.groupReactivated',
+    'company.created': 'dashboard.change.companyCreated',
+    'company.renamed': 'dashboard.change.companyRenamed',
+    'company.deactivated': 'dashboard.change.companyDeactivated',
+    'company.reactivated': 'dashboard.change.companyReactivated',
+    'location.created': 'dashboard.change.placeCreated',
+    'location.changed': 'dashboard.change.placeChanged',
+    'location.deactivated': 'dashboard.change.placeDeactivated',
+    'location.reactivated': 'dashboard.change.placeReactivated',
+    'project.created': 'dashboard.change.projectCreated',
+    'project.changed': 'dashboard.change.projectChanged',
+    'terminal.created': 'dashboard.change.tabletCreated',
+    'terminal.changed': 'dashboard.change.tabletChanged',
+    'terminal.paired': 'dashboard.change.tabletPaired',
+    'terminal.deactivated': 'dashboard.change.tabletDeactivated',
+    'terminal.reactivated': 'dashboard.change.tabletReactivated',
+    'terminal.removed': 'dashboard.change.tabletRemoved',
+  };
   static const dashboardAttention = 'dashboard.attention';
   static const dashboardSetupNotFinished = 'dashboard.setupNotFinished';
   static const dashboardSetupAskIt = 'dashboard.setupAskIt';

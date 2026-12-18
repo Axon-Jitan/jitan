@@ -8,6 +8,7 @@ import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
 import 'dashboard_text.dart';
 import 'dashboard_person_row.dart';
+import 'dashboard_tap_row.dart';
 
 /// "Birthdays this week" (Figma V10.2 `1782:2`): who has a birthday in the
 /// next 7 days, soonest first, one line each with "Today" or the day ("Tue
@@ -62,11 +63,12 @@ class _DashboardBirthdaysState extends State<DashboardBirthdays> {
                 padding: EdgeInsets.symmetric(horizontal: 24),
                 child: Divider(height: 1, color: JitanColors.inputBorder),
               ),
-            InkWell(
-              hoverColor: JitanColors.tableHover,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: DashboardTapRow(
               onTap: () => context.go(AdminRoutes.employeesOf(b.code)),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 11),
+                padding: const EdgeInsets.symmetric(vertical: 11),
                 child: Row(
                   children: [
                     Expanded(
@@ -92,6 +94,7 @@ class _DashboardBirthdaysState extends State<DashboardBirthdays> {
                     const Icon(Icons.chevron_right, size: 18, color: JitanColors.disabledText),
                   ],
                 ),
+              ),
               ),
             ),
           ],

@@ -4,6 +4,12 @@ import 'package:admin_web/src/dashboard/dashboard_screen.dart';
 import 'package:admin_web/src/period/period_button.dart';
 import 'package:admin_web/src/dashboard/dashboard_attention.dart';
 import 'package:admin_web/src/dashboard/dashboard_card.dart';
+import 'package:admin_web/src/dashboard/dashboard_changes_card.dart';
+import 'package:admin_web/src/dashboard/dashboard_chart_view.dart';
+import 'package:admin_web/src/dashboard/dashboard_company_card.dart';
+import 'package:admin_web/src/dashboard/dashboard_timeline_filter.dart';
+import 'package:admin_web/src/dashboard/dashboard_where_card.dart';
+import 'package:admin_web/src/l10n/admin_text_keys.dart';
 import 'package:admin_web/src/dashboard/dashboard_over_under_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_projects_card.dart';
 import 'package:admin_web/src/dashboard/dashboard_right_now.dart';
@@ -43,6 +49,13 @@ Future<void> _pump(WidgetTester tester, FakeDashboardApi api, {SessionStore? sto
 
 /// The period button at the top; the period's name is also over the chart.
 final _periodButton = find.byType(PeriodButton);
+
+/// Opens the period's picker, on its heading under Today.
+Future<void> _openPicker(WidgetTester tester) async {
+  await tester.ensureVisible(_periodButton);
+  await tester.pump();
+  await tester.tap(_periodButton);
+}
 
 void main() {
   group('periods', () {
@@ -93,7 +106,7 @@ void main() {
     });
   });
 
-  testWidgets('opens on the last 7 days: Today, Worked vs planned and what needs you (Figma V10.2 1782:2)', (tester) async {
+  testWidgets('opens on the last 7 days: Today, Worked vs planned and what needs you (Figma V11 1799:2)', (tester) async {
     final api = FakeDashboardApi();
 
     await _pump(tester, api);
@@ -103,7 +116,9 @@ void main() {
     expect(find.text('Saturday 31 October'), findsOneWidget);
     expect(find.text('Last 7 days'), findsWidgets);
     expect(find.text('25 – 31 Oct 2026'), findsOneWidget);
-    expect(find.descendant(of: find.byType(DashboardRightNow), matching: find.text('Today')), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Live · 09:00'), findsOneWidget);
+    expect(find.descendant(of: find.byType(DashboardRightNow), matching: find.text('Right now')), findsOneWidget);
     expect(find.text('Live'), findsOneWidget);
     expect(find.text('120'), findsOneWidget, reason: 'everyone scheduled, in the ring');
     expect(find.text('scheduled'), findsOneWidget);
@@ -115,7 +130,7 @@ void main() {
     expect(find.text('3,127h'), findsOneWidget);
     expect(find.text('98% of the 3,200h planned so far'), findsOneWidget);
     expect(find.text('Needs you'), findsOneWidget);
-    expect(find.text('3 things'), findsOneWidget);
+    expect(find.text('21 things'), findsOneWidget, reason: '2 corrections, 4 days, 15 not set up');
     expect(find.text('Corrections waiting'), findsOneWidget);
     expect(find.text('Days to review'), findsOneWidget);
     expect(find.text('Not set up yet'), findsOneWidget);
@@ -335,14 +350,17 @@ void main() {
 
     Finder inTimeline(String text) => find.descendant(of: find.byType(DashboardTimelineCard), matching: find.text(text));
 
-    testWidgets('last, under a heading of its own; those who need attention first, each with their day in a few words', (tester) async {
+    testWidgets('under Right now, before the period; those who need attention first, each with their day in a few words', (tester) async {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people));
 
-      expect(find.text('Live, whatever period is chosen above'), findsOneWidget);
       expect(find.text('Today’s timeline'), findsOneWidget);
       expect(
         tester.getTopLeft(find.byType(DashboardTimelineCard)).dy,
-        greaterThan(tester.getBottomLeft(find.byType(DashboardWorkedChart)).dy),
+        greaterThan(tester.getBottomLeft(find.byType(DashboardRightNow)).dy),
+      );
+      expect(
+        tester.getBottomLeft(find.byType(DashboardTimelineCard)).dy,
+        lessThan(tester.getTopLeft(_periodButton).dy),
       );
       expect(inTimeline('No registration · start 07:30'), findsOneWidget);
       expect(
@@ -387,7 +405,10 @@ void main() {
       await tester.pump();
       expect(inTimeline('Person 8'), findsOneWidget);
 
-      await tester.tap(inTimeline('Fold'));
+      final fold = find.descendant(of: find.byType(DashboardTimelineCard), matching: find.byTooltip('Fold'));
+      await tester.ensureVisible(fold);
+      await tester.pump();
+      await tester.tap(fold);
       await tester.pump();
       expect(inTimeline('Person 0'), findsNothing);
       expect(store.read('jitan.dashboard.folded.timeline'), 'true');
@@ -395,32 +416,41 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: many), store: store);
       expect(inTimeline('Person 0'), findsNothing, reason: 'still folded');
-      await tester.ensureVisible(inTimeline('Unfold'));
+      final unfold = find.descendant(of: find.byType(DashboardTimelineCard), matching: find.byTooltip('Unfold'));
+      await tester.ensureVisible(unfold);
       await tester.pump();
-      await tester.tap(inTimeline('Unfold'));
+      await tester.tap(unfold);
       await tester.pump();
       expect(inTimeline('Person 0'), findsOneWidget);
       expect(store.read('jitan.dashboard.folded.timeline'), isNull);
     });
 
-    testWidgets('nobody scheduled or started today: no heading, no card', (tester) async {
+    testWidgets('nobody scheduled or started today: no timeline', (tester) async {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(working: 0, finished: 0, notStarted: 0, people: const []));
 
       expect(find.byType(DashboardTimelineCard), findsNothing);
-      expect(find.text('Live, whatever period is chosen above'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 
   group('over and under plan, by group, hours by project (Figma V10.3 1787:399, 1787:493)', () {
     Finder inCard(Type card, String text) => find.descendant(of: find.byType(card), matching: find.text(text));
 
-    testWidgets('over and under plan: the three most over and the three most under until See all', (tester) async {
-      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+    testWidgets('over and under plan: one diverging chart, the four most over and the four most under until See all (Figma V11)', (tester) async {
+      final people = [
+        ...dashboardOverUnder.take(4),
+        const DashboardPeriodPerson(id: 29, firstName: 'Lars', lastName: 'Moe', code: 'LMO', registeredMinutes: 2410, plannedMinutes: 2400),
+        const DashboardPeriodPerson(id: 30, firstName: 'Eva', lastName: 'Nes', code: 'ENE', registeredMinutes: 2395, plannedMinutes: 2400),
+        ...dashboardOverUnder.skip(4),
+      ];
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(overUnder: people));
 
       for (final (name, value) in [
         ('Viggo Aas', '+12 h'),
         ('Runa Brekke', '+8 h'),
         ('Sigrid Dal', '+5 h'),
+        ('Tor Eng', '+25 min'),
+        ('Ylva Fjell', '−10 min'),
         ('Arne Gran', '−4 h'),
         ('Brita Hov', '−6 h'),
         ('Odd Ims', '−14 h'),
@@ -428,30 +458,33 @@ void main() {
         expect(inCard(DashboardOverUnderCard, name), findsOneWidget, reason: name);
         expect(inCard(DashboardOverUnderCard, value), findsOneWidget, reason: value);
       }
-      expect(inCard(DashboardOverUnderCard, 'Tor Eng'), findsNothing);
+      expect(inCard(DashboardOverUnderCard, 'Lars Moe'), findsNothing);
+      expect(inCard(DashboardOverUnderCard, 'Eva Nes'), findsNothing);
       expect(inCard(DashboardOverUnderCard, 'Over plan'), findsOneWidget);
-      expect(inCard(DashboardOverUnderCard, '4'), findsNWidgets(2), reason: 'four over plan, four under');
+      expect(inCard(DashboardOverUnderCard, 'Under plan'), findsOneWidget);
       double top(String name) => tester.getTopLeft(inCard(DashboardOverUnderCard, name)).dy;
-      expect(top('Odd Ims'), lessThan(top('Arne Gran')), reason: 'most under first in its column');
-      expect(top('Viggo Aas'), top('Odd Ims'), reason: 'side by side');
+      expect(top('Viggo Aas'), lessThan(top('Tor Eng')), reason: 'most over first');
+      expect(top('Tor Eng'), lessThan(top('Ylva Fjell')), reason: 'then under plan');
+      expect(top('Ylva Fjell'), lessThan(top('Odd Ims')), reason: 'most under last');
       expect(
         tester.getTopLeft(find.byType(DashboardOverUnderCard)).dy,
         greaterThan(tester.getBottomLeft(find.byType(DashboardWorkedChart)).dy),
       );
-      expect(
-        tester.getTopLeft(find.byType(DashboardProjectsCard)).dy,
-        lessThan(tester.getTopLeft(find.text('Live, whatever period is chosen above')).dy),
-        reason: 'the period\'s cards come before Today',
-      );
 
-      await tester.ensureVisible(inCard(DashboardOverUnderCard, 'See all 8'));
+      await tester.ensureVisible(inCard(DashboardOverUnderCard, 'See all 10'));
       await tester.pump();
-      await tester.tap(inCard(DashboardOverUnderCard, 'See all 8'));
+      await tester.tap(inCard(DashboardOverUnderCard, 'See all 10'));
       await tester.pump();
-      expect(inCard(DashboardOverUnderCard, 'Tor Eng'), findsOneWidget);
-      expect(inCard(DashboardOverUnderCard, '+25 min'), findsOneWidget);
-      expect(inCard(DashboardOverUnderCard, '−10 min'), findsOneWidget);
+      expect(inCard(DashboardOverUnderCard, 'Lars Moe'), findsOneWidget);
+      expect(inCard(DashboardOverUnderCard, '−5 min'), findsOneWidget);
       expect(inCard(DashboardOverUnderCard, 'Show fewer'), findsOneWidget);
+    });
+
+    testWidgets('over and under plan: everyone fits, no See all', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+
+      expect(inCard(DashboardOverUnderCard, 'Tor Eng'), findsOneWidget);
+      expect(find.descendant(of: find.byType(DashboardOverUnderCard), matching: find.textContaining('See all')), findsNothing);
     });
 
     testWidgets('Fold keeps each card folded in this browser', (tester) async {
@@ -459,9 +492,10 @@ void main() {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(), store: store);
 
       for (final card in [DashboardOverUnderCard, DashboardProjectsCard]) {
-        await tester.ensureVisible(inCard(card, 'Fold'));
+        final fold = find.descendant(of: find.byType(card), matching: find.byTooltip('Fold'));
+        await tester.ensureVisible(fold);
         await tester.pump();
-        await tester.tap(inCard(card, 'Fold'));
+        await tester.tap(fold);
         await tester.pump();
       }
       expect(inCard(DashboardOverUnderCard, 'Viggo Aas'), findsNothing);
@@ -534,7 +568,45 @@ void main() {
       expect(find.text('Worked'), findsOneWidget);
       expect(find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text('Planned')), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp(r'^Worked vs planned: Thu 1 Oct – Wed 7 Oct$')), findsOneWidget);
-      expect(find.text('Travel 75h, counted apart'), findsOneWidget);
+      expect(find.text('75h'), findsOneWidget);
+      expect(find.text('Travel, counted apart'), findsOneWidget);
+    });
+
+    testWidgets('its figures: below plan so far, travel, new people and visitors where there are any (Figma V11)', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(travel: 0));
+      Finder figure(String text) => find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text(text));
+
+      expect(figure('73h'), findsOneWidget, reason: '3,200h planned, 3,127h worked');
+      expect(figure('Below plan so far'), findsOneWidget);
+      expect(figure('Travel, counted apart'), findsNothing, reason: 'no travel');
+      expect(figure('2'), findsOneWidget);
+      expect(figure('New people'), findsOneWidget);
+      expect(figure('Visitors'), findsNothing, reason: 'visitors are not switched on');
+      expect(find.textContaining('km'), findsNothing, reason: 'the Dashboard has no distances');
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(
+        tester,
+        FakeDashboardApi()
+          ..answer = dashboardWith(registered: 200000, visitors: const DashboardVisitors(inside: 2, today: 5, inPeriod: 84)),
+      );
+      expect(figure('Above plan so far'), findsOneWidget);
+      expect(figure('84'), findsOneWidget);
+      expect(figure('Visitors'), findsOneWidget);
+    });
+
+    testWidgets('the view switch: by day draws bars, a month\'s days add up by week', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(bars: 14));
+      Finder inChart(String text) => find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text(text));
+
+      expect(inChart('Cumulative'), findsOneWidget);
+      expect(inChart('By day'), findsOneWidget);
+      expect(inChart('By week'), findsOneWidget);
+      expect(inChart('By month'), findsNothing, reason: 'two weeks are not months');
+      await tester.tap(inChart('By week'));
+      await tester.pump();
+      expect(find.bySemanticsLabel(RegExp('^Worked vs planned:')), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('one day has no line: its hours stand alone', (tester) async {
@@ -575,33 +647,26 @@ void main() {
       expect(find.descendant(of: find.byType(DashboardWorkedChart), matching: find.text('1 – 5 Sep 2026')), findsNothing);
     });
 
-    testWidgets('beside Needs you: Needs you ends at its last row, the chart takes the side\'s height', (tester) async {
+    testWidgets('across the whole width, under the period\'s heading; Needs you sits in Today above it', (tester) async {
       Rect needsCard() => tester.getRect(find.ancestor(of: find.text('Needs you'), matching: find.byType(DashboardCard)).first);
       Rect chart() => tester.getRect(find.byType(DashboardWorkedChart));
 
-      // Three rows: shorter than the chart's least height; nothing stretched.
       await _pump(tester, FakeDashboardApi());
-      expect(needsCard().left, greaterThan(chart().right));
-      expect(chart().top, moreOrLessEquals(needsCard().top));
-      expect(needsCard().bottom, lessThan(chart().bottom));
+      expect(chart().width, moreOrLessEquals(tester.getRect(find.byType(DashboardRightNow)).width));
+      expect(needsCard().bottom, lessThan(chart().top));
       final last = tester.getRect(find.text('Not set up yet'));
       expect(needsCard().bottom - last.bottom, lessThan(40), reason: 'no empty room under the last row');
-
-      // Every row and its names open: the chart grows to the side's height.
-      const mia = DashboardEmployee(id: 9, firstName: 'Mia', lastName: 'Holm', code: 'MHO');
-      final named = DashboardNamed(20, [for (var i = 0; i < 20; i++) mia]);
-      await tester.pumpWidget(const SizedBox());
-      await _pump(
-        tester,
-        FakeDashboardApi()..answer = dashboardWith(needs: DashboardNeeds(resetPending: named, withoutGroupOrSchedule: named)),
-      );
-      await tester.tap(find.text('No group or schedule'));
-      await tester.pump();
-      expect(chart().bottom, moreOrLessEquals(needsCard().bottom));
     });
   });
 
   group('Needs you', () {
+    Future<void> tapOn(WidgetTester tester, String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pump();
+      await tester.tap(find.text(text));
+      await tester.pump();
+    }
+
     const mia = DashboardEmployee(id: 9, firstName: 'Mia', lastName: 'Holm', code: 'MHO');
     final needs = DashboardNeeds(
       resetPending: const DashboardNamed(1, [mia]),
@@ -615,7 +680,7 @@ void main() {
     testWidgets('five rows until HR asks for all; corrections and days to review in vermilion', (tester) async {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(needs: needs));
 
-      expect(find.text('7 things'), findsOneWidget);
+      expect(find.text('36 things'), findsOneWidget, reason: 'the sum of every row\'s count');
       expect(find.text('No group or schedule'), findsOneWidget);
       expect(find.text('Several groups, schedule to choose'), findsNothing);
       expect(find.text('Added afterwards'), findsNothing);
@@ -623,28 +688,24 @@ void main() {
       expect(tester.widget<Text>(find.descendant(of: find.byType(DashboardAttention), matching: find.text('4'))).style?.color, JitanColors.vermilion);
       expect(tester.widget<Text>(find.descendant(of: find.byType(DashboardAttention), matching: find.text('15'))).style?.color, isNot(JitanColors.vermilion));
 
-      await tester.tap(find.text('See all 7'));
-      await tester.pump();
+      await tapOn(tester, 'And 2 more');
       expect(find.text('Several groups, schedule to choose'), findsOneWidget);
       expect(find.text('Added afterwards'), findsOneWidget);
-      await tester.tap(find.text('Show fewer'));
-      await tester.pump();
+      await tapOn(tester, 'Show fewer');
       expect(find.text('Added afterwards'), findsNothing);
     });
 
     testWidgets('a row about people names them under itself, and says how many more', (tester) async {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(needs: needs));
 
-      expect(find.text('Mia Holm'), findsNothing);
-      await tester.tap(find.text('No group or schedule'));
-      await tester.pump();
-      expect(find.text('Mia Holm'), findsOneWidget);
+      expect(find.descendant(of: find.byType(DashboardAttention), matching: find.text('Mia Holm')), findsNothing);
+      await tapOn(tester, 'No group or schedule');
+      expect(find.descendant(of: find.byType(DashboardAttention), matching: find.text('Mia Holm')), findsOneWidget);
       expect(find.text('XYZ'), findsNWidgets(2), reason: 'no name: the code, twice');
       expect(find.text('And 10 more'), findsOneWidget);
 
-      await tester.tap(find.text('No group or schedule'));
-      await tester.pump();
-      expect(find.text('Mia Holm'), findsNothing);
+      await tapOn(tester, 'No group or schedule');
+      expect(find.descendant(of: find.byType(DashboardAttention), matching: find.text('Mia Holm')), findsNothing);
     });
 
     testWidgets('nothing waits: no card, and the chart takes the whole width', (tester) async {
@@ -658,7 +719,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('nothing waits but birthdays: they sit beside the chart alone', (tester) async {
+    testWidgets('nothing waits but birthdays: they take the whole width alone', (tester) async {
       final api = FakeDashboardApi()
         ..answer = dashboardWith(
           toReview: 0,
@@ -669,8 +730,8 @@ void main() {
       await _pump(tester, api);
 
       expect(find.text('Needs you'), findsNothing);
-      final birthdays = tester.getRect(find.ancestor(of: find.text('Birthdays this week'), matching: find.byType(DashboardCard)).first);
-      expect(birthdays.left, greaterThan(tester.getRect(find.byType(DashboardWorkedChart)).right));
+      final birthdays = tester.getRect(find.ancestor(of: find.text('Birthdays, next 7 days'), matching: find.byType(DashboardCard)).first);
+      expect(birthdays.width, moreOrLessEquals(tester.getRect(find.byType(DashboardRightNow)).width));
     });
 
     testWidgets('rows with nothing to do are left out', (tester) async {
@@ -678,7 +739,7 @@ void main() {
 
       expect(find.text('Corrections waiting'), findsOneWidget);
       expect(find.text('Days to review'), findsNothing);
-      expect(find.text('1 thing'), findsOneWidget);
+      expect(find.text('2 things'), findsOneWidget, reason: 'two corrections');
     });
 
     testWidgets('Jitan’s setup not finished: one more row (Figma 1577:2), and only then', (tester) async {
@@ -694,24 +755,26 @@ void main() {
     });
   });
 
-  group('birthdays (Figma V10.2 1782:2)', () {
+  group('birthdays (Figma V11 1799:2)', () {
     final birthdays = [
       DashboardBirthday(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', date: DateTime(2026, 10, 31)),
       DashboardBirthday(id: 7, firstName: 'Kevin', lastName: 'De Vos', code: 'KDV', date: DateTime(2026, 11, 3)),
       DashboardBirthday(id: 8, firstName: 'Sofie', lastName: 'Claeys', code: 'SCL', date: DateTime(2026, 11, 5)),
     ];
 
-    testWidgets('this week\'s birthdays, two until HR asks for all, under Needs you', (tester) async {
+    testWidgets('the next 7 days\' birthdays, two until HR asks for all, beside Needs you', (tester) async {
       await _pump(tester, FakeDashboardApi()..answer = dashboardWith(birthdays: birthdays));
 
-      expect(find.text('Birthdays this week'), findsOneWidget);
+      expect(find.text('Birthdays, next 7 days'), findsOneWidget);
       expect(find.text('Hanne Claes \u{1F382}'), findsOneWidget);
       expect(find.text('Tue 3 Nov'), findsOneWidget);
       expect(find.text('Thu 5 Nov'), findsNothing);
       Rect card(String title) =>
           tester.getRect(find.ancestor(of: find.text(title), matching: find.byType(DashboardCard)).first);
-      expect(card('Birthdays this week').top, greaterThan(card('Needs you').bottom));
-      expect(card('Birthdays this week').bottom, lessThanOrEqualTo(tester.getRect(find.byType(DashboardWorkedChart)).bottom + 0.5));
+      expect(card('Birthdays, next 7 days').left, greaterThan(card('Needs you').right));
+      expect(card('Birthdays, next 7 days').top, moreOrLessEquals(card('Needs you').top));
+      await tester.ensureVisible(find.text('See all 3'));
+      await tester.pump();
 
       await tester.tap(find.text('See all 3'));
       await tester.pump();
@@ -723,7 +786,7 @@ void main() {
 
     testWidgets('no card when nobody has a birthday this week', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      expect(find.text('Birthdays this week'), findsNothing);
+      expect(find.text('Birthdays, next 7 days'), findsNothing);
     });
   });
 
@@ -745,7 +808,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last month'));
       await tester.pump();
@@ -761,7 +824,7 @@ void main() {
       final store = MemorySessionStore();
       await _pump(tester, api, store: store);
 
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Last month'));
       await tester.pump();
@@ -777,7 +840,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.text('20').last);
       await tester.pump();
@@ -795,7 +858,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
 
       final next = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right));
@@ -806,7 +869,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Previous month'));
       await tester.pump();
@@ -818,7 +881,7 @@ void main() {
     testWidgets('a date typed any way is read on Enter: tidied, shown in the calendar and counted', (tester) async {
       final api = FakeDashboardApi();
       await _pump(tester, api);
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField).first, '5/1');
@@ -836,7 +899,7 @@ void main() {
 
     testWidgets('a date that can’t be read says how to type one; a day to come says so', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
       expect(find.byType(JitanInfoIcon), findsOneWidget, reason: 'how to use the fields, behind the ⓘ');
       expect(find.textContaining('·  7 days', findRichText: true), findsOneWidget);
@@ -856,7 +919,7 @@ void main() {
 
     testWidgets('a month’s name opens the chooser: any month in one click, none to come', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('October 2026'));
@@ -877,7 +940,7 @@ void main() {
 
     testWidgets('each side keeps its own month: Jan 2025 on the left, Dec 2025 on the right', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
 
       Future<void> choose(String shown, String month, {int yearsBack = 1}) async {
@@ -911,7 +974,7 @@ void main() {
 
     testWidgets('a shortcut reached with the keyboard gets an outline, not the fill of the chosen one', (tester) async {
       await _pump(tester, FakeDashboardApi());
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
 
       Material row(String name) =>
@@ -932,7 +995,7 @@ void main() {
     testWidgets('after a click on End or Start, a day changes only that end', (tester) async {
       final api = FakeDashboardApi();
       await _pump(tester, api);
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byType(TextField).last);
@@ -979,7 +1042,7 @@ void main() {
       final api = FakeDashboardApi();
       await _pump(tester, api);
 
-      await tester.tap(_periodButton);
+      await _openPicker(tester);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'someday');
       await tester.pump();
@@ -1128,7 +1191,7 @@ void main() {
 
     testWidgets('a day of the line opens it in Time records', (tester) async {
       final chart = find.bySemanticsLabel(RegExp('^Worked vs planned:'));
-      final uri = (await openAt(tester, chart, at: const Offset(54, 40))).single;
+      final uri = (await openAt(tester, chart, at: const Offset(54, 40), scroll: true)).single;
       expect(uri.path, '/time-records');
       expect(uri.queryParameters, {'from': '2026-10-01', 'to': '2026-10-01'});
     });
@@ -1160,6 +1223,199 @@ void main() {
       final api = FakeDashboardApi()..answer = dashboardWith(needs: needs);
       await openAt(tester, find.text('Added afterwards'), api: api);
       expect(find.text('Fri 30 Oct · finish 17:10'), findsOneWidget);
+    });
+  });
+
+  group('V11: the three levels, filters and the company (Figma 1799:2)', () {
+    Finder inCard(Type card, String text) => find.descendant(of: find.byType(card), matching: find.text(text));
+
+    testWidgets('Today, then the period, then the company', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(birthdays: [
+        DashboardBirthday(id: 1, firstName: 'Hanne', lastName: 'Claes', code: 'HCL', date: DateTime(2026, 11, 2)),
+      ]));
+      double top(Finder f) => tester.getTopLeft(f.first).dy;
+
+      final order = [
+        find.text('Today'),
+        find.byType(DashboardRightNow),
+        find.byType(DashboardTimelineCard),
+        find.byType(DashboardAttention),
+        _periodButton,
+        find.byType(DashboardWorkedChart),
+        find.byType(DashboardOverUnderCard),
+        find.byType(DashboardProjectsCard),
+        find.text('The company'),
+        find.byType(DashboardCompanyCard),
+      ];
+      for (var i = 1; i < order.length; i++) {
+        expect(top(order[i]), greaterThan(top(order[i - 1])), reason: '${order[i]} after ${order[i - 1]}');
+      }
+      expect(find.text('As it is now, whatever period is chosen'), findsOneWidget);
+      expect(top(find.byType(DashboardSharesCard)), moreOrLessEquals(top(find.byType(DashboardOverUnderCard))));
+      expect(top(find.byType(DashboardWhereCard)), moreOrLessEquals(top(find.byType(DashboardProjectsCard))));
+      expect(top(find.byType(DashboardChangesCard)), moreOrLessEquals(top(find.byType(DashboardCompanyCard))));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('where hours were worked: on projects and not on a project, travel apart', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+
+      expect(inCard(DashboardWhereCard, 'Where hours were worked'), findsOneWidget);
+      expect(inCard(DashboardWhereCard, 'On projects'), findsOneWidget);
+      expect(inCard(DashboardWhereCard, '1,240h'), findsOneWidget);
+      expect(inCard(DashboardWhereCard, '40%'), findsOneWidget);
+      expect(inCard(DashboardWhereCard, 'Not on a project'), findsOneWidget);
+      expect(inCard(DashboardWhereCard, '1,887h'), findsOneWidget);
+      expect(inCard(DashboardWhereCard, '60%'), findsOneWidget);
+      expect(inCard(DashboardWhereCard, 'Travel counted apart'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(projects: const []));
+      expect(find.byType(DashboardWhereCard), findsNothing, reason: 'no project hours, nothing to split');
+    });
+
+    testWidgets('around the company: people, places and tablets as they are now; visitors only where they exist', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+      Finder company(String text) => inCard(DashboardCompanyCard, text);
+
+      expect(company('Around the company'), findsOneWidget);
+      for (final (name, value) in [('Employees', '124'), ('Set up', '109'), ('Inactive', '3'), ('Workplaces', '4'), ('Project locations', '5')]) {
+        expect(company(name), findsOneWidget, reason: name);
+        expect(company(value), findsOneWidget, reason: value);
+      }
+      expect(company('Main entrance'), findsOneWidget);
+      expect(company('64 today'), findsOneWidget);
+      expect(find.descendant(of: find.byType(DashboardCompanyCard), matching: find.textContaining('Seen ')), findsOneWidget);
+      expect(company('Workshop'), findsOneWidget);
+      expect(company('None today'), findsOneWidget, reason: 'never seen: nothing said about when');
+      expect(company('Inside now'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(
+        tester,
+        FakeDashboardApi()..answer = dashboardWith(inactiveEmployees: 0, visitors: const DashboardVisitors(inside: 2, today: 7, inPeriod: 84)),
+      );
+      expect(company('Inactive'), findsNothing);
+      expect(company('Inside now'), findsOneWidget);
+      expect(company('2'), findsOneWidget);
+      expect(company('7'), findsOneWidget);
+    });
+
+    testWidgets('recent changes: in words, newest first; a change Jitan cannot word is left out', (tester) async {
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith());
+      Finder change(String text) => inCard(DashboardChangesCard, text);
+
+      expect(change('Recent changes'), findsOneWidget);
+      expect(change('By HR and Admin'), findsOneWidget);
+      expect(change('Hanne Claes added Odd Ims'), findsOneWidget);
+      expect(change('Today 08:40'), findsOneWidget);
+      expect(change('Hanne Claes changed the schedule of Blue collar'), findsOneWidget);
+      expect(change('Yesterday 15:10'), findsOneWidget);
+      expect(find.descendant(of: find.byType(DashboardChangesCard), matching: find.textContaining('something')), findsNothing);
+      expect(
+        tester.getTopLeft(change('Hanne Claes added Odd Ims')).dy,
+        lessThan(tester.getTopLeft(change('Hanne Claes changed the schedule of Blue collar')).dy),
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(changes: const []));
+      expect(find.byType(DashboardChangesCard), findsNothing);
+      expect(
+        tester.getRect(find.byType(DashboardCompanyCard)).width,
+        moreOrLessEquals(tester.getRect(find.byType(DashboardRightNow)).width),
+        reason: 'the company card then takes the width',
+      );
+    });
+
+    testWidgets('every kind of change the server sends has its sentence', (tester) async {
+      final english = Translations.english();
+      for (final key in AdminTextKeys.dashboardChangeSentences.values) {
+        expect(english.t(key), isNot(key), reason: key);
+      }
+      expect(AdminTextKeys.dashboardChangeSentences, hasLength(34), reason: 'DashboardChanges.kinds on the server');
+    });
+
+    testWidgets('the timeline\'s filters: a group, a status; All clears; nobody matching says so', (tester) async {
+      const people = [
+        DashboardPerson(id: 1, firstName: 'Ane', lastName: 'Berg', code: 'ABE', status: DashboardPersonStatus.working, start: '07:00', groups: ['Blue collar']),
+        DashboardPerson(id: 2, firstName: 'Bo', lastName: 'Dahl', code: 'BDA', status: DashboardPersonStatus.finished, start: '07:00', finish: '08:00', groups: ['White collar']),
+      ];
+      await _pump(tester, FakeDashboardApi()..answer = dashboardWith(people: people));
+      Finder row(String name) => find.descendant(of: find.byType(DashboardTimelineCard), matching: find.text(name));
+      Future<void> choose(String filter, String option) async {
+        await tester.tap(find.bySemanticsLabel(RegExp('^$filter: ')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(option).last);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.bySemanticsLabel('Group: All'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Project: ')), findsNothing, reason: 'no project today');
+      await choose('Group', 'White collar');
+      expect(row('Ane Berg'), findsNothing);
+      expect(row('Bo Dahl'), findsOneWidget);
+      await choose('Status', 'Working');
+      expect(row('Bo Dahl'), findsNothing);
+      expect(find.text('Nobody matches these filters.'), findsOneWidget);
+      await choose('Group', 'All');
+      expect(row('Ane Berg'), findsOneWidget);
+    });
+  });
+
+  group('timeline filter', () {
+    const onProject = DashboardPerson(
+      id: 1,
+      firstName: 'A',
+      lastName: 'B',
+      code: 'AB',
+      status: DashboardPersonStatus.working,
+      groups: ['Blue collar'],
+      segments: [
+        DashboardSegment(from: '07:00', to: '09:00', kind: DashboardSegmentKind.work, place: 'Workshop'),
+        DashboardSegment(from: '09:00', to: '09:20', kind: DashboardSegmentKind.travel, place: 'Havnegade'),
+        DashboardSegment(from: '09:20', kind: DashboardSegmentKind.work, place: 'Havnegade', project: true),
+      ],
+    );
+    const notIn = DashboardPerson(id: 2, firstName: 'C', lastName: 'D', code: 'CD', status: DashboardPersonStatus.notStarted, startPassed: true);
+
+    test('projects and places from the day\'s work, never from a trip', () {
+      expect(DashboardTimelineFilter.projectsOf(onProject), {'Havnegade'});
+      expect(DashboardTimelineFilter.placesOf(onProject), {'Workshop'});
+      final choices = DashboardTimelineFilter.choicesOf([onProject, notIn]);
+      expect(choices.groups, ['Blue collar']);
+      expect(choices.statuses, [DashboardDayStatus.notIn, DashboardDayStatus.working]);
+    });
+
+    test('every filter must match; none matches everyone', () {
+      const all = DashboardTimelineFilter();
+      expect(all.matches(notIn), isTrue);
+      expect(all.withProject('Havnegade').matches(onProject), isTrue);
+      expect(all.withPlace('Havnegade').matches(onProject), isFalse, reason: 'a project is not a place');
+      expect(all.withGroup('Blue collar').withStatus(DashboardDayStatus.notIn).matches(onProject), isFalse);
+      expect(all.withStatus(DashboardDayStatus.notIn).matches(notIn), isTrue);
+    });
+  });
+
+  group('chart views', () {
+    DashboardHoursBucket day(int d) =>
+        DashboardHoursBucket(from: DateTime.utc(2026, 10, d), to: DateTime.utc(2026, 10, d), registeredMinutes: 60, plannedMinutes: 120);
+
+    test('days give by week once there are several weeks; one month is not a view', () {
+      final days = [for (var d = 1; d <= 14; d++) day(d)];
+      expect(DashboardChartViews.of(DashboardBucketSize.day, days), [
+        DashboardChartView.cumulative,
+        DashboardChartView.byDay,
+        DashboardChartView.byWeek,
+      ]);
+      expect(DashboardChartViews.of(DashboardBucketSize.day, [day(1)]), isEmpty);
+    });
+
+    test('a week adds up its days, Monday to Sunday', () {
+      final weeks = DashboardChartViews.regroup([for (var d = 1; d <= 14; d++) day(d)], DashboardChartView.byWeek);
+      expect([for (final w in weeks) w.from.day], [1, 5, 12]);
+      expect([for (final w in weeks) w.to.day], [4, 11, 14]);
+      expect(weeks[1].registeredMinutes, 7 * 60);
+      expect(weeks[1].plannedMinutes, 7 * 120);
     });
   });
 }

@@ -77,6 +77,18 @@ const dashboardProjects = [
   DashboardProject(id: 33, name: 'Workshop jobs', workedMinutes: 14400, travelMinutes: 0, people: 1),
 ];
 
+final dashboardTablets = [
+  DashboardTablet(id: 41, name: 'Main entrance', scansToday: 64, lastSeen: DateTime.utc(2026, 10, 31, 7, 58)),
+  DashboardTablet(id: 42, name: 'Workshop', scansToday: 0),
+];
+
+/// Changes by HR and Admin, newest first; today is 2026-10-31 in the tests.
+final dashboardChanges = [
+  DashboardChange(kind: 'employee.created', actor: 'Hanne Claes', date: DateTime(2026, 10, 31), time: '08:40', person: 'Odd Ims'),
+  DashboardChange(kind: 'schedule.created', actor: 'Hanne Claes', date: DateTime(2026, 10, 30), time: '15:10', name: 'Blue collar'),
+  DashboardChange(kind: 'something.unknown', actor: 'Hanne Claes', date: DateTime(2026, 10, 29), time: '10:00'),
+];
+
 /// A Dashboard with something in every card.
 Dashboard dashboardWith({
   int working = 98,
@@ -99,6 +111,13 @@ Dashboard dashboardWith({
   List<DashboardBirthday> birthdays = const [],
   DashboardDayPart dayPart = DashboardDayPart.morning,
   DashboardNeeds needs = const DashboardNeeds(),
+  int inactiveEmployees = 3,
+  int workplaces = 4,
+  int projectLocations = 5,
+  List<DashboardTablet>? tablets,
+  DashboardVisitors? visitors,
+  int newPeople = 2,
+  List<DashboardChange>? changes,
 }) => Dashboard(
   dayPart: dayPart,
   needs: needs,
@@ -128,6 +147,13 @@ Dashboard dashboardWith({
   toReview: toReview,
   correctionsWaiting: corrections,
   travelMinutes: travel,
+  inactiveEmployees: inactiveEmployees,
+  workplaces: workplaces,
+  projectLocations: projectLocations,
+  tablets: tablets ?? dashboardTablets,
+  visitors: visitors,
+  newPeople: newPeople,
+  changes: changes ?? dashboardChanges,
 );
 
 /// Stand-in for [DashboardApi].

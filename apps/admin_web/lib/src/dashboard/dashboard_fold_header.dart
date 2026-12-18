@@ -3,10 +3,11 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
 import 'dashboard_card.dart';
+import 'dashboard_tap_row.dart';
 
 /// The heading of a Dashboard card that can be folded (Figma V10.3, V10.5):
 /// its title with a quiet note beside it, or under it with [noteBelow],
-/// then [trailing] (a total) and Fold or Unfold at the right.
+/// then [trailing] (a total) and a chevron that folds or unfolds it (V11).
 class DashboardFoldHeader extends StatelessWidget {
   const DashboardFoldHeader({
     super.key,
@@ -59,15 +60,16 @@ class DashboardFoldHeader extends StatelessWidget {
           const SizedBox(width: 12),
           Padding(padding: const EdgeInsets.only(top: 7), child: extra),
         ],
-        TextButton(
+        // A quiet chevron (Figma V11); its name is said and shown on hover.
+        IconButton(
           onPressed: () => onFold(!folded),
-          style: TextButton.styleFrom(
-            foregroundColor: JitanColors.inkMuted,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            minimumSize: const Size(0, 32),
-            textStyle: DashboardCard.noteStyle.copyWith(fontWeight: FontWeight.w500),
+          tooltip: context.t(folded ? AdminTextKeys.dashboardUnfold : AdminTextKeys.dashboardFold),
+          icon: Icon(folded ? Icons.expand_more : Icons.expand_less, size: 20),
+          color: JitanColors.inkMuted,
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DashboardTapRow.radius)),
           ),
-          child: Text(context.t(folded ? AdminTextKeys.dashboardUnfold : AdminTextKeys.dashboardFold)),
         ),
       ],
     );
