@@ -100,9 +100,27 @@ void main() {
       expect(find.bySemanticsLabel('Back to the camera in a moment'), findsOneWidget, reason: 'the bar that runs out');
 
       await tester.pump(TerminalController.resultFor);
+      expect(find.text('Good morning, Disan'), findsOneWidget, reason: 'checking in stays longer, to change the project');
+      await tester.pump(TerminalController.checkedInFor - TerminalController.resultFor);
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.textContaining('Disan'), findsNothing, reason: 'a shared tablet doesn’t keep a name up');
+      await leave(tester);
+    });
+
+    testWidgets('a touch on checking in stops the countdown, until it is left alone', (tester) async {
+      final h = await open(tester);
+      await scan(tester, h);
+
+      await tester.tap(find.text('Good morning, Disan'));
+      await tester.pump();
+      expect(find.bySemanticsLabel('Back to the camera in a moment'), findsNothing, reason: 'the bar is gone');
+      await tester.pump(TerminalController.checkedInFor * 2);
+      expect(find.text('Good morning, Disan'), findsOneWidget, reason: 'time to tap Change');
+
+      await tester.pump(TerminalController.choiceIdleFor);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.textContaining('Disan'), findsNothing, reason: 'left alone, the camera is back');
       await leave(tester);
     });
 
@@ -235,6 +253,89 @@ void main() {
 
       expect(find.text('This terminal is switched off'), findsOneWidget);
       expect(h.read, isNull);
+      await leave(tester);
+    });
+  });
+
+  group('a later scan asks (product owner, 2026-12-18)', () {
+    Future<Harness> asked(WidgetTester tester, {MyProject? project = towers}) async {
+      final h = await open(tester);
+      h.api.result = scanResult(TerminalScanOutcome.checkOutOrProject, project: project);
+      await scan(tester, h);
+      return h;
+    }
+
+    testWidgets('Check out, or change project? with who, what and since', (tester) async {
+      await asked(tester);
+
+      expect(find.text('Check out, or change project?'), findsOneWidget);
+      expect(find.textContaining('Disan · on Cooling towers since '), findsOneWidget);
+      expect(find.text('Check out'), findsOneWidget);
+      expect(find.text('Change project'), findsOneWidget);
+      expect(find.text('Or stop working on Cooling towers'), findsOneWidget);
+      expect(find.text('If you don’t choose, you stay checked in.'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('Check out sends the same scan again, as a check-out at the moment it was made', (tester) async {
+      final h = await asked(tester);
+      h.api.result = scanResult(TerminalScanOutcome.checkedOut);
+
+      await tester.tap(find.text('Check out'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(h.api.scans, hasLength(2));
+      final (first, answer) = (h.api.scans.first, h.api.scans.last);
+      expect((answer.qrCode, answer.at, answer.checkOut), (first.qrCode, first.at, true));
+      expect(first.checkOut, isFalse);
+      expect(find.text('Checked out'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('unanswered, nothing more is sent and the camera comes back', (tester) async {
+      final h = await asked(tester);
+
+      await tester.pump(TerminalController.choiceIdleFor);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Hold your Jitan QR up to the camera'), findsOneWidget);
+      expect((h.api.scans.length, h.api.switches.length), (1, 0), reason: 'they stay checked in');
+      await leave(tester);
+    });
+
+    testWidgets('Change project opens their projects; Stop working on it keeps them checked in on none', (tester) async {
+      final h = await asked(tester);
+      await tester.tap(find.text('Change project'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('What are you working on?'), findsOneWidget);
+
+      h.api.switched = scanResult(TerminalScanOutcome.checkedIn, project: null);
+      await tester.tap(find.text('Stop working on it'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final sent = h.api.switches.single;
+      expect((sent.kind, sent.projectId, sent.qrCode), (ActivityKind.work, null, 'employee-qr'));
+      expect(find.text('You’ve stopped working on'), findsOneWidget);
+      expect(find.text('Cooling towers'), findsOneWidget);
+      expect(find.text('at'), findsOneWidget);
+      expect(find.text('09:42'), findsOneWidget);
+      expect(find.text('You’re still checked in.'), findsOneWidget);
+      await leave(tester);
+    });
+
+    testWidgets('someone on no project is asked to choose one, with nothing to stop', (tester) async {
+      await asked(tester, project: null);
+
+      expect(find.text('Check out, or choose a project?'), findsOneWidget);
+      expect(find.text('Disan · checked in since 09:42, no project yet'), findsOneWidget);
+      expect(find.text('Then your hours count on it'), findsOneWidget);
+
+      await tester.tap(find.text('Choose a project'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('What are you working on?'), findsOneWidget);
+      expect(find.text('Stop working on it'), findsNothing);
       await leave(tester);
     });
   });
@@ -468,7 +569,14 @@ void main() {
         await scan(tester, h);
         expect(tester.takeException(), isNull, reason: 'checked in');
 
-        await tester.tap(find.text('Change'));
+        h.controller.backToCamera();
+        await tester.pump(const Duration(milliseconds: 300));
+        h.api.result = scanResult(TerminalScanOutcome.checkOutOrProject);
+        h.now = h.now.add(TerminalController.sameCodeFor);
+        await scan(tester, h);
+        expect(tester.takeException(), isNull, reason: 'asked');
+
+        await tester.tap(find.text('Change project'));
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull, reason: 'choose');
 

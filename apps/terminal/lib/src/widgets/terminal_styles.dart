@@ -36,6 +36,10 @@ abstract final class TerminalStyles {
   static final hint = _base.copyWith(fontSize: 24, color: JitanColors.inkMuted, height: 1.3);
   static final small = _base.copyWith(fontSize: 18, color: JitanColors.inkMuted);
   static final cardTitle = _base.copyWith(fontSize: 28, fontWeight: FontWeight.w600, height: 1.15);
+
+  /// "Check out" and "Change project": two answers read from a step away.
+  static final answer = _base.copyWith(fontSize: 52, fontWeight: FontWeight.w600, height: 1.15, letterSpacing: -1);
+  static final answerDetail = _base.copyWith(fontSize: 26, color: JitanColors.inkMuted, height: 1.25);
   static final rowTitle = _base.copyWith(fontSize: 30, fontWeight: FontWeight.w600);
   static final rowDetail = _base.copyWith(fontSize: 22, color: JitanColors.inkMuted);
   static final tag = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w600);

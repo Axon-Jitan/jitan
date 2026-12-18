@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
+import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../flow/terminal_controller.dart';
 import '../flow/terminal_view.dart';
 import '../l10n/terminal_text_keys.dart';
+import '../screens/check_out_or_project_screen.dart';
 import '../screens/choose_project_screen.dart';
 import '../screens/connect_screen.dart';
 import '../screens/find_project_screen.dart';
@@ -97,7 +99,12 @@ class _TerminalAppState extends State<TerminalApp> {
           languageCode: _text.languageCode,
           onLanguage: _language,
           dark: switch (widget.controller.view) {
-            Registered() || TabletReady() || ProjectChanged() || VisitorCheckedIn() || VisitorCheckedOut() => true,
+            Registered() ||
+            TabletReady() ||
+            ProjectChanged() ||
+            ProjectStopped() ||
+            VisitorCheckedIn() ||
+            VisitorCheckedOut() => true,
             _ => false,
           },
           child: AnimatedSwitcher(
@@ -133,6 +140,14 @@ class _TerminalAppState extends State<TerminalApp> {
           null => null,
         },
       ),
+      ProjectStopped(:final result, :final projectName) => ResultScreen(
+        returnsIn: TerminalController.resultFor,
+        label: context.t(TerminalTextKeys.stoppedWorkingOn),
+        timeLabel: context.t(TerminalTextKeys.stoppedAt),
+        time: result.timeLocal,
+        title: projectName,
+        detail: context.t(TerminalTextKeys.stillCheckedIn),
+      ),
       Scanning(:final unreadable) => ScanHomeScreen(
         camera: widget.camera,
         onRead: controller.scanned,
@@ -141,11 +156,27 @@ class _TerminalAppState extends State<TerminalApp> {
         clock: () => _now,
         onVisitor: controller.offersVisitors ? controller.visitor : null,
       ),
-      Registered(:final result) => RegisteredScreen(
+      // A touch stops the countdown, so there is time to tap Change.
+      Registered(:final result, :final held) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => controller.hold(),
+        child: RegisteredScreen(
+          result: result,
+          hour: _now.hour,
+          onChange: controller.chooseProject,
+          returnsIn: held
+              ? null
+              : result.outcome == TerminalScanOutcome.checkedIn
+              ? TerminalController.checkedInFor
+              : TerminalController.resultFor,
+        ),
+      ),
+      CheckOutOrProject(:final result, :final scan) => CheckOutOrProjectScreen(
         result: result,
-        hour: _now.hour,
-        onChange: controller.chooseProject,
-        returnsIn: TerminalController.resultFor,
+        scannedAt: scan.at,
+        busy: controller.busy,
+        onCheckOut: controller.checkOut,
+        onProject: controller.chooseProject,
       ),
       ChoosingProject(:final result, :final failed) => ChooseProjectScreen(
         result: result,
@@ -154,6 +185,7 @@ class _TerminalAppState extends State<TerminalApp> {
         onChoose: (kind, projectId) => controller.switchTo(kind, projectId: projectId),
         onKeep: controller.backToCamera,
         onOther: controller.anotherProject,
+        onStop: controller.stopProject,
       ),
       FindingProject(:final matches, :final failed) => FindProjectScreen(
         matches: matches,

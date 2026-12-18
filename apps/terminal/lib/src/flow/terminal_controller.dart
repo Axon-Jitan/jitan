@@ -31,6 +31,14 @@ class TerminalController extends ChangeNotifier {
 
   /// How long a result stays before the camera is back.
   static const resultFor = Duration(seconds: 5);
+
+  /// Checking in stays longer: time to change the project (product owner,
+  /// 2026-12-18). A touch stops it ([hold]).
+  static const checkedInFor = Duration(seconds: 10);
+
+  /// A screen that waits for a choice goes back to the camera after this
+  /// long untouched, so a shared tablet isn't left on someone's name.
+  static const choiceIdleFor = Duration(seconds: 30);
   static const hrNoteFor = Duration(seconds: 8);
   static const readyFor = Duration(seconds: 3);
   static const noteFor = Duration(seconds: 4);
@@ -146,9 +154,15 @@ class TerminalController extends ChangeNotifier {
   Future<void> _scan(String code) async {
     _setBusy(true);
     try {
-      final result = await _sendScan(TerminalScanRequest(qrCode: code, at: _clock().toUtc()));
+      final request = TerminalScanRequest(qrCode: code, at: _clock().toUtc());
+      final result = await _sendScan(request);
+      if (result.outcome == TerminalScanOutcome.checkOutOrProject) {
+        _show(CheckOutOrProject(result, request));
+        _returnIn(choiceIdleFor);
+        return;
+      }
       _show(Registered(result, code));
-      _returnIn(resultFor);
+      _returnIn(result.outcome == TerminalScanOutcome.checkedIn ? checkedInFor : resultFor);
     } on ApiClientException catch (e) {
       await _refused(e);
     } finally {
@@ -194,12 +208,45 @@ class TerminalController extends ChangeNotifier {
     }
   }
 
-  /// "Change": stays until they choose; the time on the screen stops.
-  void chooseProject() {
+  /// A touch on the check-in: the countdown stops, so there is time to tap
+  /// Change; untouched for a while, the camera still comes back.
+  void hold() {
     final view = _view;
-    if (view is! Registered) return;
+    if (view is! Registered || view.held) return;
+    _show(Registered(view.result, view.qrCode, held: true));
+    _returnIn(choiceIdleFor);
+  }
+
+  /// "Change" after checking in, or "Change project" when asked: their
+  /// projects, until they choose or leave it.
+  void chooseProject() {
+    final (result, qrCode) = switch (_view) {
+      Registered(:final result, :final qrCode) => (result, qrCode),
+      CheckOutOrProject(:final result, :final scan) => (result, scan.qrCode),
+      _ => (null, null),
+    };
+    if (result == null || qrCode == null) return;
+    _show(ChoosingProject(result, qrCode));
+    _returnIn(choiceIdleFor);
+  }
+
+  /// "Check out" when asked: the same scan again, which now ends the day at
+  /// the moment it was made.
+  Future<void> checkOut() async {
+    final view = _view;
+    if (view is! CheckOutOrProject || _busy) return;
     _back?.cancel();
-    _show(ChoosingProject(view.result, view.qrCode));
+    _setBusy(true);
+    try {
+      final scan = view.scan;
+      final result = await _sendScan(TerminalScanRequest(qrCode: scan.qrCode, at: scan.at, checkOut: true));
+      _show(Registered(result, scan.qrCode));
+      _returnIn(resultFor);
+    } on ApiClientException catch (e) {
+      await _refused(e);
+    } finally {
+      _setBusy(false);
+    }
   }
 
   /// "Another project": every active project, the first of them at once.
@@ -243,9 +290,18 @@ class TerminalController extends ChangeNotifier {
     _back?.cancel();
     _search?.cancel();
     _show(ChoosingProject(view.result, view.qrCode));
+    _returnIn(choiceIdleFor);
   }
 
-  Future<void> switchTo(ActivityKind kind, {int? projectId}) async {
+  /// "Stop working on it": still checked in, on no project.
+  Future<void> stopProject() async {
+    final view = _view;
+    final name = view is ChoosingProject ? view.result.current?.project?.name : null;
+    if (name == null) return;
+    await switchTo(ActivityKind.work, stopping: name);
+  }
+
+  Future<void> switchTo(ActivityKind kind, {int? projectId, String? stopping}) async {
     final (result, qrCode) = switch (_view) {
       ChoosingProject(:final result, :final qrCode) || FindingProject(:final result, :final qrCode) => (result, qrCode),
       _ => (null, null),
@@ -259,11 +315,12 @@ class TerminalController extends ChangeNotifier {
         TerminalSwitchRequest(qrCode: qrCode, kind: kind, at: _clock().toUtc(), projectId: projectId),
       );
       // Says what they are on now, then the camera is back.
-      _show(ProjectChanged(changed));
+      _show(stopping == null ? ProjectChanged(changed) : ProjectStopped(changed, stopping));
       _returnIn(resultFor);
     } on ApiClientException catch (e) {
       if (e.statusCode == 401) return await _disconnected();
       _show(ChoosingProject(result, qrCode, failed: true));
+      _returnIn(choiceIdleFor);
     } finally {
       _setBusy(false);
     }

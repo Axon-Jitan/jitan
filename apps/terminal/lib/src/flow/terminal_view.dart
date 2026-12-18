@@ -38,10 +38,23 @@ class Scanning extends TerminalView {
 /// `1494:2`, `1494:18`). [qrCode] proves who changes the project; it stays in
 /// memory only as long as this screen does.
 class Registered extends TerminalView {
-  const Registered(this.result, this.qrCode);
+  const Registered(this.result, this.qrCode, {this.held = false});
 
   final TerminalScanResult result;
   final String qrCode;
+
+  /// Touched: the countdown stopped, so there is time to tap Change.
+  final bool held;
+}
+
+/// A later scan the same day: "Check out, or change project?" (Figma
+/// `1805:2`, `1806:2`). Nothing is registered until they answer; [scan] is
+/// sent again, with its own moment, when they check out.
+class CheckOutOrProject extends TerminalView {
+  const CheckOutOrProject(this.result, this.scan);
+
+  final TerminalScanResult result;
+  final TerminalScanRequest scan;
 }
 
 /// What are you working on? (Figma `1494:65`).
@@ -59,6 +72,15 @@ class ProjectChanged extends TerminalView {
   const ProjectChanged(this.result);
 
   final TerminalScanResult result;
+}
+
+/// "You've stopped working on …" (Figma `1803:67`): still checked in, on no
+/// project from [result]'s time.
+class ProjectStopped extends TerminalView {
+  const ProjectStopped(this.result, this.projectName);
+
+  final TerminalScanResult result;
+  final String projectName;
 }
 
 /// "Another project" (Figma `1751:71`): every active project, searched.

@@ -12,7 +12,7 @@ class ResultScreen extends StatelessWidget {
   const ResultScreen({
     super.key,
     required this.title,
-    required this.returnsIn,
+    this.returnsIn,
     this.label,
     this.time,
     this.timeLabel,
@@ -36,7 +36,9 @@ class ResultScreen extends StatelessWidget {
 
   /// Under a hairline: the project they are on, with Change.
   final Widget? below;
-  final Duration returnsIn;
+
+  /// How long before the camera is back; `null` once a touch stopped it.
+  final Duration? returnsIn;
 
   static final _quiet = JitanColors.surface.withValues(alpha: 0.65);
 
@@ -103,7 +105,7 @@ class ResultScreen extends StatelessWidget {
             ],
           ),
         ),
-        Positioned(left: 0, right: 0, bottom: 0, child: _TimeLeft(time: returnsIn)),
+        if (returnsIn case final time?) Positioned(left: 0, right: 0, bottom: 0, child: _TimeLeft(time: time)),
       ],
     );
   }

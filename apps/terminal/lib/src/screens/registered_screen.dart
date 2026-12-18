@@ -17,7 +17,7 @@ class RegisteredScreen extends StatelessWidget {
     required this.result,
     required this.hour,
     required this.onChange,
-    required this.returnsIn,
+    this.returnsIn,
   });
 
   final TerminalScanResult result;
@@ -26,8 +26,9 @@ class RegisteredScreen extends StatelessWidget {
   final int hour;
   final VoidCallback onChange;
 
-  /// How long the result stays before the camera is back.
-  final Duration returnsIn;
+  /// How long the result stays before the camera is back; `null` once a
+  /// touch stopped the countdown.
+  final Duration? returnsIn;
 
   String _greeting(BuildContext context) {
     final part = hour < 12
@@ -95,7 +96,8 @@ class RegisteredScreen extends StatelessWidget {
         time: time,
         title: name == null ? context.t(TerminalTextKeys.goodbye) : context.t(TerminalTextKeys.goodbyeName, args: {'name': name}),
       ),
-      TerminalScanOutcome.alreadyCheckedIn => ResultScreen(
+      // The question has its own screen; were it here, it would say they are in.
+      TerminalScanOutcome.alreadyCheckedIn || TerminalScanOutcome.checkOutOrProject => ResultScreen(
         returnsIn: returnsIn,
         label: context.t(TerminalTextKeys.alreadyInEarlier),
         time: time,

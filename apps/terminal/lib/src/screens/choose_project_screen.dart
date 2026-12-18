@@ -18,6 +18,7 @@ class ChooseProjectScreen extends StatelessWidget {
     required this.onChoose,
     required this.onKeep,
     required this.onOther,
+    this.onStop,
   });
 
   final TerminalScanResult result;
@@ -28,6 +29,10 @@ class ChooseProjectScreen extends StatelessWidget {
 
   /// "Another project": the search of every active project.
   final VoidCallback onOther;
+
+  /// "Stop working on it": still checked in, on no project. Only offered
+  /// while they are on one.
+  final VoidCallback? onStop;
 
   /// Their most recent projects; the others are found by searching.
   static const recentShown = 5;
@@ -137,11 +142,19 @@ class ChooseProjectScreen extends StatelessWidget {
                 Text(context.t(TerminalTextKeys.chooseFailed), style: TerminalStyles.hint.copyWith(color: JitanColors.warning)),
               ],
               const SizedBox(height: 36),
-              TerminalButton(
-                label: keep == null
-                    ? context.t(TerminalTextKeys.keepCurrent)
-                    : context.t(TerminalTextKeys.keepProject, args: {'project': keep.name}),
-                onPressed: busy ? null : onKeep,
+              Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                children: [
+                  TerminalButton(
+                    label: keep == null
+                        ? context.t(TerminalTextKeys.keepCurrent)
+                        : context.t(TerminalTextKeys.keepProject, args: {'project': keep.name}),
+                    onPressed: busy ? null : onKeep,
+                  ),
+                  if (keep != null && onStop != null)
+                    TerminalButton(label: context.t(TerminalTextKeys.stopProject), onPressed: busy ? null : onStop),
+                ],
               ),
             ],
           );
