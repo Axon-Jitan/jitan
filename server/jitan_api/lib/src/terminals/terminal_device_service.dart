@@ -20,8 +20,10 @@ import 'terminal_repository.dart';
 /// connect with a temporary QR, then register whoever scans their Terminal QR,
 /// from any company. It holds a secret of its own, stored hashed as its kiosk
 /// user's password. An employee's first scan of the day
-/// checks in and the next checks out; a repeat within [repeatWindow] changes
-/// nothing, so a double scan can't end someone's day. Nothing works offline:
+/// checks in; a later one asks "Check out, or change project?" when they can
+/// choose a project, and checks out when they can't (product owner,
+/// 2026-12-18). A repeat within [repeatWindow] changes nothing, so a double
+/// scan can't end someone's day. Nothing works offline:
 /// a scan the server didn't answer registered nothing.
 class TerminalDeviceService {
   TerminalDeviceService({
@@ -123,9 +125,25 @@ class TerminalDeviceService {
     // In or out, and the repeat window, are decided under the employee's lock,
     // against the day's latest start or finish (review H5, 2026-11-16). Shared
     // by every company: the day counts for the employee's default.
-    final scanned = await _writes.registerScan(owner.id, at, terminalId: terminal.id, repeatWindow: repeatWindow);
-    return _result(owner, scanned.outcome, scanned.at);
+    final mine = await _activities?.mine(owner.id) ?? MyActivity.disabled;
+    final scanned = await _writes.registerScan(
+      owner.id,
+      at,
+      terminalId: terminal.id,
+      repeatWindow: repeatWindow,
+      // Unanswered, the question changes nothing: they stay checked in and
+      // the next scan asks again.
+      askBeforeFinish: !request.checkOut && _canChoose(mine),
+      finishOnly: request.checkOut,
+    );
+    // A check-in may start the day's activity, so then it is read again.
+    final unchanged = scanned.outcome == TerminalScanOutcome.checkOutOrProject;
+    return _result(owner, scanned.outcome, scanned.at, mine: unchanged ? mine : null);
   }
+
+  /// Someone with a project to choose is asked before checking out; with
+  /// none, a scan checks out at once.
+  static bool _canChoose(MyActivity mine) => mine.enabled && mine.projects.isNotEmpty;
 
   /// "What are you working on?", right after checking in (D19).
   Future<TerminalScanResult> switchTo(TerminalRow terminal, TerminalSwitchRequest request) async {
@@ -136,8 +154,10 @@ class TerminalDeviceService {
     return _result(owner, TerminalScanOutcome.checkedIn, at);
   }
 
-  Future<TerminalScanResult> _result(QrOwner owner, TerminalScanOutcome outcome, DateTime at) async {
-    final mine = await _activities?.mine(owner.id) ?? MyActivity.disabled;
+  /// [mine] when already read for this answer: a scan changes the day, not
+  /// the activities.
+  Future<TerminalScanResult> _result(QrOwner owner, TerminalScanOutcome outcome, DateTime at, {MyActivity? mine}) async {
+    mine ??= await _activities?.mine(owner.id) ?? MyActivity.disabled;
     final local = _clock.wallClockOf(at);
     return TerminalScanResult(
       outcome: outcome,

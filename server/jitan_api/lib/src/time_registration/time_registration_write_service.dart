@@ -111,11 +111,18 @@ class TimeRegistrationWriteService {
   /// start or finish it changes nothing ("already checked in/out"), so a double
   /// scan, a retry or a second tablet can't end the day; otherwise it registers
   /// the opposite of that latest moment (review H5, 2026-11-16).
+  ///
+  /// With [askBeforeFinish] a scan that would check out registers nothing and
+  /// asks instead, answering with the check-in it found; with [finishOnly]
+  /// (the answer "Check out") a scan only ever ends a running day
+  /// (product owner, 2026-12-18).
   Future<({TerminalScanOutcome outcome, DateTime at})> registerScan(
     int userId,
     DateTime requestedAt, {
     required int terminalId,
     required Duration repeatWindow,
+    bool askBeforeFinish = false,
+    bool finishOnly = false,
   }) async {
     final at = DateTime.fromMillisecondsSinceEpoch(requestedAt.millisecondsSinceEpoch ~/ 1000 * 1000, isUtc: true);
     if (at.isAfter(_now().toUtc().add(allowedClockSkew))) {
@@ -130,7 +137,12 @@ class TimeRegistrationWriteService {
       if (latest != null && at.difference(latest.at).abs() < repeatWindow) {
         return (outcome: latest.isStart ? TerminalScanOutcome.alreadyCheckedIn : TerminalScanOutcome.alreadyCheckedOut, at: latest.at);
       }
-      final boundary = latest != null && latest.isStart ? RegistrationBoundary.finish : RegistrationBoundary.start;
+      final finishing = latest != null && latest.isStart;
+      if (finishOnly && !finishing) {
+        return (outcome: TerminalScanOutcome.alreadyCheckedOut, at: latest?.at ?? at);
+      }
+      if (finishing && askBeforeFinish) return (outcome: TerminalScanOutcome.checkOutOrProject, at: latest.at);
+      final boundary = finishing ? RegistrationBoundary.finish : RegistrationBoundary.start;
       await _registerLocked(
         tx,
         userId,

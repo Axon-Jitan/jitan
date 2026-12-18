@@ -218,17 +218,30 @@ class TerminalPairResponse {
 /// Body of `POST /terminal/scan`. [qrCode] is the employee's Terminal QR, a
 /// credential: never logged. [at] is the moment of the scan.
 class TerminalScanRequest {
-  const TerminalScanRequest({required this.qrCode, required this.at});
+  const TerminalScanRequest({required this.qrCode, required this.at, this.checkOut = false});
 
-  factory TerminalScanRequest.fromJson(Map<String, Object?> json) =>
-      TerminalScanRequest(qrCode: json.readString('qrCode'), at: _moment(json, fieldAt));
+  factory TerminalScanRequest.fromJson(Map<String, Object?> json) => TerminalScanRequest(
+    qrCode: json.readString('qrCode'),
+    at: _moment(json, fieldAt),
+    checkOut: json[fieldCheckOut] == true,
+  );
 
   static const fieldAt = 'at';
+  static const fieldCheckOut = 'checkOut';
 
   final String qrCode;
   final DateTime at;
 
-  Map<String, Object?> toJson() => {'qrCode': qrCode, fieldAt: at.toUtc().toIso8601String()};
+  /// The answer "Check out" to [TerminalScanOutcome.checkOutOrProject]: the
+  /// same scan, with the same [at], sent again (product owner, 2026-12-18).
+  /// It only ever ends a running day, never starts one.
+  final bool checkOut;
+
+  Map<String, Object?> toJson() => {
+    'qrCode': qrCode,
+    fieldAt: at.toUtc().toIso8601String(),
+    if (checkOut) fieldCheckOut: true,
+  };
 
   @override
   String toString() => 'TerminalScanRequest(<redacted>)';
@@ -241,7 +254,13 @@ enum TerminalScanOutcome {
 
   /// Scanned again within a moment: nothing changed.
   alreadyCheckedIn('already_checked_in'),
-  alreadyCheckedOut('already_checked_out');
+  alreadyCheckedOut('already_checked_out'),
+
+  /// Scanned again later the same day by someone who can choose a project:
+  /// nothing was registered, the tablet asks "Check out, or change
+  /// project?" (product owner, 2026-12-18). [TerminalScanResult.timeLocal]
+  /// is then when they checked in.
+  checkOutOrProject('check_out_or_project');
 
   const TerminalScanOutcome(this.wireName);
 

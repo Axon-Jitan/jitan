@@ -366,6 +366,22 @@ void main() {
   group('scanning (D41)', () {
     Future<TerminalRow> tablet() async => device.authenticate((await connected()).$2);
 
+    /// A later scan, answered "Check out" when the tablet asks.
+    Future<TerminalScanResult> scanOut(TerminalRow terminal, String qr, DateTime at) async {
+      final scanned = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: at));
+      if (scanned.outcome != TerminalScanOutcome.checkOutOrProject) return scanned;
+      return device.scan(terminal, TerminalScanRequest(qrCode: qr, at: at, checkOut: true));
+    }
+
+    Future<int> finishes(int user) async => (await db.query(
+      'SELECT COUNT(*) AS n FROM tblTimeReg r JOIN tblTimeRegType t ON t.timeRegTypeID = r.timeRegTypeID '
+      "WHERE r.userID = :u AND t.timeRegTypeName LIKE 'Finish%'",
+      {'u': user},
+    )).single.readInt('n');
+
+    Future<bool> projectsToChoose() async =>
+        activitiesHere && (await const ProjectRepository().list(db, activeOnly: true)).isNotEmpty;
+
     test('first scan checks in, the next checks out; the terminal is on the audit row, and is the last scan', () async {
       final terminal = await tablet();
       final (user, qr) = await newEmployee();
@@ -374,7 +390,7 @@ void main() {
       expect(first.outcome, TerminalScanOutcome.checkedIn);
       expect(first.firstName, 'Terry');
 
-      final second = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(5)));
+      final second = await scanOut(terminal, qr, moment(5));
       expect(second.outcome, TerminalScanOutcome.checkedOut);
 
       final rows = await db.query(
@@ -410,7 +426,7 @@ void main() {
       final terminal = await tablet();
       final (_, qr) = await newEmployee();
       await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(40)));
-      final out = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(20)));
+      final out = await scanOut(terminal, qr, moment(20));
       expect(out.outcome, TerminalScanOutcome.checkedOut);
       final back = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(1)));
       expect(back.outcome, TerminalScanOutcome.checkedIn);
@@ -418,6 +434,49 @@ void main() {
       final repeat = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(1).add(const Duration(seconds: 20))));
 
       expect(repeat.outcome, TerminalScanOutcome.alreadyCheckedIn, reason: 'compared with the latest check-in, not the first of the day');
+    });
+
+    test('a later scan asks when there is a project to choose: nothing is registered until Check out, at the scan’s moment (2026-12-18)', () async {
+      if (!await projectsToChoose()) return markTestSkipped('No active project to choose here.');
+      final terminal = await tablet();
+      final (user, qr) = await newEmployee();
+      await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(30)));
+
+      final asked = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(10)));
+      expect(asked.outcome, TerminalScanOutcome.checkOutOrProject);
+      expect(asked.canChoose, isTrue);
+      final checkedInAt = clock.wallClockOf(moment(30));
+      expect(asked.timeLocal, '${checkedInAt.hour.toString().padLeft(2, '0')}:${checkedInAt.minute.toString().padLeft(2, '0')}',
+          reason: 'when they checked in');
+      expect(await finishes(user), 0, reason: 'unanswered, they stay checked in');
+
+      final again = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(8)));
+      expect(again.outcome, TerminalScanOutcome.checkOutOrProject, reason: 'the next scan asks again');
+
+      final out = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(8), checkOut: true));
+      expect(out.outcome, TerminalScanOutcome.checkedOut);
+      final finish = await db.query(
+        'SELECT r.timeRegTimestamp AS at FROM tblTimeReg r JOIN tblTimeRegType t ON t.timeRegTypeID = r.timeRegTypeID '
+        "WHERE r.userID = :u AND t.timeRegTypeName = 'Finish – actual – QR'",
+        {'u': user},
+      );
+      expect(finish.single.readUtcDateTime('at'), moment(8));
+
+      final stored = await finishes(user);
+      final retried = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(8), checkOut: true));
+      expect(retried.outcome, TerminalScanOutcome.alreadyCheckedOut, reason: 'the answer sent twice checks out once');
+      expect(await finishes(user), stored);
+    });
+
+    test('the answer Check out never starts a day', () async {
+      final terminal = await tablet();
+      final (user, qr) = await newEmployee();
+
+      final answered = await device.scan(terminal, TerminalScanRequest(qrCode: qr, at: moment(5), checkOut: true));
+
+      expect(answered.outcome, TerminalScanOutcome.alreadyCheckedOut);
+      final rows = await db.query('SELECT COUNT(*) AS n FROM tblTimeReg WHERE userID = :u', {'u': user});
+      expect(rows.single.readInt('n'), 0);
     });
 
     test('two scans arriving together check in once (review H5)', () async {
