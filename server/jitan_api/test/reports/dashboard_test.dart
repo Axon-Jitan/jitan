@@ -1,3 +1,4 @@
+import 'package:jitan_api/src/audit/audit_history_repository.dart';
 import 'package:jitan_api/src/auth/permission.dart';
 import 'package:jitan_api/src/time_records/time_record_repository.dart';
 import 'package:jitan_models/jitan_models.dart';
@@ -512,5 +513,87 @@ void main() {
     test('a session is required', () async {
       expect((await TestApp(devUserId: null).get('/dashboard?from=2026-10-01&to=2026-10-02')).statusCode, 401);
     });
+  });
+
+  test('around the company: inactive employees, places and tablets, visitors, as the readers give them', () async {
+    final app = _app();
+    app.employees.byCompany = {
+      7: [_employee(11, 'AAA'), _employee(12, 'BBB'), _employee(14, 'DDD', active: false)],
+    };
+    app.dashboardPlaces = (
+      workplaces: 3,
+      projectLocations: 5,
+      tablets: [DashboardTablet(id: 4, name: 'Office tablet', scansToday: 612, lastSeen: DateTime.utc(2026, 10, 22, 11, 38))],
+    );
+    app.dashboardVisitors = const DashboardVisitors(inside: 2, today: 5, inPeriod: 84);
+
+    final d = await _dashboard(app);
+
+    expect((d.employees, d.inactiveEmployees, d.workplaces, d.projectLocations), (2, 1, 3, 5));
+    expect((d.tablets.single.name, d.tablets.single.scansToday, d.tablets.single.lastSeen), ('Office tablet', 612, DateTime.utc(2026, 10, 22, 11, 38)));
+    expect((d.visitors!.inside, d.visitors!.today, d.visitors!.inPeriod), (2, 5, 84));
+    // Today and the period as UTC moments of workplace midnights (Brussels, summer time).
+    expect(app.dashboardPlacesCalls.single, (DateTime.utc(2026, 10, 21, 22), DateTime.utc(2026, 10, 22, 22)));
+    expect(app.dashboardVisitorCalls.single.$3, DateTime.utc(2026, 10, 18, 22));
+    expect(app.dashboardVisitorCalls.single.$4, DateTime.utc(2026, 10, 22, 22));
+  });
+
+  test('no visitors where the server has none', () async {
+    final d = await _dashboard(_app());
+    expect(d.visitors, isNull);
+  });
+
+  test('new people: employees added in the period, only those of the viewer\'s companies', () async {
+    final app = _app()..dashboardCreated = {11, 12, 99};
+    final d = await _dashboard(app);
+    expect(d.newPeople, 2);
+    expect(app.dashboardCreatedCalls.single, (DateTime.utc(2026, 10, 18, 22), DateTime.utc(2026, 10, 22, 22)));
+  });
+
+  test('recent changes: about the viewer\'s employees and companies, and shared things; not about others', () async {
+    final app = _app();
+    AuditHistoryRow row(String kind, int hour, {int? target, int? company, String? group}) => (
+      id: hour,
+      at: DateTime.utc(2026, 10, 22, hour),
+      kind: kind,
+      actorId: 1,
+      actorFirstName: 'Hanne',
+      actorCode: 'HR1',
+      targetId: target,
+      targetFirstName: target == null ? null : 'First',
+      targetLastName: target == null ? null : 'E$target',
+      targetCode: target == null ? null : 'E$target',
+      companyId: company,
+      groupName: group,
+      companyName: company == null ? null : 'Company $company',
+      addressName: null,
+      deviceName: null,
+    );
+    app.dashboardChanges = [
+      row('employee.created', 11, target: 11, company: 7),
+      row('employee.created', 10, target: 99, company: 8),
+      row('company.renamed', 9, company: 8),
+      row('company.renamed', 8, company: 7),
+      row('group.created', 7, group: 'Night'),
+    ];
+
+    final d = await _dashboard(app);
+
+    expect([for (final c in d.changes) (c.kind, c.person ?? c.name)], [
+      ('employee.created', 'First E11'),
+      ('company.renamed', 'Company 7'),
+      ('group.created', 'Night'),
+    ]);
+    expect(d.changes.first.time, '13:00');
+    expect(app.dashboardChangesSince.single, app.now.toUtc().subtract(const Duration(days: 62)));
+  });
+
+  test('today\'s people carry their groups, each once, by name', () async {
+    final app = _app();
+    app.employees.byCompany = {
+      7: [_employee(11, 'AAA', groups: const ['White', 'Blue', 'White'])],
+    };
+    final d = await _dashboard(app);
+    expect(d.people.single.groups, ['Blue', 'White']);
   });
 }

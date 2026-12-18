@@ -26,41 +26,45 @@ abstract final class DashboardTimeline {
       return [DashboardSegment(from: start!, to: ongoing ? null : finish, kind: DashboardSegmentKind.work)];
     }
 
-    final parts = <(int, int, DashboardSegmentKind, String?)>[];
+    // From, to, kind, place, and whether the place is a project.
+    final parts = <(int, int, DashboardSegmentKind, String?, bool)>[];
     var from = first;
     var kind = DashboardSegmentKind.work;
     String? place;
+    var project = false;
     final lines = [...activities]..sort((a, b) => a.timeLocal.compareTo(b.timeLocal));
     for (final line in lines) {
       final at = minuteOf(line.timeLocal);
       if (at == null) continue;
       if (at >= last) break;
       if (at > from) {
-        parts.add((from, at, kind, place));
+        parts.add((from, at, kind, place, project));
         from = at;
       }
-      (kind, place) = line.kind == ActivityKind.transport
-          ? (DashboardSegmentKind.travel, line.placeName)
-          : (DashboardSegmentKind.work, line.projectName ?? line.placeName);
+      (kind, place, project) = line.kind == ActivityKind.transport
+          ? (DashboardSegmentKind.travel, line.placeName, false)
+          : (DashboardSegmentKind.work, line.projectName ?? line.placeName, line.projectName != null);
     }
-    parts.add((from, last, kind, place));
+    parts.add((from, last, kind, place, project));
 
     // One segment for what goes on unchanged.
-    final merged = <(int, int, DashboardSegmentKind, String?)>[];
+    final merged = <(int, int, DashboardSegmentKind, String?, bool)>[];
     for (final part in parts) {
-      if (merged.lastOrNull case final previous? when previous.$3 == part.$3 && previous.$4 == part.$4) {
-        merged[merged.length - 1] = (previous.$1, part.$2, part.$3, part.$4);
+      if (merged.lastOrNull case final previous?
+          when previous.$3 == part.$3 && previous.$4 == part.$4 && previous.$5 == part.$5) {
+        merged[merged.length - 1] = (previous.$1, part.$2, part.$3, part.$4, part.$5);
       } else {
         merged.add(part);
       }
     }
     return [
-      for (final (i, (from, to, kind, place)) in merged.indexed)
+      for (final (i, (from, to, kind, place, project)) in merged.indexed)
         DashboardSegment(
           from: hhmm(from),
           to: ongoing && i == merged.length - 1 ? null : hhmm(to),
           kind: kind,
           place: place,
+          project: project,
         ),
     ];
   }

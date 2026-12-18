@@ -89,4 +89,20 @@ void main() {
     expect(DashboardTimeline.placeNow([s('15:00', _work, 'Havnegade')]), isNull);
     expect(DashboardTimeline.placeNow(const []), isNull);
   });
+
+  test('a stretch at a project says so; one at a workplace or a trip does not', () {
+    final day = DashboardTimeline.of(
+      start: '07:30',
+      finish: null,
+      activities: [
+        _at('07:30', ActivityKind.work, place: 'Workshop'),
+        _at('09:00', ActivityKind.transport, place: 'Havnegade'),
+        _at('09:30', ActivityKind.clientOnSite, project: 'Havnegade', place: 'Havnegade'),
+      ],
+      nowMinute: 12 * 60,
+    );
+    expect([for (final s in day) (s.place, s.project)], [('Workshop', false), ('Havnegade', false), ('Havnegade', true)]);
+    expect(day.last.toJson()['project'], isTrue);
+    expect(day.first.toJson().containsKey('project'), isFalse);
+  });
 }

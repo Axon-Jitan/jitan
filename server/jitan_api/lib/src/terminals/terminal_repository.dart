@@ -4,6 +4,7 @@ import '../database/db_row.dart';
 import '../database/loose_text.dart';
 import '../database/sql_executor.dart';
 import '../database/sql_in_list.dart';
+import '../time_records/time_record_repository.dart';
 
 /// A terminal as stored; [Terminal] adds what is calculated from it.
 /// [kioskUserId] is the terminal's own `tblUser` (`userKioskMode = 1`), whose
@@ -83,6 +84,22 @@ class TerminalRepository {
       list.params,
     );
     return {for (final row in rows) row.readInt('deviceID'): row.readUtcDateTime('lastScan')};
+  }
+
+  /// How many scans each of [deviceIds] registered from [fromUtc] to
+  /// [toUtc] (not included): each scan's audit row names its device. Devices
+  /// without a scan are left out.
+  Future<Map<int, int>> scansBetween(SqlExecutor executor, List<int> deviceIds, DateTime fromUtc, DateTime toUtc) async {
+    if (deviceIds.isEmpty) return const {};
+    final list = SqlInList('d', deviceIds);
+    final rows = await executor.query(
+      'SELECT e.deviceID, COUNT(*) AS scans FROM tblEventLog e '
+      'JOIN tblTimeReg r ON r.timeRegID = e.timeRegID '
+      'WHERE e.deviceID IN (${list.placeholders}) AND r.timeRegTimestamp >= :from AND r.timeRegTimestamp < :to '
+      'GROUP BY e.deviceID',
+      {...list.params, 'from': TimeRecordRepository.sqlDateTime(fromUtc), 'to': TimeRecordRepository.sqlDateTime(toUtc)},
+    );
+    return {for (final row in rows) row.readInt('deviceID'): row.readInt('scans')};
   }
 
   /// Locks the terminal for the rest of the transaction; `false` when there

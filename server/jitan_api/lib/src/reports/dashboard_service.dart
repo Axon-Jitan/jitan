@@ -1,5 +1,6 @@
 import 'package:jitan_models/jitan_models.dart';
 
+import '../audit/audit_history_repository.dart';
 import '../birthdays/birthday_repository.dart';
 import '../companies/company_repository.dart';
 import '../employees/employee_repository.dart';
@@ -8,6 +9,8 @@ import '../time_records/my_day_service.dart';
 import '../time_records/time_record_service.dart';
 import '../time_records/week_plans.dart';
 import '../time_registration/workplace_clock.dart';
+import 'dashboard_changes.dart';
+import 'dashboard_company_overview.dart';
 import 'dashboard_timeline.dart';
 
 /// The HR Dashboard (Figma V10.3): calculated when opened, from the same
@@ -26,6 +29,10 @@ class DashboardService {
     this._scheduleSourceOf,
     this._activitiesOf,
     this._projectsOf,
+    this._placesOf,
+    this._visitorsOf,
+    this._changesOf,
+    this._createdOf,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -58,6 +65,28 @@ class DashboardService {
   /// The projects the given employees worked on between two dates, both
   /// included (`ProjectReportService.hoursOf`); no Hours by project without it.
   final Future<List<ProjectReportProject>> Function(List<EmployeeSummary> employees, DateTime first, DateTime last)? _projectsOf;
+
+  /// Places and tablets, with each tablet's scans between two UTC moments
+  /// (`DashboardCompanyOverview.places`); none when not given.
+  final Future<DashboardPlaces> Function(DateTime fromUtc, DateTime toUtc)? _placesOf;
+
+  /// Visitors (`DashboardCompanyOverview.visitors`); `null` and none when
+  /// not given or the server has no visitors.
+  final Future<DashboardVisitors?> Function({
+    required DateTime todayFromUtc,
+    required DateTime todayToUtc,
+    required DateTime periodFromUtc,
+    required DateTime periodToUtc,
+  })?
+  _visitorsOf;
+
+  /// The newest audit events of [DashboardChanges.kinds] since a UTC moment
+  /// (`AuditHistoryRepository.latest`); no Recent changes when not given.
+  final Future<List<AuditHistoryRow>> Function(DateTime sinceUtc)? _changesOf;
+
+  /// The employees added between two UTC moments
+  /// (`AuditHistoryRepository.targetsOf`); none when not given.
+  final Future<Set<int>> Function(DateTime fromUtc, DateTime toUtc)? _createdOf;
   final DateTime Function() _now;
 
   static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -91,9 +120,13 @@ class DashboardService {
       throw const ApiException.validation('to', 'A period can be at most ${Dashboard.maxDays} days.');
     }
 
-    final companies = [
+    final viewable = [
       for (final company in await _companies.listCompanies())
-        if (company.isActive && await mayView(company.id)) company,
+        if (await mayView(company.id)) company,
+    ];
+    final companies = [
+      for (final company in viewable)
+        if (company.isActive) company,
     ];
     // Everyone, so past hours match Reports; today and the totals only count
     // who is still active.
@@ -205,6 +238,7 @@ class DashboardService {
           },
           segments: segments,
           place: status == DashboardPersonStatus.working ? DashboardTimeline.placeNow(segments) : null,
+          groups: employee.groups.toSet().toList()..sort(),
         ),
       );
     }
@@ -308,6 +342,35 @@ class DashboardService {
 
     int sum(List<int> values) => values.fold(0, (total, v) => total + v);
     final named = {for (final e in employees) e.id: e};
+
+    // The company as it is now, and who joined in the period (Figma V11).
+    DateTime utcOf(DateTime date) => _clock.utcOf(DateTime(date.year, date.month, date.day));
+    DateTime dayAfter(DateTime date) => DateTime.utc(date.year, date.month, date.day + 1);
+    final todayFrom = utcOf(today), todayTo = utcOf(dayAfter(today));
+    final periodFrom = utcOf(first), periodTo = utcOf(dayAfter(last));
+    final places = await _placesOf?.call(todayFrom, todayTo);
+    final visitors = await _visitorsOf?.call(
+      todayFromUtc: todayFrom,
+      todayToUtc: todayTo,
+      periodFromUtc: periodFrom,
+      periodToUtc: periodTo,
+    );
+    final created = await _createdOf?.call(periodFrom, periodTo) ?? const <int>{};
+    final viewableIds = {for (final c in viewable) c.id};
+    final changes = _changesOf == null
+        ? const <DashboardChange>[]
+        : DashboardChanges.of(
+            await _changesOf(_now().toUtc().subtract(const Duration(days: DashboardChanges.lookBackDays))),
+            // An employee's change only for who is in the viewer's companies,
+            // a company's only for theirs; groups, places, projects and
+            // tablets are shared by every company (ENGINEERING_RULES §28a.5).
+            visible: (row) => switch ((row.targetId, row.companyId)) {
+              (final id?, _) => named.containsKey(id),
+              (null, final id?) => viewableIds.contains(id),
+              _ => true,
+            },
+            local: _clock.wallClockOf,
+          );
     return Dashboard(
       dayPart: _dayPart(nowMinute, starts, finishes),
       needs: await _needs(active, plans, [
@@ -351,6 +414,13 @@ class DashboardService {
       correctionsWaiting: corrections,
       travelMinutes: travel,
       birthdays: birthdays,
+      inactiveEmployees: employees.length - active.length,
+      workplaces: places?.workplaces ?? 0,
+      projectLocations: places?.projectLocations ?? 0,
+      tablets: places?.tablets ?? const [],
+      visitors: visitors,
+      newPeople: created.where(named.containsKey).length,
+      changes: changes,
     );
   }
 

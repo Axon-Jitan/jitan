@@ -85,6 +85,7 @@ class DashboardPerson {
     this.registeredBy,
     this.place,
     this.segments = const [],
+    this.groups = const [],
   });
 
   factory DashboardPerson.fromJson(Map<String, Object?> json) => DashboardPerson(
@@ -111,6 +112,7 @@ class DashboardPerson {
     segments: json['segments'] == null
         ? const []
         : json.readObjectList('segments').map(DashboardSegment.fromJson).toList(),
+    groups: json['groups'] == null ? const [] : json.readStringList('groups'),
   );
 
   final int id;
@@ -156,6 +158,9 @@ class DashboardPerson {
   /// activity says so) and travel. Empty before a start.
   final List<DashboardSegment> segments;
 
+  /// Their employee groups (`tblGroup`), by name: the timeline's Group filter.
+  final List<String> groups;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'firstName': firstName,
@@ -175,6 +180,7 @@ class DashboardPerson {
     'registeredBy': ?registeredBy?.wireName,
     'place': ?place,
     if (segments.isNotEmpty) 'segments': [for (final s in segments) s.toJson()],
+    if (groups.isNotEmpty) 'groups': groups,
   };
 }
 
@@ -197,13 +203,14 @@ enum DashboardSegmentKind {
 /// on), working or travelling. [place] is the project or place worked at,
 /// or a trip's destination, when Jitan knows it.
 class DashboardSegment {
-  const DashboardSegment({required this.from, this.to, required this.kind, this.place});
+  const DashboardSegment({required this.from, this.to, required this.kind, this.place, this.project = false});
 
   factory DashboardSegment.fromJson(Map<String, Object?> json) => DashboardSegment(
     from: json.readString('from'),
     to: json.readOptionalString('to'),
     kind: DashboardSegmentKind.fromWire(json.readString('kind')),
     place: json.readOptionalString('place'),
+    project: json.readOptionalBool('project') ?? false,
   );
 
   final String from;
@@ -211,7 +218,16 @@ class DashboardSegment {
   final DashboardSegmentKind kind;
   final String? place;
 
-  Map<String, Object?> toJson() => {'from': from, 'to': ?to, 'kind': kind.wireName, 'place': ?place};
+  /// [place] is a project (D44), not a workplace.
+  final bool project;
+
+  Map<String, Object?> toJson() => {
+    'from': from,
+    'to': ?to,
+    'kind': kind.wireName,
+    'place': ?place,
+    if (project) 'project': true,
+  };
 }
 
 /// Someone whose birthday falls in the next [Dashboard.birthdayDays] days.
@@ -348,6 +364,99 @@ class DashboardProject {
   };
 }
 
+/// A tablet in Around the company (GAP-09): its scans today from the event
+/// log, and when it last checked in. [lastSeen] (UTC) is kept in the
+/// server's memory only, so it is `null` after a restart until the tablet
+/// checks in again.
+class DashboardTablet {
+  const DashboardTablet({required this.id, required this.name, required this.scansToday, this.lastSeen});
+
+  factory DashboardTablet.fromJson(Map<String, Object?> json) => DashboardTablet(
+    id: json.readInt('id'),
+    name: json.readString('name'),
+    scansToday: json.readInt('scansToday'),
+    lastSeen: json.readOptionalDateTime('lastSeen')?.toUtc(),
+  );
+
+  final int id;
+  final String name;
+  final int scansToday;
+  final DateTime? lastSeen;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'scansToday': scansToday,
+    'lastSeen': ?lastSeen?.toUtc().toIso8601String(),
+  };
+}
+
+/// One line of Recent changes: what HR or Admin did, from `tblEventLog`.
+/// [kind] is the event's name (`employee.created`); the website words it.
+/// [person] is the employee it was about, [name] the group, company, place,
+/// project or tablet. [date] and [time] are workplace-local.
+class DashboardChange {
+  const DashboardChange({
+    required this.kind,
+    required this.actor,
+    required this.date,
+    required this.time,
+    this.person,
+    this.name,
+  });
+
+  factory DashboardChange.fromJson(Map<String, Object?> json) => DashboardChange(
+    kind: json.readString('kind'),
+    actor: json.readString('actor'),
+    date: TimeRecordDay.parseDate(json.readString('date')),
+    time: json.readString('time'),
+    person: json.readOptionalString('person'),
+    name: json.readOptionalString('name'),
+  );
+
+  final String kind;
+
+  /// Who did it: their first name, or their code without one.
+  final String actor;
+  final DateTime date;
+
+  /// `HH:mm`.
+  final String time;
+  final String? person;
+  final String? name;
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'actor': actor,
+    'date': TimeRecordDay.dateText(date),
+    'time': time,
+    'person': ?person,
+    'name': ?name,
+  };
+}
+
+/// Visitors in the Dashboard, only where the server has visitors (GAP-10).
+class DashboardVisitors {
+  const DashboardVisitors({required this.inside, required this.today, required this.inPeriod});
+
+  factory DashboardVisitors.fromJson(Map<String, Object?> json) => DashboardVisitors(
+    inside: json.readInt('inside'),
+    today: json.readInt('today'),
+    inPeriod: json.readInt('inPeriod'),
+  );
+
+  /// Checked in and not out.
+  final int inside;
+
+  /// Arrived today.
+  final int today;
+
+  /// Arrived in the Dashboard's period.
+  final int inPeriod;
+
+  Map<String, Object?> toJson() => {'inside': inside, 'today': today, 'inPeriod': inPeriod};
+}
+
 /// Response body of `GET /dashboard?from=&to=`. Calculated when opened from
 /// the same days as Time records; only what Jitan can calculate.
 class Dashboard {
@@ -373,6 +482,13 @@ class Dashboard {
     this.birthdays = const [],
     this.dayPart = DashboardDayPart.morning,
     this.needs = const DashboardNeeds(),
+    this.inactiveEmployees = 0,
+    this.workplaces = 0,
+    this.projectLocations = 0,
+    this.tablets = const [],
+    this.visitors,
+    this.newPeople = 0,
+    this.changes = const [],
   });
 
   factory Dashboard.fromJson(Map<String, Object?> json) => Dashboard(
@@ -402,6 +518,13 @@ class Dashboard {
       final part => DashboardDayPart.fromWire(part),
     },
     needs: json['needs'] == null ? const DashboardNeeds() : DashboardNeeds.fromJson(json.readObject('needs')),
+    inactiveEmployees: json.readOptionalInt('inactiveEmployees') ?? 0,
+    workplaces: json.readOptionalInt('workplaces') ?? 0,
+    projectLocations: json.readOptionalInt('projectLocations') ?? 0,
+    tablets: _listOf(json, 'tablets', DashboardTablet.fromJson),
+    visitors: json['visitors'] == null ? null : DashboardVisitors.fromJson(json.readObject('visitors')),
+    newPeople: json.readOptionalInt('newPeople') ?? 0,
+    changes: _listOf(json, 'changes', DashboardChange.fromJson),
   );
 
   static List<T> _listOf<T>(Map<String, Object?> json, String key, T Function(Map<String, Object?>) read) =>
@@ -474,6 +597,30 @@ class Dashboard {
   /// where the server has no birthdays.
   final List<DashboardBirthday> birthdays;
 
+  // The company as it is now (Figma V11), whatever the period.
+  /// Deactivated employees of the viewer's companies.
+  final int inactiveEmployees;
+
+  /// Active workplaces and active project locations (D44); shared by every
+  /// company.
+  final int workplaces;
+  final int projectLocations;
+
+  /// Every active tablet, by name.
+  final List<DashboardTablet> tablets;
+
+  /// `null` where the server has no visitors.
+  final DashboardVisitors? visitors;
+
+  /// Employees added in the period.
+  final int newPeople;
+
+  /// What HR and Admin changed last, newest first.
+  final List<DashboardChange> changes;
+
+  /// How many lines Recent changes shows.
+  static const changesShown = 5;
+
   int get employeesNotSetUp => employees - employeesSetUp;
 
   /// Everyone scheduled today.
@@ -501,5 +648,12 @@ class Dashboard {
     'birthdays': [for (final birthday in birthdays) birthday.toJson()],
     'dayPart': dayPart.wireName,
     'needs': needs.toJson(),
+    'inactiveEmployees': inactiveEmployees,
+    'workplaces': workplaces,
+    'projectLocations': projectLocations,
+    'tablets': [for (final t in tablets) t.toJson()],
+    'visitors': ?visitors?.toJson(),
+    'newPeople': newPeople,
+    'changes': [for (final c in changes) c.toJson()],
   };
 }

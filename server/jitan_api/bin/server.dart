@@ -7,6 +7,8 @@ import 'package:jitan_api/src/activities/activity_repository.dart';
 import 'package:jitan_api/src/activities/activity_routes.dart';
 import 'package:jitan_api/src/activities/activity_service.dart';
 import 'package:jitan_api/src/activities/trip_kilometres.dart';
+import 'package:jitan_api/src/audit/audit_event.dart';
+import 'package:jitan_api/src/audit/audit_history_repository.dart';
 import 'package:jitan_api/src/audit/audit_log_repository.dart';
 import 'package:jitan_api/src/auth/authorizer.dart';
 import 'package:jitan_api/src/birthdays/birthday_repository.dart';
@@ -67,6 +69,8 @@ import 'package:jitan_api/src/visitors/visit_device_routes.dart';
 import 'package:jitan_api/src/visitors/visit_repository.dart';
 import 'package:jitan_api/src/visitors/visit_routes.dart';
 import 'package:jitan_api/src/visitors/visit_service.dart';
+import 'package:jitan_api/src/reports/dashboard_changes.dart';
+import 'package:jitan_api/src/reports/dashboard_company_overview.dart';
 import 'package:jitan_api/src/reports/dashboard_service.dart';
 import 'package:jitan_api/src/reports/report_routes.dart';
 import 'package:jitan_api/src/reports/project_report_service.dart';
@@ -325,6 +329,12 @@ Future<void> main() async {
   );
   // Which tablets checked in lately: kept in memory only (GAP-09).
   final terminalPresence = TerminalPresence();
+  // The Dashboard's Around the company; visitors only with GAP-10 on.
+  final companyOverview = DashboardCompanyOverview(
+    executor: db,
+    presence: terminalPresence,
+    visits: config.devVisitors ? const VisitRepository() : null,
+  );
   if (birthdays != null) {
     _log.warning('JITAN_DEV_BIRTHDAYS: using the proposed tblUser birthday columns (GAP-17, local database only).');
   }
@@ -554,6 +564,16 @@ Future<void> main() async {
           clock: workplaceClock,
         ).ofUsers,
         projectsOf: projectReports.hoursOf,
+        placesOf: companyOverview.places,
+        visitorsOf: companyOverview.visitors,
+        changesOf: (since) => const AuditHistoryRepository().latest(
+          db,
+          DashboardChanges.kinds,
+          sinceUtc: since,
+          limit: DashboardChanges.readAtMost,
+        ),
+        createdOf: (from, to) =>
+            const AuditHistoryRepository().targetsOf(db, AuditEventType.employeeCreated.typeName, from, to),
       ),
       projectReports,
     ),

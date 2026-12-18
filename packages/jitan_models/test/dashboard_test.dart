@@ -113,4 +113,52 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('the company now, new people and recent changes survive a round trip; an older server sends none', () {
+    final json = {
+      'working': 0, 'finished': 0, 'notStarted': 0, 'people': <Object?>[], 'employees': 23, 'employeesSetUp': 21,
+      'registeredMinutes': 0, 'plannedMinutes': 0, 'bucketSize': 'day', 'buckets': <Object?>[], 'toReview': 0,
+      'correctionsWaiting': 0,
+    };
+    final old = Dashboard.fromJson(json);
+    expect((old.inactiveEmployees, old.workplaces, old.newPeople, old.visitors), (0, 0, 0, null));
+    expect(old.tablets, isEmpty);
+    expect(old.changes, isEmpty);
+
+    final d = Dashboard.fromJson({
+      ...json,
+      'inactiveEmployees': 2,
+      'workplaces': 3,
+      'projectLocations': 5,
+      'tablets': [
+        {'id': 4, 'name': 'Office tablet', 'scansToday': 612, 'lastSeen': '2026-12-17T07:38:00.000Z'},
+        {'id': 5, 'name': 'Van tablet', 'scansToday': 0},
+      ],
+      'visitors': {'inside': 2, 'today': 5, 'inPeriod': 84},
+      'newPeople': 2,
+      'changes': [
+        {'kind': 'employee.created', 'actor': 'Hanne', 'date': '2026-12-17', 'time': '07:58', 'person': 'Ole Berg'},
+        {'kind': 'schedule.created', 'actor': 'Hanne', 'date': '2026-12-11', 'time': '10:00', 'name': 'Blue collar'},
+      ],
+    });
+    final again = Dashboard.fromJson(d.toJson());
+    expect((again.inactiveEmployees, again.workplaces, again.projectLocations, again.newPeople), (2, 3, 5, 2));
+    expect(again.tablets.first.lastSeen, DateTime.utc(2026, 12, 17, 7, 38));
+    expect(again.tablets.last.lastSeen, isNull);
+    expect((again.visitors!.inside, again.visitors!.today, again.visitors!.inPeriod), (2, 5, 84));
+    expect([for (final c in again.changes) (c.kind, c.person, c.name, c.time)], [
+      ('employee.created', 'Ole Berg', null, '07:58'),
+      ('schedule.created', null, 'Blue collar', '10:00'),
+    ]);
+  });
+
+  test('a person\'s groups and a stretch at a project survive a round trip', () {
+    final p = DashboardPerson.fromJson({
+      'id': 1, 'code': 'A', 'status': 'working', 'groups': ['Blue collar'],
+      'segments': [{'from': '07:30', 'kind': 'work', 'place': 'Havnegade', 'project': true}],
+    });
+    final again = DashboardPerson.fromJson(p.toJson());
+    expect(again.groups, ['Blue collar']);
+    expect(again.segments.single.project, isTrue);
+  });
 }

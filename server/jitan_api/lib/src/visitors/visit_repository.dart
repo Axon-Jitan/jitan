@@ -64,6 +64,18 @@ class VisitRepository {
     },
   )).lastInsertId;
 
+  /// How many are still inside.
+  Future<int> countOpen(SqlExecutor executor) async => (await executor.query(
+    'SELECT COUNT(*) AS n FROM tblVisit v WHERE v.visitActive = 1 AND v.visitMFD = 0 AND v.visitDeparture IS NULL',
+  )).first.readInt('n');
+
+  /// How many visits began at or after [start] and before [end].
+  Future<int> countBetween(SqlExecutor executor, DateTime start, DateTime end) async => (await executor.query(
+    'SELECT COUNT(*) AS n FROM tblVisit v WHERE v.visitActive = 1 AND v.visitMFD = 0 '
+    'AND v.visitArrival >= :start AND v.visitArrival < :end',
+    {'start': TimeRecordRepository.sqlDateTime(start), 'end': TimeRecordRepository.sqlDateTime(end)},
+  )).first.readInt('n');
+
   /// Everyone still inside, oldest first.
   Future<List<VisitRow>> open(SqlExecutor executor) async => (await executor.query(
     '$_select AND v.visitDeparture IS NULL ORDER BY v.visitArrival, v.visitID LIMIT $listLimit',

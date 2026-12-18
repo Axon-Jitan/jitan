@@ -45,6 +45,8 @@ import 'package:jitan_api/src/terminals/terminal_routes.dart';
 import 'package:jitan_api/src/projects/project_repository.dart';
 import 'package:jitan_api/src/projects/project_routes.dart';
 import 'package:jitan_api/src/projects/project_service.dart';
+import 'package:jitan_api/src/audit/audit_history_repository.dart';
+import 'package:jitan_api/src/reports/dashboard_company_overview.dart';
 import 'package:jitan_api/src/reports/dashboard_service.dart';
 import 'package:jitan_api/src/reports/report_routes.dart';
 import 'package:jitan_api/src/reports/project_report_service.dart';
@@ -294,6 +296,22 @@ class TestApp {
             dashboardProjectCalls.add((employees, first, last));
             return dashboardProjects;
           },
+          placesOf: (from, to) async {
+            dashboardPlacesCalls.add((from, to));
+            return dashboardPlaces;
+          },
+          visitorsOf: ({required todayFromUtc, required todayToUtc, required periodFromUtc, required periodToUtc}) async {
+            dashboardVisitorCalls.add((todayFromUtc, todayToUtc, periodFromUtc, periodToUtc));
+            return dashboardVisitors;
+          },
+          changesOf: (since) async {
+            dashboardChangesSince.add(since);
+            return dashboardChanges;
+          },
+          createdOf: (from, to) async {
+            dashboardCreatedCalls.add((from, to));
+            return dashboardCreated;
+          },
           now: () => now,
         ),
         // Not called by these tests: the project report is tested against MySQL.
@@ -417,6 +435,14 @@ class TestApp {
   final dashboardActivityCalls = <(List<int>, DateTime, DateTime)>[];
   List<ProjectReportProject> dashboardProjects = [];
   final dashboardProjectCalls = <(List<EmployeeSummary>, DateTime, DateTime)>[];
+  DashboardPlaces dashboardPlaces = (workplaces: 0, projectLocations: 0, tablets: const <DashboardTablet>[]);
+  final dashboardPlacesCalls = <(DateTime, DateTime)>[];
+  DashboardVisitors? dashboardVisitors;
+  final dashboardVisitorCalls = <(DateTime, DateTime, DateTime, DateTime)>[];
+  List<AuditHistoryRow> dashboardChanges = [];
+  final dashboardChangesSince = <DateTime>[];
+  Set<int> dashboardCreated = {};
+  final dashboardCreatedCalls = <(DateTime, DateTime)>[];
   late final sessions = SessionTokens(
     secret: 'test-session-secret-at-least-32-characters',
     lifetime: const Duration(days: 30),
