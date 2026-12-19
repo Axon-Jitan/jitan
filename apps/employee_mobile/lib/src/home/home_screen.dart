@@ -243,6 +243,7 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomBar: _navBar(context),
       current: _activity.activity.current,
       activities: _activity.activity.today,
+      breakdown: _activity.activity.enabled ? _activity.activity.breakdown : null,
       initialView: _periodView,
     ),
     2 => MyQrScreen(meApi: widget.meApi, account: _account, onSessionEnded: widget.onSessionEnded, bottomBar: _navBar(context)),

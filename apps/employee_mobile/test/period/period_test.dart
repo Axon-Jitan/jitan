@@ -1,5 +1,8 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
+import 'package:employee_mobile/src/home/home_hero.dart';
+import 'package:employee_mobile/src/period/day_clock.dart';
 import 'package:employee_mobile/src/period/period_widgets.dart';
+import 'package:employee_mobile/src/widgets/day_split_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_models/jitan_models.dart';
@@ -116,6 +119,8 @@ void main() {
     expect(find.text('Started'), findsOneWidget);
     expect(find.text('In the app'), findsOneWidget);
     expect(find.text('Break · 30 min'), findsNothing, reason: 'the break starts at 12:00, still to come');
+    expect(find.byType(HomeHero), findsNothing, reason: 'the total stands on the page, not in a box (Figma 1854:4)');
+    expect(find.byType(DaySplitBar), findsNothing, reason: 'one kind of work says nothing new');
 
     await tap(tester, 'Home');
     expect(find.textContaining('You’re working'), findsOneWidget);
@@ -172,6 +177,38 @@ void main() {
     expect(find.text('Finished'), findsOneWidget);
     final order = ['08:00', '09:15', '12:00', '13:00', '16:00'].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
     expect(order, [...order]..sort(), reason: 'oldest first');
+    expect(find.byType(HomeHero), findsNothing);
+    expect(find.byType(DaySplitBar), findsNothing, reason: 'the server sent no split for this day');
+    expect(find.byType(DayClock), findsNothing, reason: 'a full day needs no clock');
+  });
+
+  testWidgets('a day that was mixed shows how it splits under the total, as on Home (Figma 1854:98)', (tester) async {
+    completeTuesday();
+    h.server.pastSplits['2026-10-20'] = const ActivityBreakdown(clientMinutes: 185, internalMinutes: 73);
+    await startApp(tester);
+    await tap(tester, 'Period');
+    await view(tester, 'Week');
+    await tap(tester, 'Tue 20');
+
+    expect(find.text('Client work 3h 05m'), findsOneWidget);
+    expect(find.text('Internal work 1h 13m'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byType(DaySplitBar)).dy,
+      inExclusiveRange(tester.getTopLeft(find.text('7h 30m')).dy, tester.getTopLeft(find.text('Timeline')).dy),
+    );
+  });
+
+  testWidgets('the moving clocks stand still when the phone asks for less motion', (tester) async {
+    missingFinishYesterday();
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await startApp(tester);
+    await tap(tester, 'Period');
+    await view(tester, 'Week');
+    await tap(tester, 'Wed 21');
+
+    expect(find.byType(DayClock), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('time away replaces the break: one stamp, never both (D34)', (tester) async {
@@ -233,6 +270,15 @@ void main() {
     expect(find.text('Not counted yet'), findsOneWidget);
     expect(find.text('Started 08:00 · planned finish 16:30'), findsOneWidget);
     expect(find.text('Break · 30 min'), findsNothing, reason: 'the break counts once the day has a finish');
+    // The room that is left: the clock, from the start towards the planned
+    // finish, the amber dot where the finish should be (Figma 1854:302).
+    final clock = tester.widget<DayClock>(find.byType(DayClock));
+    expect((clock.from, clock.to, clock.missing), (8 * 60.0, 16.5 * 60, 16.5 * 60));
+    expect(tester.hasRunningAnimations, isTrue);
+    expect(
+      tester.getCenter(find.byType(DayClock)).dy,
+      inExclusiveRange(tester.getBottomLeft(find.text('In the app')).dy, tester.getTopLeft(find.text('Add your finish time')).dy),
+    );
     await tap(tester, 'Add your finish time');
 
     expect(find.text('When did you finish?'), findsOneWidget);
@@ -263,6 +309,7 @@ void main() {
     await settle(tester);
     expect(find.text('Saturday 17 October'), findsOneWidget);
     expect(find.text('No work was planned and nothing was registered.'), findsOneWidget);
+    expect(tester.widget<DayClock>(find.byType(DayClock)).missing, isNull, reason: 'the empty clock (Figma 1854:367)');
 
     for (var i = 0; i < 5; i++) {
       await tester.tap(find.byTooltip('Next day'));
@@ -298,12 +345,12 @@ void main() {
     await tap(tester, 'Wed 21');
     expect(find.text('Wednesday 21 October'), findsOneWidget);
 
-    await tester.fling(find.byType(SingleChildScrollView).last, const Offset(300, 0), 1000);
+    await tester.fling(find.byType(CustomScrollView).last, const Offset(300, 0), 1000);
     await settle(tester);
     expect(find.text('Tuesday 20 October'), findsOneWidget, reason: 'swiping right: the day before');
 
     for (var i = 0; i < 3; i++) {
-      await tester.fling(find.byType(SingleChildScrollView).last, const Offset(-300, 0), 1000);
+      await tester.fling(find.byType(CustomScrollView).last, const Offset(-300, 0), 1000);
       await settle(tester);
     }
     expect(find.text('Thursday 22 October'), findsOneWidget, reason: 'no swiping past today');

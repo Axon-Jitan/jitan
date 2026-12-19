@@ -56,7 +56,7 @@ class MyDayService {
   /// Every day from [from] to [to] (workplace-local `yyyy-MM-dd`, both
   /// inclusive, at most [MyPeriod.maxDays]): the day as on Time records,
   /// the planned time and break from the schedule, the registered time of
-  /// finished days, and the day's activities, with the totals. 400 for a missing, malformed, reversed or too
+  /// finished days, and the day's activities with how its time splits, with the totals. 400 for a missing, malformed, reversed or too
   /// long period.
   Future<MyPeriod> period(int userId, String? from, String? to) async {
     final first = _parseDate(from, 'from');
@@ -68,6 +68,7 @@ class MyDayService {
     final byDate = {for (final d in await _days.daysOf([_me(userId)], first, last)) d.date: d};
     final week = await _weekPlan(userId);
     final lines = await activities?.byDay(userId, first, last) ?? const {};
+    final today = _today();
     final days = <MyPeriodDay>[];
     for (var date = first; !date.isAfter(last); date = DateTime.utc(date.year, date.month, date.day + 1)) {
       final plan = week[date.weekday];
@@ -82,11 +83,25 @@ class MyDayService {
           registeredMinutes: day == null ? null : registeredMinutes(day, plan?.breakMinutes ?? 0),
           breakStart: plan?.breakStart,
           breakMinutes: plan?.breakMinutes,
-          activities: lines[date] ?? const [],
+          activities: lines[date]?.lines ?? const [],
+          breakdown: _split(lines[date], day, plan, isToday: date == today),
         ),
       );
     }
     return MyPeriod(from: first, to: last, days: days);
+  }
+
+  /// How a day's time splits over the kinds of work and the projects, as on
+  /// Home (D39): up to the finish, or up to now while today still runs.
+  /// `null` without activities, and for a past day that was never finished:
+  /// nobody knows how long its last activity lasted (rule §10).
+  ActivityBreakdown? _split(DayActivities? activities, TimeRecordDay? day, DayPlan? plan, {required bool isToday}) {
+    if (activities == null || day == null) return null;
+    final now = _now().toUtc();
+    final finish = day.finish?.actual;
+    final until = finish != null && finish.isBefore(now) ? finish : (isToday ? now : null);
+    if (until == null) return null;
+    return activities.split(until, day.awayMinutes > 0 ? ActivityMinutes.timeAway(day) : ActivityMinutes.breakOf(plan));
   }
 
   /// Rounded finish − rounded start − break (D4, D13), never below zero;

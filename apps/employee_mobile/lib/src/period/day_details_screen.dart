@@ -3,19 +3,23 @@ import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-import '../home/home_hero.dart';
+import '../home/home_clock.dart';
 import '../l10n/employee_text_keys.dart';
+import '../widgets/day_split_bar.dart';
 import '../widgets/phone_widgets.dart';
+import 'day_clock.dart';
+import 'day_total.dart';
 import 'missing_time_screen.dart';
 import 'period_stamps.dart';
 import 'period_text.dart';
 import 'period_widgets.dart';
 
-/// One day (Figma `1595:362`, `1595:419`, `1595:504`, 2026-11-13): the
-/// date between plain arrows to the previous and next day (a swipe on the
-/// day does the same, as in Apple Health), the line under it,
-/// the total and the timeline with its stamps. A day with a missing start
-/// or finish offers to add it.
+/// One day (Figma `1854:2`, 2026-12-19): the date between plain arrows to
+/// the previous and next day (a swipe on the day does the same, as in Apple
+/// Health), the line under it, the total on the page with how it splits,
+/// and the timeline with its stamps. A day with a missing start or finish
+/// offers to add it, and a day with little to show has a small moving
+/// clock in the room that is left ([DayClock]).
 class DayDetailsScreen extends StatefulWidget {
   const DayDetailsScreen({
     super.key,
@@ -137,7 +141,19 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
                       if (speed < 0 && _canGoForward) _step(1);
                       if (speed > 0 && !_loading) _step(-1);
                     },
-                    child: SingleChildScrollView(child: _content(context)),
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverToBoxAdapter(child: _content(context)),
+                        if (_clock() case final clock?)
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              child: Center(child: clock),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 if (!_loading && _failure != null) ...[
@@ -155,6 +171,28 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
         ),
       ),
     );
+  }
+
+  /// The moving clock of a day with little to show: nothing registered, or
+  /// a time missing whose other end and planned time are known.
+  Widget? _clock() {
+    if (_loading || _failure != null) return null;
+    final day = _day;
+    final record = day?.day;
+    if (day == null || record == null || record.status == TimeRecordStatus.noRegistration) return const DayClock.nothing();
+    final plannedStart = HomeClock.minutesOf(day.scheduledStart), plannedFinish = HomeClock.minutesOf(day.scheduledFinish);
+    switch (record.status) {
+      case TimeRecordStatus.missingFinish:
+        final start = HomeClock.minutesOf(record.start?.roundedLocal ?? record.start?.actualLocal);
+        if (start == null || plannedFinish == null || plannedFinish <= start) return null;
+        return DayClock.missing(from: start, to: plannedFinish, missing: plannedFinish);
+      case TimeRecordStatus.missingStart:
+        final finish = HomeClock.minutesOf(record.finish?.roundedLocal ?? record.finish?.actualLocal);
+        if (finish == null || plannedStart == null || finish <= plannedStart) return null;
+        return DayClock.missing(from: plannedStart, to: finish, missing: plannedStart);
+      default:
+        return null;
+    }
   }
 
   /// ‹ Tuesday 20 October ›
@@ -224,13 +262,17 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
           style: JitanMobileTextStyles.pageSubtitle.copyWith(color: needsYou ? JitanColors.warning : null),
         ),
         if (!nothing) ...[
-          const SizedBox(height: 20),
-          HomeHero(
+          const SizedBox(height: 24),
+          DayTotal(
             label: context.t(EmployeeTextKeys.periodMonthRegistered),
             value: day.registeredMinutes == null ? context.t(EmployeeTextKeys.periodNotCounted) : PeriodText.duration(context, day.registeredMinutes!),
             smallValue: day.registeredMinutes == null,
-            lines: [?PeriodText.totalLine(context, day)],
+            line: PeriodText.totalLine(context, day),
           ),
+          if (day.breakdown case final split? when DaySplitBar.shows(split)) ...[
+            const SizedBox(height: 16),
+            DaySplitBar(breakdown: split),
+          ],
         ],
         if (stamps.isNotEmpty) ...[const SizedBox(height: 24), PeriodTimeline(stamps: stamps)],
         const SizedBox(height: 16),

@@ -10,7 +10,9 @@ import '../home/home_text.dart';
 import '../l10n/employee_text_keys.dart';
 import '../today/today_controller.dart';
 import '../today/today_text.dart';
+import '../widgets/day_split_bar.dart';
 import 'day_details_screen.dart';
+import 'day_total.dart';
 import 'period_controller.dart';
 import 'period_stamps.dart';
 import 'period_text.dart';
@@ -18,8 +20,8 @@ import 'period_widgets.dart';
 
 /// "Period" (Figma `1595:577`, 2026-11-13): the employee's own registered
 /// time, from the server, in Home's calm style: a Day | Week | Month switch,
-/// the total card and the day's timeline with its stamps (registrations,
-/// what the day went on, the break).
+/// the total and the day's timeline with its stamps (registrations, what
+/// the day went on, the break).
 class PeriodScreen extends StatefulWidget {
   const PeriodScreen({
     super.key,
@@ -29,6 +31,7 @@ class PeriodScreen extends StatefulWidget {
     this.bottomBar,
     this.current,
     this.activities = const [],
+    this.breakdown,
     this.initialView = PeriodView.day,
   });
 
@@ -42,6 +45,9 @@ class PeriodScreen extends StatefulWidget {
 
   /// Today's activities, as Home already has them.
   final List<ActivityEntry> activities;
+
+  /// How today's time splits, as Home already has it.
+  final ActivityBreakdown? breakdown;
 
   /// Week when opened from Home's "This week".
   final PeriodView initialView;
@@ -110,7 +116,7 @@ class _PeriodScreenState extends State<PeriodScreen> {
         },
         children: [
           PeriodViewSwitch(view: _controller.view, onSelected: _controller.select),
-          const SizedBox(height: 16),
+          SizedBox(height: _controller.view == PeriodView.day ? 24 : 16),
           ...switch (_controller.state) {
             PeriodDayLoaded(:final today) => _day(context, today),
             PeriodRangeLoaded(:final period) => _controller.view == PeriodView.week ? _week(context, period) : _month(context, period),
@@ -121,7 +127,8 @@ class _PeriodScreenState extends State<PeriodScreen> {
     },
   );
 
-  /// This day: Home's total card and today's timeline.
+  /// This day (Figma `1854:4`): the total on the page, how it splits, and
+  /// today's timeline.
   List<Widget> _day(BuildContext context, MyDay today) {
     final day = today.day;
     final start =
@@ -154,14 +161,15 @@ class _PeriodScreenState extends State<PeriodScreen> {
       breakMinutes: today.breakMinutes,
       now: '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
     );
+    final split = widget.breakdown;
     return [
-      HomeHero(
+      DayTotal(
         label: context.t(EmployeeTextKeys.todayWorkingRegistered),
         value: minutes == null ? context.t(EmployeeTextKeys.periodNotCounted) : TodayText.duration(context, minutes),
         smallValue: minutes == null,
-        dark: working,
-        lines: [?line],
+        line: line,
       ),
+      if (split != null && DaySplitBar.shows(split)) ...[const SizedBox(height: 16), DaySplitBar(breakdown: split)],
       const SizedBox(height: 24),
       if (stamps.isEmpty)
         Text(context.t(EmployeeTextKeys.periodNothingToday), style: JitanMobileTextStyles.pageSubtitle)

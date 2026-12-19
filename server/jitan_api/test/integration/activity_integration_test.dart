@@ -420,6 +420,36 @@ void main() {
     expect(day.activities.first.projectName, isNotNull);
   });
 
+  test('Period: a day carries how its time splits, the same numbers as Home (2026-12-19)', () async {
+    final user = await newUser();
+    final internal = await internalProject();
+    await start(user, moment(120));
+    await switchAt(user, SwitchActivityRequest(kind: ActivityKind.internal, at: moment(119), projectId: internal));
+    await switchAt(user, SwitchActivityRequest(kind: ActivityKind.transport, at: moment(60)));
+    final home = (await activities.mine(user)).breakdown;
+
+    final local = clock.wallClockOf(testNow);
+    String two(int n) => n.toString().padLeft(2, '0');
+    final date = '${local.year}-${two(local.month)}-${two(local.day)}';
+    final split = (await myDayLines.period(user, date, date)).days.single.breakdown!;
+
+    expect(split.internalMinutes, greaterThan(0));
+    expect(
+      (split.clientMinutes, split.internalMinutes, split.otherMinutes, split.transportMinutes, split.trips),
+      (home.clientMinutes, home.internalMinutes, home.otherMinutes, home.transportMinutes, home.trips),
+    );
+    expect([for (final p in split.projects) (p.name, p.minutes)], [for (final p in home.projects) (p.name, p.minutes)]);
+  });
+
+  test('Period: a day without activities has no split', () async {
+    final user = await newUser();
+    final local = clock.wallClockOf(testNow);
+    String two(int n) => n.toString().padLeft(2, '0');
+    final date = '${local.year}-${two(local.month)}-${two(local.day)}';
+
+    expect((await myDayLines.period(user, date, date)).days.single.breakdown, isNull);
+  });
+
   group('D40: a trip is known on arrival', () {
     TripRequest trip(int from, int to, int leftAgo, int arrivedAgo) =>
         TripRequest(fromAddressId: from, toAddressId: to, leftAt: moment(leftAgo), arrivedAt: moment(arrivedAgo));

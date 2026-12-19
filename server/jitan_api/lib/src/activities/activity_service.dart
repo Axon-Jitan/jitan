@@ -13,6 +13,7 @@ import '../time_registration/workplace_clock.dart';
 import 'activity_entries.dart';
 import 'activity_minutes.dart';
 import 'activity_repository.dart';
+import 'activity_split.dart';
 import 'trip_kilometres.dart';
 import '../time_registration/registration_age.dart';
 import '../time_registration/working_hours.dart';
@@ -256,45 +257,28 @@ class ActivityService {
     final away = (day?.awayMinutes ?? 0) > 0
         ? ActivityMinutes.timeAway(day)
         : [if (breakStart != null && breakFinish != null) (ActivityMinutes.minuteOf(breakStart), ActivityMinutes.minuteOf(breakFinish))];
-    final projectNames = {for (final p in await _projects.list(_executor)) p.id: p.fullName};
-    final perProject = <String, int>{};
-    var client = 0, internal = 0, other = 0, transport = 0, trips = 0;
-    for (final (i, row) in rows.indexed) {
-      final end = i + 1 < rows.length ? rows[i + 1].at : last;
-      final minutes = end.isAfter(row.at) ? ActivityMinutes.between(_clock, row.at, end, away) : 0;
-      final project = projectNames[row.addressId];
-      if (project != null && _kindOf(row.typeName) != ActivityKind.transport) {
-        perProject[project] = (perProject[project] ?? 0) + minutes;
-      }
-      switch (_kindOf(row.typeName)) {
-        case ActivityKind.clientOnSite || ActivityKind.clientInHouse:
-          client += minutes;
-        case ActivityKind.internal:
-          internal += minutes;
-        case ActivityKind.work:
-          other += minutes;
-        case ActivityKind.transport:
-          transport += minutes;
-          if (i == 0 || _kindOf(rows[i - 1].typeName) != ActivityKind.transport) trips++;
-      }
-    }
+    final split = ActivitySplit.of(
+      _clock,
+      rows,
+      last: last,
+      left: away,
+      projectNames: {for (final p in await _projects.list(_executor)) p.id: p.fullName},
+      kindOf: _kindOf,
+    );
     final places = rows.isEmpty ? const <(int, DateTime), DayPlaces>{} : await _kilometres.placesOf([userId], from, to);
     final distance = await _kilometres.ofDay(
       rows,
       rows.isEmpty ? TripKilometres.noPlaces : places[(userId, _kilometres.dateOf(rows.first.at))] ?? TripKilometres.noPlaces,
     );
     return ActivityBreakdown(
-      clientMinutes: client,
-      internalMinutes: internal,
-      otherMinutes: other,
-      transportMinutes: transport,
-      trips: trips,
+      clientMinutes: split.client,
+      internalMinutes: split.internal,
+      otherMinutes: split.other,
+      transportMinutes: split.transport,
+      trips: split.trips,
       distanceMetres: distance.metres,
       tripsWithoutDistance: distance.unknown,
-      projects: [
-        for (final MapEntry(:key, :value) in perProject.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-          if (value > 0) ProjectMinutes(name: key, minutes: value),
-      ],
+      projects: split.projects,
     );
   }
 

@@ -598,6 +598,18 @@ and the others step back; a switch that wasn't saved leaves a red note at the bo
 Only "Search all projects" has a chevron, because only it opens another page; there the
 typed letters are bold in the matches and a tap on one switches.
 
+**The whole day (product owner, 2026-12-19; Figma `1854:2`).** Period's day and a day's
+details speak Home's language: the total stands on the page, not in a box; under it the
+same split bar as on Home when the day was mixed; then the timeline; 24 between blocks.
+`GET /me/period` carries each day's split (`MyPeriodDay.breakdown`, the server's numbers,
+the same calculation as Home's; none for a past day without a finish). A day with little
+to show has a small moving clock in the room that is left, drawn by the app from Home's
+clock face: with a time missing, the dark line grows from the start towards the planned
+finish and an amber dot pulses where the missing time should be; with nothing registered,
+an empty face with one quiet dot going round. It stands still when the phone asks for less
+motion. A missing finish is added the same way as a forgotten start: the time page, a
+reason, and it waits for HR.
+
 ---
 
 ## 21. Employee Personal QR

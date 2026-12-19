@@ -4,8 +4,15 @@ import '../database/sql_executor.dart';
 import '../locations/location_repository.dart';
 import '../projects/project_repository.dart';
 import '../time_registration/workplace_clock.dart';
+import 'activity_minutes.dart';
 import 'activity_repository.dart';
+import 'activity_split.dart';
 import 'trip_kilometres.dart';
+
+/// One day of Period: its lines, and how its time splits up to a moment,
+/// without the minutes left out (the break, or time away). The split has no
+/// driving distances: Period shows a trip's distance on its own line.
+typedef DayActivities = ({List<ActivityEntry> lines, ActivityBreakdown Function(DateTime until, List<MinuteSpan> left) split});
 
 /// The lines of a day's activities as the phone shows them (Home's timeline
 /// and Period's, 2026-11-13): each activity with its project or place, and
@@ -45,8 +52,9 @@ class ActivityEntries {
   }
 
   /// [userId]'s lines per workplace-local day, from [first] to [last]
-  /// (both dates inclusive). Days without activities are left out.
-  Future<Map<DateTime, List<ActivityEntry>>> byDay(int userId, DateTime first, DateTime last) async {
+  /// (both dates inclusive), each with the way to split the day's time once
+  /// its end is known. Days without activities are left out.
+  Future<Map<DateTime, DayActivities>> byDay(int userId, DateTime first, DateTime last) async {
     final from = _clock.utcOf(DateTime(first.year, first.month, first.day));
     final to = _clock.utcOf(DateTime(last.year, last.month, last.day + 1));
     final rows = await _activities.between(_executor, userId, from, to);
@@ -60,7 +68,27 @@ class ActivityEntries {
     final places = await _kilometres.placesOf([userId], from, to);
     return {
       for (final MapEntry(:key, :value) in byDate.entries)
-        key: await _linesOf(value, names, places[(userId, key)] ?? TripKilometres.noPlaces),
+        key: (
+          lines: await _linesOf(value, names, places[(userId, key)] ?? TripKilometres.noPlaces),
+          split: (DateTime until, List<MinuteSpan> left) {
+            final split = ActivitySplit.of(
+              _clock,
+              value,
+              last: until,
+              left: left,
+              projectNames: names.projects,
+              kindOf: (typeName) => _typeNames[typeName] ?? ActivityKind.work,
+            );
+            return ActivityBreakdown(
+              clientMinutes: split.client,
+              internalMinutes: split.internal,
+              otherMinutes: split.other,
+              transportMinutes: split.transport,
+              trips: split.trips,
+              projects: split.projects,
+            );
+          },
+        ),
     };
   }
 

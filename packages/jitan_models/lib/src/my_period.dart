@@ -16,6 +16,7 @@ class MyPeriodDay {
     this.breakStart,
     this.breakMinutes,
     this.activities = const [],
+    this.breakdown,
   });
 
   factory MyPeriodDay.fromJson(Map<String, Object?> json) => MyPeriodDay(
@@ -30,6 +31,7 @@ class MyPeriodDay {
         activities: json['activities'] == null
             ? const []
             : json.readObjectList('activities').map(ActivityEntry.fromJson).toList(),
+        breakdown: json['breakdown'] == null ? null : ActivityBreakdown.fromJson(json.readObject('breakdown')),
       );
 
   /// The workplace-local calendar day.
@@ -56,6 +58,11 @@ class MyPeriodDay {
   /// first, as on Home's timeline (D44). Empty without activities.
   final List<ActivityEntry> activities;
 
+  /// How the day's time splits over the kinds of work and the projects, as
+  /// on Home; `null` without activities or while a past day has no finish.
+  /// Without driving distances: a trip's distance is on its own line.
+  final ActivityBreakdown? breakdown;
+
   /// A day the employee should look at: a missing start or finish, a day
   /// without registration, or a correction waiting for HR.
   bool get needsAttention => switch (day?.status) {
@@ -77,6 +84,7 @@ class MyPeriodDay {
         if (breakStart != null) 'breakStart': breakStart,
         if (breakMinutes != null) 'breakMinutes': breakMinutes,
         if (activities.isNotEmpty) 'activities': [for (final a in activities) a.toJson()],
+        if (breakdown != null) 'breakdown': breakdown!.toJson(),
       };
 }
 
