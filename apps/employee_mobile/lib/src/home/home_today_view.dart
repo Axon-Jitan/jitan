@@ -11,18 +11,19 @@ import '../today/time_entry_screen.dart';
 import '../today/today_controller.dart';
 import '../today/today_text.dart';
 import '../widgets/phone_widgets.dart';
-import 'home_hero.dart';
+import 'home_clock.dart';
+import 'home_day_split.dart';
 import 'home_mode.dart';
 import 'home_page.dart';
 import 'home_project_row.dart';
 import 'home_text.dart';
-import 'home_timeline.dart';
-import 'home_week_card.dart';
-import 'home_work_card.dart';
+import 'home_week.dart';
 
-/// Every state of Home (Figma `1585:2`): loading, couldn't load, the first
-/// day, not started, working, away, "What happened?" and the day done. The
-/// main button follows how the employee registers ([HomeMode]).
+/// Every state of Home (Figma `1836:2`): loading, couldn't load, the first
+/// day, not started, working, away, "What happened?" and the day done. One
+/// clock in every state of the day: the hands at now, the planned day on its
+/// rim, and what the day came to in the line under it. The main button
+/// follows how the employee registers ([HomeMode]).
 class HomeTodayView extends StatelessWidget {
   const HomeTodayView({
     super.key,
@@ -38,6 +39,7 @@ class HomeTodayView extends StatelessWidget {
     required this.onAnswerWithTime,
     this.week,
     this.onOpenWeek,
+    required this.onOpenDay,
   });
 
   final TodayController today;
@@ -59,12 +61,15 @@ class HomeTodayView extends StatelessWidget {
   /// "Travelling for work" / "Other": the time and reason wait for HR.
   final void Function(MyDay day) onAnswerWithTime;
 
-  /// This week, for the card at the bottom (Figma `1606:2`); `null` until
-  /// it loaded, or when it couldn't.
+  /// This week, for the rings at the bottom; `null` until it loaded, or when
+  /// it couldn't.
   final MyPeriod? week;
 
   /// Opens Period on the week.
   final VoidCallback? onOpenWeek;
+
+  /// "See the whole day": Period on today.
+  final VoidCallback onOpenDay;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -97,11 +102,11 @@ class HomeTodayView extends StatelessWidget {
     TodayPhase.notStarted => _notStarted(context, day, mode),
     TodayPhase.working => switch (today.away) {
       final away? when today.needsAnswer => _question(context, day, away),
-      final away? => _away(context, away),
+      final away? => _away(context, day, away),
       null => _working(context, day, mode),
     },
     TodayPhase.complete => switch (today.away) {
-      final away? when away.onBreak => _away(context, away),
+      final away? when away.onBreak => _away(context, day, away),
       _ => _complete(context, day),
     },
   };
@@ -125,30 +130,52 @@ class HomeTodayView extends StatelessWidget {
         children: children,
       );
 
-  /// How far toward today's planned time; `null` without a schedule.
-  static double? _progress(MyDay day, int? minutes) {
-    final planned = HomeText.plannedMinutes(day);
-    if (planned == null || planned <= 0 || minutes == null) return null;
-    return minutes / planned;
-  }
-
   /// "of 8h 00m".
-  static String? _progressLabel(BuildContext context, MyDay day) => switch (HomeText.plannedMinutes(day)) {
+  static String? _ofPlanned(BuildContext context, MyDay day) => switch (HomeText.plannedMinutes(day)) {
     final planned? when planned > 0 => context.t(EmployeeTextKeys.todayDayOf, args: {'time': TodayText.duration(context, planned)}),
     _ => null,
   };
 
+  /// "You're working,\nDisan." with their name, the plain title without.
+  String _named(BuildContext context, String named, String plain) => switch (firstName?.trim()) {
+    final name? when name.isNotEmpty => context.t(named, args: {'name': name}),
+    _ => context.t(plain),
+  };
+
+  /// The clock with its line under it.
+  Widget _dayClock(MyDay day, HomeClockLine line) => Column(
+    spacing: 16,
+    children: [
+      HomeClock(
+        now: today.now(),
+        plannedStart: day.scheduledStart,
+        plannedFinish: day.scheduledFinish,
+        breakStart: day.breakStart,
+        breakFinish: day.breakFinish,
+      ),
+      line,
+    ],
+  );
+
+  /// "**4h 18m** of 8h 00m · + 42m travel": the total, then what goes with it.
+  static HomeClockLine _totalLine(String total, String? ofPlanned, List<String?> more) {
+    final rest = [?ofPlanned, ...more.nonNulls];
+    if (rest.isEmpty) return HomeClockLine(strong: total);
+    // "of 8h 00m" reads on from the total; anything else stands apart.
+    return HomeClockLine(strong: total, rest: '${ofPlanned == null ? ' · ' : ' '}${rest.join(' · ')}');
+  }
+
   /// This week at the bottom, once it loaded.
-  List<Widget> _weekCard(MyDay day) => switch ((week, onOpenWeek)) {
-    (final week?, final open?) => [const SizedBox(height: 12), HomeWeekCard(week: week, today: day.date, onOpen: open)],
+  List<Widget> _week(MyDay day) => switch ((week, onOpenWeek)) {
+    (final week?, final open?) => [const SizedBox(height: 24), HomeWeek(week: week, today: day.date, onOpen: open)],
     _ => const [],
   };
 
-  /// The day's work under the total, when there are two or more kinds.
-  List<Widget> _workCard() {
+  /// How the day's work splits, when there are two or more kinds.
+  List<Widget> _split() {
     final breakdown = activity.activity.breakdown;
-    if (!activity.activity.enabled || !HomeWorkCard.shows(breakdown)) return const [];
-    return [const SizedBox(height: 12), HomeWorkCard(breakdown: breakdown)];
+    if (!activity.activity.enabled || !HomeDaySplit.shows(breakdown)) return const [];
+    return [const SizedBox(height: 24), HomeDaySplit(breakdown: breakdown, onOpenDay: onOpenDay)];
   }
 
   Widget? _saveFailure(BuildContext context) {
@@ -169,8 +196,6 @@ class HomeTodayView extends StatelessWidget {
       PhoneQuietLink(label: context.t(key), onPressed: today.busy ? null : onPressed);
 
   Widget _notStarted(BuildContext context, MyDay day, HomeMode mode) {
-    final noSchedule = day.scheduledStart == null && day.scheduledFinish == null;
-    final breakMinutes = day.breakMinutes ?? 0;
     void startNow() => today.registerNow(RegistrationBoundary.start);
     return _page(
       context,
@@ -181,15 +206,8 @@ class HomeTodayView extends StatelessWidget {
         HomeMode.manual => EmployeeTextKeys.todayNotStartedText,
       }),
       children: [
-        HomeHero(
-          label: context.t(EmployeeTextKeys.todayPlanned),
-          value: noSchedule ? context.t(EmployeeTextKeys.todayScheduleNone) : HomeText.span(day.scheduledStart, day.scheduledFinish),
-          plainValue: noSchedule,
-          lines: [
-            if (!noSchedule && breakMinutes > 0) context.t(EmployeeTextKeys.todayBreak, args: {'minutes': breakMinutes}),
-          ],
-        ),
-        ..._weekCard(day),
+        _dayClock(day, HomeClockLine(rest: HomeText.plannedSpan(context, day))),
+        ..._week(day),
       ],
       action: switch (mode) {
         HomeMode.automatic => null,
@@ -207,26 +225,20 @@ class HomeTodayView extends StatelessWidget {
   Widget _working(BuildContext context, MyDay day, HomeMode mode) {
     final start = shownTime(day.day, RegistrationBoundary.start);
     final elapsed = start.at == null ? null : RunningTotal.ofToday(day, start.at!, activity.activity.current, today.now());
-    final line = HomeText.workingLine(context, day, activity.activity.breakdown);
-    final moments = HomeText.timeline(context, day, activity.activity);
     void finishNow() => today.registerNow(RegistrationBoundary.finish);
     return _page(
       context,
-      title: context.t(EmployeeTextKeys.todayWorkingTitle),
+      title: _named(context, EmployeeTextKeys.todayWorkingTitleNamed, EmployeeTextKeys.todayWorkingTitle),
       subtitle: HomeText.since(context, day),
       children: [
-        HomeHero(
-          dark: true,
-          label: context.t(EmployeeTextKeys.todayWorkingRegistered),
-          value: elapsed == null ? '--' : TodayText.duration(context, elapsed),
-          progress: _progress(day, elapsed),
-          progressLabel: _progressLabel(context, day),
-          lines: [?line],
+        _dayClock(
+          day,
+          _totalLine(elapsed == null ? '--' : TodayText.duration(context, elapsed), _ofPlanned(context, day), [
+            HomeText.travelLine(context, activity.activity.breakdown),
+          ]),
         ),
-        ..._workCard(),
-        if (activity.showsCard) ...[const SizedBox(height: 12), HomeProjectRow(activity: activity.activity.current, onSwitch: onSwitch)],
-        if (moments.isNotEmpty) ...[const SizedBox(height: 12), HomeTimeline(moments: moments)],
-        ..._weekCard(day),
+        if (activity.showsCard) ...[const SizedBox(height: 24), HomeProjectRow(activity: activity.activity.current, onSwitch: onSwitch)],
+        ..._split(),
       ],
       action: switch (mode) {
         HomeMode.automatic => null,
@@ -247,7 +259,7 @@ class HomeTodayView extends StatelessWidget {
   }
 
   /// Registers nothing: the day just keeps running (D32).
-  Widget _away(BuildContext context, AwayFromWorkplace away) {
+  Widget _away(BuildContext context, MyDay day, AwayFromWorkplace away) {
     final minutes = today.now().difference(away.leftAt).inMinutes.clamp(0, 24 * 60);
     final time = _clock(away.leftAt);
     return _page(
@@ -257,17 +269,15 @@ class HomeTodayView extends StatelessWidget {
           ? context.t(EmployeeTextKeys.todayAwayTextNoName, args: {'time': time})
           : context.t(EmployeeTextKeys.todayAwayText, args: {'place': away.name!, 'time': time}),
       children: [
-        HomeHero(
-          label: context.t(EmployeeTextKeys.todayAwayFor),
-          value: context.t(EmployeeTextKeys.todayAwayMinutes, args: {'minutes': minutes}),
-          lines: [context.t(EmployeeTextKeys.todayAwayNoAction)],
+        _dayClock(
+          day,
+          HomeClockLine(
+            strong: context.t(EmployeeTextKeys.todayAwayMinutes, args: {'minutes': minutes}),
+            rest: ' · ${context.t(EmployeeTextKeys.todayAwayNoAction)}',
+          ),
         ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
-          decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(18)),
-          child: Text(context.t(EmployeeTextKeys.todayAwayKeepText), style: JitanMobileTextStyles.detail.copyWith(fontSize: 14)),
-        ),
+        const SizedBox(height: 24),
+        Text(context.t(EmployeeTextKeys.todayAwayKeepText), textAlign: TextAlign.center, style: JitanMobileTextStyles.detail),
       ],
     );
   }
@@ -309,31 +319,25 @@ class HomeTodayView extends StatelessWidget {
     final start = shownTime(day.day, RegistrationBoundary.start);
     final finish = shownTime(day.day, RegistrationBoundary.finish);
     final minutes = day.registeredMinutes;
-    final planned = HomeText.plannedLine(context, day);
-    final moments = HomeText.timeline(context, day, activity.activity);
+    final breakMinutes = day.breakMinutes ?? 0;
     return _page(
       context,
-      title: context.t(EmployeeTextKeys.todayCompleteTitle),
+      title: _named(context, EmployeeTextKeys.todayCompleteTitleNamed, EmployeeTextKeys.todayCompleteTitle),
       subtitle: HomeText.span(start.local, finish.local),
       children: [
-        if (waiting || minutes == null)
-          HomeHero(
-            label: context.t(EmployeeTextKeys.todayWorkingRegistered),
-            value: context.t(EmployeeTextKeys.todayWaitingForHr),
-            smallValue: true,
-            lines: [context.t(EmployeeTextKeys.todayCompleteWaitingTotal)],
-          )
-        else
-          HomeHero(
-            label: context.t(EmployeeTextKeys.todayWorkingRegistered),
-            value: TodayText.duration(context, minutes),
-            progress: _progress(day, minutes),
-            progressLabel: _progressLabel(context, day),
-            lines: [?planned],
-          ),
-        ..._workCard(),
-        if (moments.isNotEmpty) ...[const SizedBox(height: 12), HomeTimeline(moments: moments)],
-        ..._weekCard(day),
+        _dayClock(
+          day,
+          waiting || minutes == null
+              ? HomeClockLine(
+                  strong: context.t(EmployeeTextKeys.todayWaitingForHr),
+                  rest: '\n${context.t(EmployeeTextKeys.todayCompleteWaitingTotal)}',
+                )
+              : _totalLine(TodayText.duration(context, minutes), _ofPlanned(context, day), [
+                  if (breakMinutes > 0) context.t(EmployeeTextKeys.todayBreak, args: {'minutes': breakMinutes}),
+                ]),
+        ),
+        ..._split(),
+        ..._week(day),
       ],
     );
   }

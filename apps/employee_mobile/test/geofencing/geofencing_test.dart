@@ -441,7 +441,7 @@ void main() {
 
       expect((sent(1)['boundary'], sent(1)['method'], sent(1)['at'], sent(1)['addressId']), ('finish', 'geofence', leftUtc, 7));
       expect(await presence.away(), isNull);
-      expect(find.text('Your day is done'), findsOneWidget);
+      expect(find.textContaining('Your day is done'), findsOneWidget);
     });
 
     testWidgets('Break / personal: the finish is stored and they stay away, unasked', (tester) async {
@@ -579,9 +579,7 @@ void main() {
 
       expect(find.text('You’re away'), findsOneWidget);
       expect(find.text('You left Almeco office at 12:03. Your workday is still open.'), findsOneWidget);
-      expect(find.text('Away for'), findsOneWidget);
-      expect(find.text('18 min'), findsOneWidget);
-      expect(find.text('No action needed yet'), findsOneWidget);
+      expect(find.text('18 min · No action needed yet'), findsOneWidget, reason: 'the line under the clock');
       expect(find.text('Finish work'), findsNothing);
     });
 

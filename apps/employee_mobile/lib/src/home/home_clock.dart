@@ -1,0 +1,159 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:jitan_ui/jitan_ui.dart';
+
+/// Home's clock (Figma `1836:2`): the hands show the time now, the rim the
+/// planned day on a 12-hour face, open where the break is. The same clock in
+/// every state of Home; what the day came to is the line under it.
+class HomeClock extends StatelessWidget {
+  const HomeClock({super.key, required this.now, this.plannedStart, this.plannedFinish, this.breakStart, this.breakFinish});
+
+  /// The phone's time, for the hands.
+  final DateTime now;
+
+  /// Today's schedule, workplace-local `HH:mm`; without both the rim stays
+  /// empty.
+  final String? plannedStart;
+  final String? plannedFinish;
+
+  /// When the break is deducted; without both the planned day is one arc.
+  final String? breakStart;
+  final String? breakFinish;
+
+  /// As drawn; smaller only on a phone too narrow for it.
+  static const size = 280.0;
+
+  static int? _minutes(String? hhmm) {
+    if (hhmm == null || hhmm.length < 5) return null;
+    final hours = int.tryParse(hhmm.substring(0, 2)), minutes = int.tryParse(hhmm.substring(3, 5));
+    return hours == null || minutes == null ? null : hours * 60 + minutes;
+  }
+
+  /// The planned day as arcs in minutes of the day, the break left out.
+  List<(int, int)> get _planned {
+    final start = _minutes(plannedStart), finish = _minutes(plannedFinish);
+    if (start == null || finish == null || finish <= start) return const [];
+    final pause = _minutes(breakStart), resume = _minutes(breakFinish);
+    if (pause == null || resume == null || pause <= start || resume >= finish || resume <= pause) return [(start, finish)];
+    return [(start, pause), (resume, finish)];
+  }
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: LayoutBuilder(
+      builder: (context, room) {
+        final side = math.min(size, room.maxWidth);
+        return SizedBox.square(
+          dimension: side,
+          child: CustomPaint(painter: _ClockPainter(hour: now.hour, minute: now.minute, planned: _planned)),
+        );
+      },
+    ),
+  );
+}
+
+class _ClockPainter extends CustomPainter {
+  const _ClockPainter({required this.hour, required this.minute, required this.planned});
+
+  final int hour;
+  final int minute;
+  final List<(int, int)> planned;
+
+  /// The rim is the outer 12% of the radius.
+  static const _rim = 0.12;
+  static const _halfDay = 12 * 60;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final radius = size.shortestSide / 2;
+    final scale = size.shortestSide / HomeClock.size;
+    final band = radius * _rim;
+    final rimRect = Rect.fromCircle(center: centre, radius: radius - band / 2);
+
+    canvas.drawCircle(centre, radius, Paint()..color = JitanColors.surface);
+    final rim = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = band;
+    canvas.drawCircle(centre, radius - band / 2, rim..color = JitanColors.clockTrack);
+    rim.color = JitanColors.ink;
+    for (final (start, finish) in planned) {
+      // Twelve hours or more is the whole rim.
+      final sweep = math.min(finish - start, _halfDay) / _halfDay * 2 * math.pi;
+      canvas.drawArc(rimRect, _angle(start % _halfDay / _halfDay), sweep, false, rim);
+    }
+
+    final dot = Paint()..color = JitanColors.radioIdle;
+    for (var h = 0; h < 12; h++) {
+      final at = centre + _direction(h / 12) * radius * 0.72;
+      if (h % 3 != 0) {
+        canvas.drawCircle(at, 2 * scale, dot);
+        continue;
+      }
+      final number = TextPainter(
+        text: TextSpan(
+          text: '${h == 0 ? 12 : h}',
+          style: JitanMobileTextStyles.detail.copyWith(fontSize: 15 * scale, height: 1.4, color: JitanColors.disabledText),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      number.paint(canvas, centre + _direction(h / 12) * radius * 0.69 - number.size.center(Offset.zero));
+    }
+
+    final hand = Paint()
+      ..color = JitanColors.ink
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(centre, centre + _direction((hour % 12 + minute / 60) / 12) * radius * 0.38, hand..strokeWidth = 6.6 * scale);
+    canvas.drawLine(centre, centre + _direction(minute / 60) * radius * 0.58, hand..strokeWidth = 4 * scale);
+    canvas.drawCircle(centre, 6.6 * scale, Paint()..color = JitanColors.vermilion);
+  }
+
+  /// A turn (0 = twelve o'clock, clockwise) as a canvas angle.
+  static double _angle(double turn) => turn * 2 * math.pi - math.pi / 2;
+
+  static Offset _direction(double turn) => Offset(math.cos(_angle(turn)), math.sin(_angle(turn)));
+
+  @override
+  bool shouldRepaint(_ClockPainter old) => old.hour != hour || old.minute != minute || !_same(old.planned, planned);
+
+  static bool _same(List<(int, int)> a, List<(int, int)> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+/// The line under the clock: "**4h 18m** of 8h 00m · + 42m travel". The
+/// [strong] part is what the day came to; a morning's line has none.
+class HomeClockLine extends StatelessWidget {
+  const HomeClockLine({super.key, this.before, this.strong, this.rest});
+
+  /// "Away for ".
+  final String? before;
+  final String? strong;
+  final String? rest;
+
+  @override
+  Widget build(BuildContext context) {
+    final quiet = JitanMobileTextStyles.detail.copyWith(fontSize: strong == null ? 13 : 15, height: strong == null ? 16 / 13 : 20 / 15);
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (before != null) TextSpan(text: before),
+          if (strong != null)
+            TextSpan(
+              text: strong,
+              style: const TextStyle(color: JitanColors.ink, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]),
+            ),
+          if (rest != null) TextSpan(text: rest),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      style: quiet,
+    );
+  }
+}

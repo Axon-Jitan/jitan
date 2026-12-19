@@ -578,6 +578,15 @@ Registered today: 4h 18m
 
 States: working · temporarily away · needs confirmation · day complete
 
+**Home as a clock (product owner, 2026-12-19; Figma `1836:2`).** Every state of the day
+shows the same clock, 280 across: the hands at the time now, the planned day on the rim of
+a 12-hour face, open where the break is. What the day came to is the line under it
+("4h 18m of 8h 00m · + 42m travel"). Nothing is in a box except what is tapped: the
+project is a plain row with "Switch", "Today" is the client and internal split with "See
+the whole day" (Period on today), and "This week" is the total with a ring per day. The
+moments of the day are in Period, not on Home. The button and the tab bar stay where they
+are; a screen that holds more scrolls under them. One spacing: 24 between blocks.
+
 ---
 
 ## 21. Employee Personal QR

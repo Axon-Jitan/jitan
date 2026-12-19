@@ -2,7 +2,7 @@ import 'package:employee_mobile/src/activity/activity_controller.dart';
 import 'package:employee_mobile/src/activity/choose_project_screen.dart';
 import 'package:employee_mobile/src/activity/switch_activity_screen.dart';
 import 'package:employee_mobile/src/home/home_project_row.dart';
-import 'package:employee_mobile/src/home/home_work_card.dart';
+import 'package:employee_mobile/src/home/home_day_split.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -96,7 +96,7 @@ void main() {
     expect(controller.showsCard, isFalse);
   });
 
-  testWidgets('the Home project row shows the project and what they do on it (Figma 1585:2)', (tester) async {
+  testWidgets('the Home project row shows the project and what they do on it (Figma 1836:313)', (tester) async {
     var switched = 0;
     await _show(
       tester,
@@ -114,36 +114,36 @@ void main() {
     expect(switched, 1);
   });
 
-  group('the day’s work (Figma 1604:2)', () {
+  group('the day’s work (Figma 1836:313)', () {
     testWidgets('two kinds of work: one slim bar and the numbers, largest first; travel is not part of it', (tester) async {
       const breakdown = ActivityBreakdown(clientMinutes: 185, internalMinutes: 73, transportMinutes: 42, trips: 1);
-      expect(HomeWorkCard.shows(breakdown), isTrue);
-      await _show(tester, const Scaffold(body: HomeWorkCard(breakdown: breakdown)));
+      expect(HomeDaySplit.shows(breakdown), isTrue);
+      await _show(tester, Scaffold(body: HomeDaySplit(breakdown: breakdown, onOpenDay: () {})));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Client work'), findsOneWidget);
-      expect(find.text('3h 05m'), findsOneWidget);
-      expect(find.text('Internal work'), findsOneWidget);
-      expect(find.text('1h 13m'), findsOneWidget);
-      expect(find.text('Other work'), findsNothing, reason: 'no time in it');
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('See the whole day'), findsOneWidget);
+      expect(find.text('Client work 3h 05m'), findsOneWidget);
+      expect(find.text('Internal work 1h 13m'), findsOneWidget);
+      expect(find.textContaining('Other work'), findsNothing, reason: 'no time in it');
       expect(find.textContaining('42'), findsNothing, reason: 'travel stays in the line under the total and the timeline');
-      expect(tester.getTopLeft(find.text('Client work')).dx, lessThan(tester.getTopLeft(find.text('Internal work')).dx));
+      expect(tester.getTopLeft(find.text('Client work 3h 05m')).dx, lessThan(tester.getTopLeft(find.text('Internal work 1h 13m')).dx));
     });
 
     testWidgets('other work is the one part in amber', (tester) async {
       const breakdown = ActivityBreakdown(clientMinutes: 300, internalMinutes: 118, otherMinutes: 50);
-      await _show(tester, const Scaffold(body: HomeWorkCard(breakdown: breakdown)));
+      await _show(tester, Scaffold(body: HomeDaySplit(breakdown: breakdown, onOpenDay: () {})));
       await tester.pump(const Duration(milliseconds: 400));
 
       final colors = [
         for (final box in tester.widgetList<Container>(find.byType(Container)))
-          if (box.decoration case BoxDecoration(:final color?) when box.constraints?.maxHeight == 8) color,
+          if (box.decoration case BoxDecoration(:final color?) when box.constraints?.maxHeight == 6) color,
       ];
       expect(colors, [JitanColors.ink, JitanColors.radioBorder, JitanColors.warning]);
-      expect(find.text('0h 50m'), findsOneWidget, reason: 'Home’s usual format');
+      expect(find.text('Other work 0h 50m'), findsOneWidget, reason: 'Home’s usual format');
     });
 
-    testWidgets('one kind of work on two projects: the projects as rows, most time first (Figma 1606:128)', (tester) async {
+    testWidgets('one kind of work on two projects: the projects as rows, most time first (Figma 1836:313)', (tester) async {
       const breakdown = ActivityBreakdown(
         internalMinutes: 258,
         projects: [
@@ -151,15 +151,15 @@ void main() {
           ProjectMinutes(name: 'P-1102 Maintenance', minutes: 68),
         ],
       );
-      expect(HomeWorkCard.shows(breakdown), isTrue);
-      await _show(tester, const Scaffold(body: HomeWorkCard(breakdown: breakdown)));
+      expect(HomeDaySplit.shows(breakdown), isTrue);
+      await _show(tester, Scaffold(body: HomeDaySplit(breakdown: breakdown, onOpenDay: () {})));
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('P-0990 Clean the workshop'), findsOneWidget);
       expect(find.text('3h 10m'), findsOneWidget);
       expect(find.text('P-1102 Maintenance'), findsOneWidget);
       expect(find.text('1h 08m'), findsOneWidget);
-      expect(find.text('Internal work'), findsNothing, reason: 'one kind says nothing new');
+      expect(find.textContaining('Internal work'), findsNothing, reason: 'one kind says nothing new');
     });
 
     testWidgets('a fourth project and later share one line', (tester) async {
@@ -172,7 +172,7 @@ void main() {
           ProjectMinutes(name: 'D', minutes: 30),
         ],
       );
-      await _show(tester, const Scaffold(body: HomeWorkCard(breakdown: breakdown)));
+      await _show(tester, Scaffold(body: HomeDaySplit(breakdown: breakdown, onOpenDay: () {})));
       await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Other projects'), findsOneWidget);
@@ -181,10 +181,10 @@ void main() {
     });
 
     test('one kind of work says nothing new: no card', () {
-      expect(HomeWorkCard.shows(const ActivityBreakdown(clientMinutes: 200, transportMinutes: 40, trips: 1)), isFalse);
-      expect(HomeWorkCard.shows(const ActivityBreakdown()), isFalse);
+      expect(HomeDaySplit.shows(const ActivityBreakdown(clientMinutes: 200, transportMinutes: 40, trips: 1)), isFalse);
+      expect(HomeDaySplit.shows(const ActivityBreakdown()), isFalse);
       expect(
-        HomeWorkCard.shows(const ActivityBreakdown(internalMinutes: 90, projects: [ProjectMinutes(name: 'A', minutes: 90)])),
+        HomeDaySplit.shows(const ActivityBreakdown(internalMinutes: 90, projects: [ProjectMinutes(name: 'A', minutes: 90)])),
         isFalse,
         reason: 'one project is already on the project row',
       );

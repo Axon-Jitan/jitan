@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-/// The layout of every Home state (Figma `1585:2`): the logo, a title and a
+import 'home_clock.dart';
+
+/// The layout of every Home state (Figma `1836:2`): the logo, a title and a
 /// line under it, the content (pull to refresh), then a note, the main
-/// button, a quiet link and the tab bar at the bottom.
+/// button, a quiet link and the tab bar, which stay where they are. Content
+/// that doesn't fit scrolls under them and fades out above the button.
+///
+/// One spacing everywhere: 24 between blocks, 8 from the title to its line.
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
@@ -70,8 +75,7 @@ class HomePage extends StatelessWidget {
             ),
             if (note case final note?) ...[note, const SizedBox(height: 12)],
             ?action,
-            if (link case final link?) ...[if (action != null) const SizedBox(height: 4), Center(child: link)],
-            const SizedBox(height: 12),
+            if (link case final link?) Center(child: link) else const SizedBox(height: 12),
             navBar,
           ],
         ),
@@ -79,25 +83,25 @@ class HomePage extends StatelessWidget {
     ),
   );
 
-  static const _fade = 20.0;
+  static const _fade = 24.0;
 
   Widget _content(double viewportHeight) {
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Align(alignment: Alignment.centerLeft, child: JitanWordmark()),
-        const SizedBox(height: 26),
+        const SizedBox(height: 24),
         if (title case final title?) Semantics(header: true, child: Text(title, style: JitanMobileTextStyles.pageTitle)),
-        if (subtitle case final subtitle?) ...[const SizedBox(height: 6), Text(subtitle, style: JitanMobileTextStyles.pageSubtitle)],
+        if (subtitle case final subtitle?) ...[const SizedBox(height: 8), Text(subtitle, style: JitanMobileTextStyles.pageSubtitle)],
         if (notice case final notice?) ...[const SizedBox(height: 4), notice],
-        if (title != null || subtitle != null) const SizedBox(height: 20),
+        if (title != null || subtitle != null) const SizedBox(height: 24),
         ...children,
         if (fill case final fill?)
           Expanded(child: fill)
         else
-          // Room at the end, so the last card scrolls clear
+          // Room at the end, so the last block scrolls clear
           // of the button below it.
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
       ],
     );
     if (fill == null) return column;
@@ -122,12 +126,12 @@ class HomeSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           block(30, width: 220),
-          const SizedBox(height: 10),
-          block(16, width: 160),
-          const SizedBox(height: 22),
-          block(141, radius: 20),
-          const SizedBox(height: 12),
-          block(64, radius: 18),
+          const SizedBox(height: 8),
+          block(30, width: 120),
+          const SizedBox(height: 8),
+          block(16, width: 200),
+          const SizedBox(height: 24),
+          Center(child: block(HomeClock.size, width: HomeClock.size, radius: HomeClock.size / 2)),
         ],
       ),
     );

@@ -56,7 +56,7 @@ void main() {
 
       await signIn(tester);
 
-      expect(find.text('Good morning, Disan.'), findsOneWidget);
+      expect(find.text('Good morning,\nDisan.'), findsOneWidget);
       final token = h.store.values['session.token'];
       expect(h.server.issuedTokens, contains(token));
       final body = jsonDecode(h.server.requestsTo('/auth/sign-in').single.body) as Map;
@@ -76,7 +76,7 @@ void main() {
 
       await tapText(tester, 'Try again');
       await signIn(tester);
-      expect(find.text('Good morning, Disan.'), findsOneWidget);
+      expect(find.text('Good morning,\nDisan.'), findsOneWidget);
     });
 
     testWidgets('inactive or MFD account: "Account unavailable"', (tester) async {
@@ -99,7 +99,7 @@ void main() {
       expect(h.server.password, _password);
 
       await tapText(tester, 'Try again');
-      expect(find.text('Good morning, Disan.'), findsOneWidget);
+      expect(find.text('Good morning,\nDisan.'), findsOneWidget);
     });
 
     testWidgets('a first-time employee goes back to onboarding from sign-in', (tester) async {
@@ -365,7 +365,7 @@ void main() {
       expect(find.text('Your Terminal QR stays the same.'), findsOneWidget);
       await setNewPassword(tester, 'my new password');
 
-      expect(find.text('Good morning, Disan.'), findsOneWidget, reason: 'straight to Home');
+      expect(find.text('Good morning,\nDisan.'), findsOneWidget, reason: 'straight to Home');
       expect(h.server.password, 'my new password');
       final newToken = h.store.values['session.token'];
       expect(newToken, isNot(oldToken));
@@ -381,7 +381,7 @@ void main() {
       await openRecovery(tester);
       await tap(tester, find.byKey(fakeCameraKey));
       await setNewPassword(tester, 'my new password');
-      expect(find.text('Good morning, Disan.'), findsOneWidget);
+      expect(find.text('Good morning,\nDisan.'), findsOneWidget);
 
       // Sign out, then try the same QR again.
       await tap(tester, find.text('Profile'));
@@ -437,7 +437,7 @@ void main() {
       expect(find.text('Can’t reach Jitan'), findsOneWidget);
 
       await tapText(tester, 'Try again');
-      expect(find.text('Good morning, Disan.'), findsOneWidget);
+      expect(find.text('Good morning,\nDisan.'), findsOneWidget);
       expect(h.server.password, 'my new password');
     });
   });

@@ -123,7 +123,6 @@ abstract final class EmployeeTextKeys {
   static const todayBreak = 'today.break';
   static const todayForgotStart = 'today.forgotStart';
   static const todayStartWork = 'today.startWork';
-  static const todayWorkdayStartedAutomatically = 'today.workday.startedAutomatically';
   static const todayAnswerTitle = 'today.answer.title';
   static const todayAnswerText = 'today.answer.text';
   static const todayAnswerTextNoName = 'today.answer.textNoName';
@@ -144,7 +143,6 @@ abstract final class EmployeeTextKeys {
   static const todayWorkingRegistered = 'today.working.registered';
   static const todayWorkingTravel = 'today.working.travel';
   static const todayWorkingTravelKm = 'today.working.travelKm';
-  static const todayWorkdayStartedInApp = 'today.workday.startedInApp';
   static const activityKilometres = 'activity.kilometres';
   static const activityNoProject = 'activity.noProject';
   static const activitySwitchShort = 'activity.switchShort';
@@ -178,16 +176,13 @@ abstract final class EmployeeTextKeys {
   static const todayFinishWork = 'today.finishWork';
   static const todayNotStartedAutomatic = 'today.notStarted.automatic';
   static const todayNotStartedQr = 'today.notStarted.qr';
-  static const todayPlanned = 'today.planned';
   static const todayStartNow = 'today.startNow';
   static const todayFinishNow = 'today.finishNow';
   static const todayShowQr = 'today.showQr';
   static const todayStartInApp = 'today.startInApp';
   static const todayFinishInApp = 'today.finishInApp';
   static const todaySince = 'today.since';
-  static const todayScannedAtTerminal = 'today.scannedAtTerminal';
   static const todayStartWaitsForHr = 'today.startWaitsForHr';
-  static const todayPlannedFinish = 'today.plannedFinish';
   static const todayPlannedTotal = 'today.plannedTotal';
   static const todayTimelineStarted = 'today.timeline.started';
   static const todayTimelineFinished = 'today.timeline.finished';
@@ -196,7 +191,6 @@ abstract final class EmployeeTextKeys {
   static const todayByTerminal = 'today.by.terminal';
   static const todayWaitingForHr = 'today.waitingForHr';
   static const todayCompleteWaitingTotal = 'today.complete.waitingTotal';
-  static const todayAwayFor = 'today.away.for';
   static const todayCompleteTitle = 'today.complete.title';
   static const todayDuration = 'today.duration';
   static const todayDurationMinutes = 'today.duration.minutes';
@@ -208,6 +202,13 @@ abstract final class EmployeeTextKeys {
   static const todayOutsideWorkingHours = 'today.outsideWorkingHours';
   static const todayTryAgain = 'today.tryAgain';
   static const todayThisWeek = 'today.thisWeek';
+  static const todayToday = 'today.today';
+  static const todaySeeWholeDay = 'today.seeWholeDay';
+  static const todaySplitPart = 'today.splitPart';
+  static const todayWorkingTitleNamed = 'today.working.titleNamed';
+  static const todayCompleteTitleNamed = 'today.complete.titleNamed';
+  static const todaySincePlanned = 'today.sincePlanned';
+  static const todaySinceOnly = 'today.sinceOnly';
   static const todayWeekOf = 'today.weekOf';
   static const todayDayOf = 'today.dayOf';
   static const activityOtherProjects = 'activity.otherProjects';

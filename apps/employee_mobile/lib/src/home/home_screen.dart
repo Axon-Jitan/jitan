@@ -260,6 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onAnswerWithTime: _answerWithTime,
       week: _week,
       onOpenWeek: _openWeek,
+      onOpenDay: () => _select(1),
     ),
   };
 

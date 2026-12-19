@@ -88,7 +88,7 @@ void main() {
 
     expect(h.server.registrations.single, containsPair('entry', 'first_day'));
     expect(h.server.registrations.single['at'], DateTime(2026, 10, 22, 8).toUtc().toIso8601String());
-    expect(find.text('You’re working'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
   });
 
   testWidgets('every onboarding screen fits a small phone (320 × 568) without overflowing', (tester) async {
@@ -252,7 +252,7 @@ void main() {
 
       await startApp(tester);
 
-      expect(find.text('Good morning, Disan.'), findsOneWidget);
+      expect(find.text('Good morning,\nDisan.'), findsOneWidget);
       expect(h.server.requestsTo('/me').single.headers['authorization'], 'Bearer stored-token');
     });
 

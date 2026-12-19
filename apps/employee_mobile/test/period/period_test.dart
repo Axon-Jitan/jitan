@@ -118,7 +118,7 @@ void main() {
     expect(find.text('Break · 30 min'), findsNothing, reason: 'the break starts at 12:00, still to come');
 
     await tap(tester, 'Home');
-    expect(find.text('You’re working'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
   });
 
   testWidgets('a correction waiting for HR says so in the timeline; once approved it does not', (tester) async {

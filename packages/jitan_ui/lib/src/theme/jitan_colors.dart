@@ -106,4 +106,7 @@ abstract final class JitanColors {
 
   /// The small bar at the top of a bottom sheet.
   static const sheetHandle = Color(0xFFD9D6D1);
+
+  /// The empty part of Home's clock rim and of a day's ring.
+  static const clockTrack = Color(0xFFE4E1DA);
 }

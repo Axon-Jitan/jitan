@@ -5,7 +5,8 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../activity/activity_text.dart';
 import '../l10n/employee_text_keys.dart';
 
-/// Home's project (Figma `1585:2`): what they're on, and a small "Switch".
+/// Home's project (Figma `1836:313`): what they're on, plain on the page, and
+/// a small "Switch", the one thing here that is tapped.
 /// Only what Jitan knows: without a project it says so, and work goes on.
 class HomeProjectRow extends StatelessWidget {
   const HomeProjectRow({super.key, required this.activity, required this.onSwitch});
@@ -17,10 +18,7 @@ class HomeProjectRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = activity;
     final project = current?.project;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
-      decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(18)),
-      child: Row(
+    return Row(
         spacing: 12,
         children: [
           Expanded(
@@ -43,7 +41,7 @@ class HomeProjectRow extends StatelessWidget {
           FilledButton(
             onPressed: onSwitch,
             style: FilledButton.styleFrom(
-              backgroundColor: JitanColors.inputFill,
+              backgroundColor: JitanColors.surface,
               foregroundColor: JitanColors.ink,
               minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -53,7 +51,6 @@ class HomeProjectRow extends StatelessWidget {
             child: Text(context.t(EmployeeTextKeys.activitySwitchShort), style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 14)),
           ),
         ],
-      ),
     );
   }
 }

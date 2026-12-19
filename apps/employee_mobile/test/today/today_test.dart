@@ -1,5 +1,6 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/device/device_settings.dart';
+import 'package:employee_mobile/src/home/home_clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +50,7 @@ void main() {
     await tester.pump();
   }
 
-  for (final (hour, greeting) in [(9, 'Good morning, Disan.'), (14, 'Good afternoon, Disan.'), (19, 'Good evening, Disan.')]) {
+  for (final (hour, greeting) in [(9, 'Good morning,\nDisan.'), (14, 'Good afternoon,\nDisan.'), (19, 'Good evening,\nDisan.')]) {
     testWidgets('at $hour:00 the greeting is "$greeting"', (tester) async {
       now = DateTime(2026, 10, 22, hour);
       await startApp(tester);
@@ -61,13 +62,13 @@ void main() {
     h.server.birthday = {'day': 22, 'month': 10};
     await startApp(tester);
     expect(find.text('Happy birthday,\nDisan! \u{1F382}'), findsOneWidget);
-    expect(find.text('Good morning, Disan.'), findsNothing);
+    expect(find.text('Good morning,\nDisan.'), findsNothing);
   });
 
   testWidgets('the day after, the usual greeting', (tester) async {
     h.server.birthday = {'day': 21, 'month': 10};
     await startApp(tester);
-    expect(find.text('Good morning, Disan.'), findsOneWidget);
+    expect(find.text('Good morning,\nDisan.'), findsOneWidget);
   });
 
   testWidgets('Start work reloads the current project, so the default shows at once', (tester) async {
@@ -82,9 +83,8 @@ void main() {
   testWidgets('not started: the schedule; Start work → working; Finish work → complete with the registered time', (tester) async {
     await startApp(tester);
     expect(find.text('Tap Start work when you begin.'), findsOneWidget);
-    expect(find.text('Planned today'), findsOneWidget);
-    expect(find.text('08:00 – 16:30'), findsOneWidget);
-    expect(find.text('30 min break'), findsOneWidget);
+    expect(find.byType(HomeClock), findsOneWidget);
+    expect(find.text('Planned 08:00 – 16:30 · 30 min break'), findsOneWidget, reason: 'the line under the clock');
     expect(find.text('Home'), findsOneWidget);
 
     await tap(tester, 'Start work');
@@ -95,25 +95,22 @@ void main() {
       'at': DateTime(2026, 10, 22, 9).toUtc().toIso8601String(),
       'reason': null,
     });
-    expect(find.text('You’re working'), findsOneWidget);
-    expect(find.text('Since 09:00 · Started in the app'), findsOneWidget);
-    expect(find.text('Registered today'), findsOneWidget);
-    expect(find.text('Planned finish 16:30'), findsOneWidget);
-    expect(find.text('Started'), findsOneWidget, reason: 'the timeline');
-    expect(find.text('In the app'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
+    expect(find.text('Since 09:00 · planned finish 16:30'), findsOneWidget);
+    expect(find.byType(HomeClock), findsOneWidget, reason: 'the same clock in every state');
+    expect(find.text('0h 00m of 8h 00m'), findsOneWidget, reason: 'the total is the line under the clock');
 
     now = DateTime(2026, 10, 22, 11, 14);
     await tester.pump(const Duration(seconds: 31));
-    expect(find.text('2h 14m'), findsOneWidget, reason: 'registered today moves on');
+    expect(find.text('2h 14m of 8h 00m'), findsOneWidget, reason: 'registered today moves on');
 
     now = DateTime(2026, 10, 22, 17, 7);
     await tap(tester, 'Finish work');
     expect(h.server.registrations.last['boundary'], 'finish');
-    expect(find.text('Your day is done'), findsOneWidget);
-    expect(find.text('7h 37m'), findsNWidgets(2), reason: '09:00–17:07 minus the 30 min break, from the server; also the week so far');
+    expect(find.textContaining('Your day is done'), findsOneWidget);
+    expect(find.text('7h 37m of 8h 00m · 30 min break'), findsOneWidget, reason: '09:00–17:07 minus the 30 min break, from the server');
+    expect(find.text('7h 37m'), findsOneWidget, reason: 'the week so far');
     expect(find.text('09:00 – 17:07'), findsOneWidget);
-    expect(find.text('Planned 8h 00m · 30 min break'), findsOneWidget);
-    expect(find.text('Finished'), findsOneWidget);
     expect(find.text('Finish work'), findsNothing);
   });
 
@@ -123,11 +120,11 @@ void main() {
 
     now = DateTime(2026, 10, 22, 12, 15);
     await tester.pump(const Duration(seconds: 31));
-    expect(find.text('3h 00m'), findsOneWidget, reason: '09:00–12:15 minus the 15 min of the break passed so far');
+    expect(find.text('3h 00m of 8h 00m'), findsOneWidget, reason: '09:00–12:15 minus the 15 min of the break passed so far');
 
     now = DateTime(2026, 10, 22, 13);
     await tester.pump(const Duration(seconds: 31));
-    expect(find.text('3h 30m'), findsOneWidget, reason: 'the whole 30 min break');
+    expect(find.text('3h 30m of 8h 00m'), findsOneWidget, reason: 'the whole 30 min break');
   });
 
   testWidgets('back in the foreground, the day is loaded again (e.g. after HR approved)', (tester) async {
@@ -161,17 +158,20 @@ void main() {
     expect(h.server.registrations.single, containsPair('entry', 'corrected'));
     expect(h.server.registrations.single['reason'], 'Forgot to register when I came in.');
     expect(h.server.registrations.single['at'], DateTime(2026, 10, 22, 8).toUtc().toIso8601String());
-    expect(find.text('You’re working'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
     expect(find.text('Since 08:00 · Your start time waits for HR'), findsOneWidget);
-    expect(find.text('Waiting for HR'), findsOneWidget, reason: 'on the start in the timeline');
   });
 
-  testWidgets('progress toward the planned day sits under the total (Figma 1606:2)', (tester) async {
+  testWidgets('the clock shows the time now and the planned day with its break (Figma 1836:2)', (tester) async {
     await startApp(tester);
+    final clock = tester.widget<HomeClock>(find.byType(HomeClock));
+    expect(clock.now, now);
+    expect((clock.plannedStart, clock.plannedFinish), ('08:00', '16:30'));
+    expect(tester.getSize(find.byType(HomeClock)), const Size(280, 280), reason: 'one size in every state');
+
     await tap(tester, 'Start work');
-    expect(find.text('of 8h 00m'), findsOneWidget, reason: '08:00–16:30 minus the 30 min break');
-    final line = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
-    expect(line.value, inInclusiveRange(0, 1));
+    expect(tester.getSize(find.byType(HomeClock)), const Size(280, 280));
+    expect(find.textContaining('of 8h 00m'), findsOneWidget, reason: '08:00–16:30 minus the 30 min break');
   });
 
   testWidgets('This week sits at the bottom of Home and opens Period on the week; the tab opens it on the day', (tester) async {
@@ -195,17 +195,17 @@ void main() {
   testWidgets('a refresh that fails keeps the day and says so; Try again loads it again (Figma 1602:2)', (tester) async {
     await startApp(tester);
     await tap(tester, 'Start work');
-    expect(find.text('You’re working'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
 
     h.server.dropNext.add('/me/today');
     await tester.fling(find.byType(SingleChildScrollView).first, const Offset(0, 400), 1000);
     await settle(tester);
-    expect(find.text('You’re working'), findsOneWidget, reason: 'the day already loaded stays');
+    expect(find.textContaining('You’re working'), findsOneWidget, reason: 'the day already loaded stays');
     expect(find.text('Couldn’t refresh ·'), findsOneWidget);
 
     await tap(tester, 'Try again');
     expect(find.text('Couldn’t refresh ·'), findsNothing);
-    expect(find.text('You’re working'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
   });
 
   testWidgets('a start waiting for HR counts from its rounded time, as a normal start does', (tester) async {
@@ -223,7 +223,7 @@ void main() {
     await startApp(tester);
 
     expect(find.text('Since 06:04 · Your start time waits for HR'), findsOneWidget, reason: 'shown as entered');
-    expect(find.text('3h 15m'), findsOneWidget, reason: 'counted from 06:15, as it will count, not 3h 26m from 06:04');
+    expect(find.textContaining('3h 15m'), findsOneWidget, reason: 'counted from 06:15, as it will count, not 3h 26m from 06:04');
   });
 
   testWidgets('finished earlier: the finish correction waits for HR; the day shows WAITING FOR HR and no total', (tester) async {
@@ -240,9 +240,12 @@ void main() {
     await tap(tester, 'Confirm finish time');
 
     expect(h.server.registrations.last, containsPair('boundary', 'finish'));
-    expect(find.text('Your day is done'), findsOneWidget);
-    expect(find.text('Waiting for HR'), findsNWidgets(2), reason: 'instead of the total, and on the finish');
-    expect(find.text('Your total shows once HR approves the correction.'), findsOneWidget);
+    expect(find.textContaining('Your day is done'), findsOneWidget);
+    expect(
+      find.text('Waiting for HR\nYour total shows once HR approves the correction.'),
+      findsOneWidget,
+      reason: 'instead of the total under the clock',
+    );
     expect(find.text('09:00 – 16:41'), findsOneWidget);
   });
 
@@ -275,7 +278,7 @@ void main() {
     expect(find.text('Your start time wasn’t saved'), findsOneWidget);
     expect(find.text('This time isn’t possible. Check it and try again.'), findsOneWidget);
     await tap(tester, 'Confirm start time');
-    expect(find.text('You’re working'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
   });
 
   testWidgets('Start work without a connection: not saved, nothing shown as started', (tester) async {
@@ -285,7 +288,7 @@ void main() {
 
     expect(find.text('Your start time wasn’t saved'), findsOneWidget);
     expect(find.text('Check your connection and try again.'), findsOneWidget);
-    expect(find.text('You’re working'), findsNothing);
+    expect(find.textContaining('You’re working'), findsNothing);
   });
 
   testWidgets('the day can not be loaded: Try again', (tester) async {
@@ -294,7 +297,7 @@ void main() {
     expect(find.text('Your day couldn’t be loaded'), findsOneWidget);
 
     await tap(tester, 'Try again');
-    expect(find.text('Good morning, Disan.'), findsOneWidget);
+    expect(find.text('Good morning,\nDisan.'), findsOneWidget);
   });
 
   testWidgets('Android back key: from a tab to Home first; from a page opened on a tab, back to that tab', (tester) async {
@@ -342,7 +345,7 @@ void main() {
     expect(find.text('Registration method'), findsOneWidget);
   });
 
-  testWidgets('working: the project with Switch, and the day as one timeline (Figma 1585:2)', (tester) async {
+  testWidgets('working: the project with Switch, and travel beside the total (Figma 1836:313)', (tester) async {
     final since = DateTime(2026, 10, 22, 9).toUtc();
     const project = MyProject(id: 4, name: 'P-1042 Office refurbishment', isClient: true, placeName: 'Antwerp');
     h.server.activity = MyActivity(
@@ -363,14 +366,11 @@ void main() {
     expect(find.text('P-1042 Office refurbishment'), findsOneWidget);
     expect(find.text('Switch'), findsOneWidget);
     expect(
-      find.text('Planned finish 16:30 · + 42m travel · 36 km'),
+      find.textContaining('of 8h 00m · + 42m travel · 36 km'),
       findsOneWidget,
       reason: 'travel beside the total, never in it (D46)',
     );
-    expect(find.text('09:00'), findsOneWidget, reason: 'the start once, not again as its first switch');
-    expect(find.text('Transport'), findsOneWidget);
-    expect(find.text('36 km'), findsOneWidget);
-    expect(find.text('Cooling towers'), findsOneWidget);
+    expect(find.text('Cooling towers'), findsNothing, reason: 'the moments of the day are in Period, behind "See the whole day"');
 
     await tap(tester, 'Switch');
     expect(find.text('What are you working on?'), findsOneWidget);
@@ -382,10 +382,10 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(EmployeeApp(services: h.services));
     await settle(tester);
-    expect(find.text('Planned today'), findsOneWidget);
+    expect(find.byType(HomeClock), findsOneWidget);
 
     await tap(tester, 'Start work');
-    expect(find.text('Registered today'), findsOneWidget);
+    expect(find.textContaining('You’re working'), findsOneWidget);
     await tap(tester, 'Finished earlier? Enter the time');
     expect(find.text('When did you finish?'), findsOneWidget);
     await tester.pageBack();
@@ -393,7 +393,7 @@ void main() {
 
     now = DateTime(2026, 10, 22, 17);
     await tap(tester, 'Finish work');
-    expect(find.text('Your day is done'), findsOneWidget);
+    expect(find.textContaining('Your day is done'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -402,12 +402,12 @@ void main() {
       await h.services.settings.setRegistrationMethod(RegistrationMethod.automatic);
       await startApp(tester);
 
-      expect(find.text('Jitan starts your day when you arrive at work.'), findsOneWidget);
+      expect(find.text('Jitan starts your day when you arrive.'), findsOneWidget);
       expect(find.byType(JitanMobileButton), findsNothing);
       await tap(tester, 'Start work now');
       expect(h.server.registrations.single, containsPair('entry', 'now'));
 
-      expect(find.text('You’re working'), findsOneWidget);
+      expect(find.textContaining('You’re working'), findsOneWidget);
       expect(find.byType(JitanMobileButton), findsNothing);
       expect(find.text('Finish work now'), findsOneWidget);
     });
@@ -425,7 +425,7 @@ void main() {
       await h.services.settings.setRegistrationMethod(RegistrationMethod.qr);
       await startApp(tester);
 
-      expect(find.text('Scan your QR at a Jitan Terminal when you arrive.'), findsOneWidget);
+      expect(find.text('Scan your QR when you arrive.'), findsOneWidget);
       expect(find.text('Start in the app instead'), findsOneWidget);
       await tap(tester, 'Show my QR');
       expect(find.text('My QR'), findsOneWidget);
@@ -439,7 +439,7 @@ void main() {
       expect(find.widgetWithText(JitanMobileButton, 'Show my QR'), findsOneWidget);
       await tap(tester, 'Finish in the app instead');
       expect(h.server.registrations.last, containsPair('boundary', 'finish'));
-      expect(find.text('Your day is done'), findsOneWidget);
+      expect(find.textContaining('Your day is done'), findsOneWidget);
     });
 
     testWidgets('a method changed in Profile shows on Home when coming back', (tester) async {
