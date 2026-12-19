@@ -147,12 +147,11 @@ abstract final class EmployeeTextKeys {
   static const activityNoProject = 'activity.noProject';
   static const activitySwitchShort = 'activity.switchShort';
   static const activitySwitchTitle = 'activity.switchTitle';
-  static const activitySwitchTo = 'activity.switchTo';
-  static const activityChange = 'activity.change';
   static const activitySwitchText = 'activity.switchText';
   static const activitySwitchFailed = 'activity.switchFailed';
-  static const activityProject = 'activity.project';
-  static const activityKind = 'activity.kind';
+  static const activitySomethingElse = 'activity.somethingElse';
+  static const activitySearchAll = 'activity.searchAll';
+  static const activitySaving = 'activity.saving';
   static const activityNoProjects = 'activity.noProjects';
   static const activityWork = 'activity.kind.work';
   static const activityOnSite = 'activity.kind.onSite';
@@ -165,11 +164,8 @@ abstract final class EmployeeTextKeys {
   static const activityInternalProject = 'activity.internalProject';
   static const activityClientSite = 'activity.clientSite';
   static const activityOurWorkshop = 'activity.ourWorkshop';
-  static const activityChooseProject = 'activity.chooseProject';
-  static const activityChooseProjectText = 'activity.chooseProjectText';
   static const activitySearchProjects = 'activity.searchProjects';
   static const activityRecent = 'activity.recent';
-  static const activityAllProjects = 'activity.allProjects';
   static const activityNow = 'activity.now';
   static const activityNoMatch = 'activity.noMatch';
   static const todayFinishedEarlier = 'today.finishedEarlier';

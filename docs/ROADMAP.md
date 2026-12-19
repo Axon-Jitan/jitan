@@ -587,6 +587,17 @@ the whole day" (Period on today), and "This week" is the total with a ring per d
 moments of the day are in Period, not on Home. The button and the tab bar stay where they
 are; a screen that holds more scrolls under them. One spacing: 24 between blocks.
 
+**Switch in one tap (product owner, 2026-12-19; Figma `1848:2`).** "What are you working
+on?" shows the choices first, plain on the page: the recent projects (the one they are on
+marked "Now"), Transport, and "Search all projects". One tap switches and goes back to
+Home; there is no button and no "What are you doing there?" step. Jitan works out what a
+project means for the time: a project of our own is internal work; a client project is on
+site, or in-house while the phone is at one of our own workplaces (the phone knows that
+only on Automatic; otherwise on site, as at the Terminal). The tapped row says "Saving…"
+and the others step back; a switch that wasn't saved leaves a red note at the bottom.
+Only "Search all projects" has a chevron, because only it opens another page; there the
+typed letters are bold in the matches and a tap on one switches.
+
 ---
 
 ## 21. Employee Personal QR

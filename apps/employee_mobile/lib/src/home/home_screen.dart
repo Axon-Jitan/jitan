@@ -277,6 +277,9 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
   );
 
-  Future<void> _openSwitch() =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SwitchActivityScreen(controller: _activity)));
+  Future<void> _openSwitch() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SwitchActivityScreen(controller: _activity, placeNow: widget.presence.inside),
+    ),
+  );
 }

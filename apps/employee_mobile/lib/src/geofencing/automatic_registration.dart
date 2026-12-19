@@ -34,7 +34,11 @@ class AutomaticRegistration {
 
   Future<void> start() async {
     try {
-      if (await _settings.registrationMethod() != RegistrationMethod.automatic) return await _watcher.stop();
+      if (await _settings.registrationMethod() != RegistrationMethod.automatic) {
+        // Nobody watches any more: where the phone is, is no longer known.
+        await _presence.clearInside();
+        return await _watcher.stop();
+      }
       if (!await _permissions.requestLocation() || !await _permissions.requestBackgroundLocation()) return;
       final locations = await _locations.recognised();
       await _presence.saveNames(locations);

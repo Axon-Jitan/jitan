@@ -113,6 +113,22 @@ void main() {
       expect(await presence.away(), isNotNull);
     });
 
+    test('where the phone is now is kept from entering until leaving, for Switch', () async {
+      expect(await presence.inside(), isNull);
+
+      await handler.handle(GeofenceChange.entered, 7);
+      now = now.add(const Duration(minutes: 5));
+      await handler.handle(GeofenceChange.stayed, 7);
+      expect(await presence.inside(), 7, reason: 'still there after the start is registered');
+
+      await handler.handle(GeofenceChange.entered, 9);
+      await handler.handle(GeofenceChange.left, 7);
+      expect(await presence.inside(), 9, reason: 'leaving the first place doesn’t forget the next');
+
+      await handler.handle(GeofenceChange.left, 9);
+      expect(await presence.inside(), isNull);
+    });
+
     group('a trip (D40)', () {
       const almeco = 7, client = 8, passed = 9;
 
@@ -281,6 +297,15 @@ void main() {
 
       expect(watcher.watched?.single.name, 'Almeco office');
       expect(await presence.nameOf(7), 'Almeco office');
+    });
+
+    test('no longer on Automatic: where the phone is, is forgotten', () async {
+      await presence.nowInside(7);
+      await h.services.settings.setRegistrationMethod(RegistrationMethod.manual);
+
+      await automatic.start();
+
+      expect(await presence.inside(), isNull);
     });
 
     test('the phone refuses: remembered for Location permission; accepted later: forgotten', () async {

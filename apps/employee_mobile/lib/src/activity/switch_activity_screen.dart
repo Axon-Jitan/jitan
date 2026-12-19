@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
@@ -7,172 +6,112 @@ import '../l10n/employee_text_keys.dart';
 import '../widgets/phone_widgets.dart';
 import 'activity_controller.dart';
 import 'activity_text.dart';
-import 'choose_project_screen.dart';
+import 'search_projects_screen.dart';
+import 'switch_page.dart';
+import 'switch_row.dart';
+import 'switch_saver.dart';
 
-/// Switch activity (Figma `1588:2`): a project and what they're doing on
-/// it, travelling included. The workday goes on. The project is picked on
-/// Choose a project.
+/// Switch (product owner, 2026-12-19; Figma `1848:2`): "What are you working
+/// on?" with the choices first. One tap on a recent project or Transport
+/// switches and goes back to Home; the workday goes on. Jitan works out
+/// what the project means for the time ([SwitchKind]), so nothing more is
+/// asked. Every other project is on Search all projects.
 class SwitchActivityScreen extends StatefulWidget {
-  const SwitchActivityScreen({super.key, required this.controller, this.project});
+  const SwitchActivityScreen({super.key, required this.controller, this.placeNow});
 
   final ActivityController controller;
 
-  /// Already chosen on Choose a project.
-  final MyProject? project;
+  /// The location the phone is in now, when it knows.
+  final Future<int?> Function()? placeNow;
 
   @override
   State<SwitchActivityScreen> createState() => _SwitchActivityScreenState();
 }
 
 class _SwitchActivityScreenState extends State<SwitchActivityScreen> {
-  late final _current = widget.controller.activity.current;
-  late MyProject? _project =
-      widget.project ?? _current?.project ?? widget.controller.activity.projects.where((p) => p.isRecent).firstOrNull;
-  late ActivityKind? _kind = _current?.kind;
-  bool _busy = false;
-  bool _failed = false;
+  late final _saver = SwitchSaver(widget.controller, placeNow: widget.placeNow);
 
-  List<ActivityKind> get _kinds => [
-    if (_project?.isClient ?? false) ...[ActivityKind.clientOnSite, ActivityKind.clientInHouse],
-    ActivityKind.internal,
-    ActivityKind.transport,
-  ];
-
-  bool get _changed {
-    final kind = _kind;
-    if (kind == null || !_kinds.contains(kind)) return false;
-    return kind != _current?.kind || _project?.id != _current?.project?.id;
+  @override
+  void dispose() {
+    _saver.dispose();
+    super.dispose();
   }
 
-  Future<void> _choose() async {
-    final chosen = await Navigator.of(context).push<MyProject>(
-      MaterialPageRoute(
-        builder: (_) => ChooseProjectScreen(
-          projects: widget.controller.activity.projects,
-          currentId: _current?.project?.id,
-        ),
-      ),
+  Future<void> _project(MyProject project) async {
+    if (await _saver.toProject(project) && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _transport() async {
+    if (await _saver.toTransport() && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _search() async {
+    final switched = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => SearchProjectsScreen(controller: widget.controller, saver: _saver)),
     );
-    if (chosen == null || !mounted) return;
-    setState(() {
-      _project = chosen;
-      if (!_kinds.contains(_kind)) _kind = null;
-    });
-  }
-
-  Future<void> _save() async {
-    setState(() {
-      _busy = true;
-      _failed = false;
-    });
-    try {
-      await widget.controller.switchTo(kind: _kind!, projectId: _project?.id);
-      if (mounted) Navigator.of(context).pop();
-    } on ApiClientException {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _failed = true;
-        });
-      }
-    }
-  }
-
-  /// "Switch to Transport", or to the project when that changes; plain
-  /// "Switch" while nothing has changed.
-  String _buttonLabel(BuildContext context) {
-    if (!_changed) return context.t(EmployeeTextKeys.activitySwitchShort);
-    final what = _project != null && _project!.id != _current?.project?.id
-        ? _project!.name
-        : ActivityText.kind(context, _kind!);
-    return context.t(EmployeeTextKeys.activitySwitchTo, args: {'what': what});
+    if ((switched ?? false) && mounted) Navigator.of(context).pop();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final project = _project;
-    return Scaffold(
-      backgroundColor: JitanColors.warmWhite,
-      appBar: phoneAppBar(context),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(context.t(EmployeeTextKeys.activitySwitchTitle), style: JitanMobileTextStyles.pageTitle),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(context.t(EmployeeTextKeys.activitySwitchText), style: JitanMobileTextStyles.pageSubtitle),
-                      const SizedBox(height: 24),
-                      Text(context.t(EmployeeTextKeys.activityProject), style: JitanMobileTextStyles.label),
-                      const SizedBox(height: 8),
-                      PhoneListCard(
-                        padding: EdgeInsets.zero,
-                        children: [
-                          if (project == null)
-                            PhoneListRow(
-                              title: context.t(EmployeeTextKeys.activityChooseProject),
-                              titleStyle: JitanMobileTextStyles.rowText.copyWith(color: JitanColors.inkMuted),
-                              trailing: const PhoneChevron(),
-                              onTap: _busy ? null : _choose,
-                            )
-                          else
-                            PhoneListRow(
-                              title: project.name,
-                              detail: ActivityText.project(context, project),
-                              trailing: Text(
-                                context.t(EmployeeTextKeys.activityChange),
-                                style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 13),
-                              ),
-                              onTap: _busy ? null : _choose,
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 22),
-                      Text(context.t(EmployeeTextKeys.activityKind), style: JitanMobileTextStyles.label),
-                      const SizedBox(height: 8),
-                      PhoneListCard(
-                        padding: EdgeInsets.zero,
-                        children: [
-                          for (final kind in _kinds)
-                            PhoneListRow(
-                              title: ActivityText.kind(context, kind),
-                              titleStyle: JitanMobileTextStyles.rowText,
-                              selected: kind == _kind,
-                              trailing: kind == _kind ? const PhoneCheck() : null,
-                              onTap: _busy ? null : () => setState(() => _kind = kind),
-                            ),
-                        ],
-                      ),
-                    ],
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _saver,
+    builder: (context, _) {
+      final activity = widget.controller.activity;
+      final current = activity.current;
+      final travelling = current?.kind == ActivityKind.transport;
+      final recent = [
+        for (final p in activity.projects)
+          if (p.isRecent) p,
+      ];
+      final saving = _saver.saving;
+      Widget? mark(Object row, {required bool now}) => saving == row
+          ? SwitchRowMark.saving(context.t(EmployeeTextKeys.activitySaving))
+          : now
+          ? SwitchRowMark.now(context.t(EmployeeTextKeys.activityNow))
+          : null;
+      bool dimmed(Object row) => saving != null && saving != row;
+      return SwitchPage(
+        title: context.t(EmployeeTextKeys.activitySwitchTitle),
+        failed: _saver.failed,
+        children: [
+          if (recent.isNotEmpty) ...[
+            SwitchPage.label(context.t(EmployeeTextKeys.activityRecent)),
+            SwitchRows(
+              children: [
+                for (final project in recent)
+                  SwitchRow(
+                    title: project.name,
+                    detail: ActivityText.project(context, project),
+                    trailing: mark(project.id, now: !travelling && project.id == current?.project?.id),
+                    dimmed: dimmed(project.id),
+                    // What they are on already is not a switch.
+                    onTap: _saver.busy || (!travelling && project.id == current?.project?.id) ? null : () => _project(project),
                   ),
-                ),
-              ),
-              if (_failed) ...[
-                PhoneErrorNote(
-                  title: context.t(EmployeeTextKeys.activitySwitchFailed),
-                  message: context.t(EmployeeTextKeys.todayCheckConnection),
-                ),
-                const SizedBox(height: 12),
               ],
-              JitanMobileButton(
-                label: _buttonLabel(context),
-                size: JitanMobileButtonSize.phone,
-                busy: _busy,
-                onPressed: _changed ? _save : null,
+            ),
+            const SizedBox(height: 24),
+          ],
+          SwitchPage.label(context.t(EmployeeTextKeys.activitySomethingElse)),
+          SwitchRows(
+            children: [
+              SwitchRow(
+                title: context.t(EmployeeTextKeys.activityTransport),
+                strong: false,
+                trailing: mark(SwitchSaver.transport, now: travelling),
+                dimmed: dimmed(SwitchSaver.transport),
+                onTap: _saver.busy || travelling ? null : _transport,
+              ),
+              SwitchRow(
+                title: context.t(EmployeeTextKeys.activitySearchAll),
+                strong: false,
+                trailing: const PhoneChevron(),
+                dimmed: saving != null,
+                onTap: _saver.busy ? null : _search,
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
+        ],
+      );
+    },
+  );
 }

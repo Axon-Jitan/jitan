@@ -59,6 +59,7 @@ class GeofenceEventHandler {
   Future<void> _entered(int addressId) async {
     // Told twice (geofences registered again): the first moment counts.
     if (await _presence.enteredAt(addressId) == null) await _presence.entered(addressId, _clock());
+    await _presence.nowInside(addressId);
     final away = await _presence.away();
     if (away != null && away.addressId != addressId && !away.onBreak) await _presence.rememberTripOrigin(away);
     await _presence.clearAway();
@@ -128,6 +129,7 @@ class GeofenceEventHandler {
     final entered = await _presence.enteredAt(addressId);
     if (entered != null && _longEnough(entered)) await _stayed(addressId);
     await _presence.clearEntered();
+    if (await _presence.inside() == addressId) await _presence.clearInside();
     // Only passing through: they are still away from where they came from.
     final origin = await _presence.tripOrigin();
     await _presence.clearTripOrigin();

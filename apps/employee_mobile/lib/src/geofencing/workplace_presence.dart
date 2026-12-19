@@ -29,6 +29,7 @@ class WorkplacePresence {
 
   static const _enteredKey = 'presence.entered';
   static const _awayKey = 'presence.away';
+  static const _insideKey = 'presence.inside';
   static const _namesKey = 'presence.names';
   static const _refusedKey = 'presence.refused';
   static const _tripOriginKey = 'presence.tripOrigin';
@@ -52,7 +53,7 @@ class WorkplacePresence {
   /// dropped too. The same employee signing in again keeps theirs.
   Future<void> belongTo(String code) async {
     if (await _store.read(_ownerKey) != code) {
-      for (final key in [_enteredKey, _awayKey, _tripOriginKey, _oldTripKey, _oldTripsKey]) {
+      for (final key in [_enteredKey, _awayKey, _insideKey, _tripOriginKey, _oldTripKey, _oldTripsKey]) {
         await _store.delete(key);
       }
       for (final key in await _store.keysStartingWith(_tripPrefix)) {
@@ -90,6 +91,15 @@ class WorkplacePresence {
   }
 
   Future<void> clearEntered() => _store.delete(_enteredKey);
+
+  /// The location the phone is in now: kept from entering until leaving, so
+  /// a switch to a client project knows whether it is at one of our own
+  /// workplaces. `null` when the phone doesn't know (not on Automatic).
+  Future<int?> inside() async => int.tryParse(await _store.read(_insideKey) ?? '');
+
+  Future<void> nowInside(int addressId) => _store.write(_insideKey, '$addressId');
+
+  Future<void> clearInside() => _store.delete(_insideKey);
 
   Future<void> left(int addressId, DateTime at, {bool onBreak = false}) => _store.write(
     _awayKey,

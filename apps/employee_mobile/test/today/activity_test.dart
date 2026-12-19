@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:employee_mobile/src/activity/activity_controller.dart';
-import 'package:employee_mobile/src/activity/choose_project_screen.dart';
+import 'package:employee_mobile/src/activity/switch_kind.dart';
+import 'package:employee_mobile/src/activity/switch_row.dart';
 import 'package:employee_mobile/src/activity/switch_activity_screen.dart';
 import 'package:employee_mobile/src/home/home_project_row.dart';
 import 'package:employee_mobile/src/home/home_day_split.dart';
+import 'package:employee_mobile/src/widgets/phone_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
@@ -20,6 +24,9 @@ class _FakeActivityApi implements ActivityApi {
 
   MyActivity answer;
   ApiClientException? fail;
+
+  /// A switch waits for this before it answers.
+  Completer<void>? wait;
   final switches = <SwitchActivityRequest>[];
 
   @override
@@ -33,6 +40,7 @@ class _FakeActivityApi implements ActivityApi {
 
   @override
   Future<MyActivity> switchTo(SwitchActivityRequest request) async {
+    await wait?.future;
     if (fail case final failure?) throw failure;
     switches.add(request);
     return answer;
@@ -198,118 +206,201 @@ void main() {
     expect(find.text('Switch'), findsOneWidget);
   });
 
-  group('switch', () {
-    Future<(_FakeActivityApi, ActivityController)> open(WidgetTester tester, MyActivity activity) async {
+  group('Switch (Figma 1848:2)', () {
+    Future<(_FakeActivityApi, ActivityController)> open(WidgetTester tester, MyActivity activity, {int? inside}) async {
       final api = _FakeActivityApi(activity);
       final controller = ActivityController(api, clock: () => _since.add(const Duration(hours: 2)));
       await controller.load();
-      await _show(tester, SwitchActivityScreen(controller: controller));
+      await _show(
+        tester,
+        Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SwitchActivityScreen(controller: controller, placeNow: () async => inside),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
       return (api, controller);
     }
 
-    testWidgets('nothing changed: the button waits; a change says what it will do (Figma 1588:2)', (tester) async {
+    testWidgets('the choices first: recent projects, Transport and the search; no button', (tester) async {
       await open(tester, _on(_towers));
 
-      final button = tester.widget<JitanMobileButton>(find.byType(JitanMobileButton));
-      expect(button.onPressed, isNull);
-      expect(button.label, 'Switch');
       expect(find.text('What are you working on?'), findsOneWidget);
+      expect(find.text('Your workday goes on.'), findsOneWidget);
+      expect(find.text('Recent'), findsOneWidget);
+      expect(find.text('P-1057 Cooling towers'), findsOneWidget);
+      expect(find.text('Client site · Engis'), findsOneWidget);
+      expect(find.text('Now'), findsOneWidget);
+      expect(find.text('P-1071 Roof repairs'), findsNothing, reason: 'not used lately: found by searching');
+      expect(find.text('Something else'), findsOneWidget);
+      expect(find.text('Transport'), findsOneWidget);
+      expect(find.text('Search all projects'), findsOneWidget);
+      expect(find.byType(JitanMobileButton), findsNothing);
+      expect(find.byType(PhoneChevron), findsOneWidget, reason: 'only the row that opens another page');
+    });
+
+    testWidgets('one tap on Transport switches, on the project they are on, and goes back', (tester) async {
+      final (api, _) = await open(tester, _on(_towers));
 
       await tester.tap(find.text('Transport'));
-      await tester.pump();
-      expect(tester.widget<JitanMobileButton>(find.byType(JitanMobileButton)).label, 'Switch to Transport');
-    });
+      await tester.pumpAndSettle();
 
-    testWidgets('a client project offers its activities and transport', (tester) async {
-      await open(tester, _on(_towers));
-
-      expect(find.text('Transport'), findsOneWidget);
-
-      expect(find.text('Client · In-house'), findsOneWidget);
-      expect(find.text('Internal work'), findsOneWidget);
-    });
-
-    testWidgets('choosing sends the project, the activity and the moment', (tester) async {
-      final (api, _) = await open(tester, _on(_towers));
-
-      await tester.tap(find.text('Client · In-house'));
-      await tester.pump();
-      await tester.tap(find.byType(JitanMobileButton));
-      await tester.pump();
-
-      expect(api.switches.single.kind, ActivityKind.clientInHouse);
+      expect(api.switches.single.kind, ActivityKind.transport);
       expect(api.switches.single.projectId, _towers.id);
       expect(api.switches.single.at, _since.add(const Duration(hours: 2)));
+      expect(find.text('What are you working on?'), findsNothing, reason: 'back on the page it was opened from');
     });
 
-    testWidgets('the project field opens Choose a project; the chosen one is sent', (tester) async {
+    testWidgets('a tap on what they are on already does nothing', (tester) async {
       final (api, _) = await open(tester, _on(_towers));
 
-      await tester.tap(find.text('P-1057 Cooling towers').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Choose a project'), findsOneWidget);
-      await tester.tap(find.text('P-0990 Clean the workshop'));
+      await tester.tap(find.text('P-1057 Cooling towers'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Our workshop · Almeco'), findsOneWidget);
-      expect(find.text('Change'), findsOneWidget);
-      expect(find.text('Client · In-house'), findsNothing, reason: 'internal work has no client activities');
-      await tester.tap(find.text('Internal work'));
-      await tester.pump();
-      await tester.tap(find.byType(JitanMobileButton));
-      await tester.pump();
-
-      expect((api.switches.single.kind, api.switches.single.projectId), (ActivityKind.internal, _workshop.id));
-      expect(find.text('Switch to P-0990 Clean the workshop'), findsNothing, reason: 'the switch closed the page');
+      expect(api.switches, isEmpty);
+      expect(find.text('What are you working on?'), findsOneWidget);
     });
 
-    testWidgets('a refused switch says so and stays', (tester) async {
+    testWidgets('travelling: Transport is Now, and their project can be chosen again', (tester) async {
+      final (api, _) = await open(tester, _on(_towers, kind: ActivityKind.transport));
+
+      expect(tester.getTopLeft(find.text('Now')).dy, greaterThan(tester.getTopLeft(find.text('Something else')).dy));
+      await tester.tap(find.text('P-1057 Cooling towers'));
+      await tester.pumpAndSettle();
+
+      expect((api.switches.single.kind, api.switches.single.projectId), (ActivityKind.clientOnSite, _towers.id));
+    });
+
+    testWidgets('while it is being saved the row says so and the others step back', (tester) async {
+      final (api, _) = await open(tester, _on(null, kind: ActivityKind.work));
+      api.wait = Completer<void>();
+
+      await tester.tap(find.text('P-1057 Cooling towers'));
+      await tester.pump();
+
+      expect(find.text('Saving…'), findsOneWidget);
+      final rows = tester.widgetList<SwitchRow>(find.byType(SwitchRow)).toList();
+      expect([for (final row in rows) row.dimmed], [false, true, true]);
+      expect(rows.every((row) => row.onTap == null), isTrue, reason: 'a second tap can’t switch twice');
+
+      api.wait!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('What are you working on?'), findsNothing);
+    });
+
+    testWidgets('a switch that wasn’t saved says so and stays; the next tap tries again', (tester) async {
       final (api, _) = await open(tester, _on(_towers));
       api.fail = const ApiClientException.network('offline');
 
-      await tester.tap(find.text('Internal work'));
-      await tester.pump();
-      await tester.tap(find.byType(JitanMobileButton));
-      await tester.pump();
-      await tester.pump();
+      await tester.tap(find.text('Transport'));
+      await tester.pumpAndSettle();
 
       expect(find.text('The switch wasn’t saved'), findsOneWidget);
+      expect(find.text('Check your connection and try again.'), findsOneWidget);
+      expect(find.text('Saving…'), findsNothing);
+
+      api.fail = null;
+      await tester.tap(find.text('Transport'));
+      await tester.pumpAndSettle();
+      expect(api.switches.single.kind, ActivityKind.transport);
+    });
+
+    testWidgets('Search all projects: the typed letters find a project; a tap switches and goes back to the start', (tester) async {
+      final (api, _) = await open(tester, _on(_towers));
+
+      await tester.tap(find.text('Search all projects'));
+      await tester.pumpAndSettle();
+      expect(find.text('P-1071 Roof repairs'), findsOneWidget, reason: 'every project before anything is typed');
+      expect(find.byType(PhoneChevron), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'ROOF');
+      await tester.pump();
+      expect(find.text('P-1057 Cooling towers'), findsNothing);
+      final title = tester.widget<RichText>(
+        find.descendant(of: find.byType(SwitchRow), matching: find.byType(RichText)).first,
+      );
+      final parts = ((title.text as TextSpan).children!.single as TextSpan).children!.cast<TextSpan>();
+      expect([for (final part in parts) part.text], ['P-1071 ', 'Roof', ' repairs']);
+      expect(parts[1].style!.fontWeight, FontWeight.w600);
+
+      await tester.enterText(find.byType(TextField), 'nothing like it');
+      await tester.pump();
+      expect(find.text('No projects match “nothing like it”.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'p-1071');
+      await tester.pump();
+      await tester.tap(find.text('P-1071 Roof repairs'));
+      await tester.pumpAndSettle();
+
+      expect((api.switches.single.kind, api.switches.single.projectId), (ActivityKind.clientOnSite, _roof.id));
+      expect(find.text('open'), findsOneWidget, reason: 'both pages closed');
+      expect(find.text('Search all projects'), findsNothing);
+    });
+
+    testWidgets('no projects yet: the search says so', (tester) async {
+      await open(
+        tester,
+        MyActivity(
+          enabled: true,
+          current: CurrentActivity(kind: ActivityKind.work, since: _since),
+          projects: const [],
+          companies: const [MyCompany(id: 7, name: 'Almeco', isDefault: true)],
+        ),
+      );
+
+      expect(find.text('Recent'), findsNothing);
+      await tester.tap(find.text('Search all projects'));
+      await tester.pumpAndSettle();
+      expect(find.text('No projects yet. HR adds them, and they appear here.'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+
+    testWidgets('Switch and its search fit a small phone (320 × 568) without overflowing', (tester) async {
+      await open(tester, _on(_towers));
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Search all projects'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'p-1');
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
+    test('Jitan works out what a project means for the time', () {
+      final projects = [_towers, _workshop, _roof];
+      ActivityKind kind(MyProject project, {int? inside}) => SwitchKind.of(project, projects: projects, insideAddressId: inside);
+
+      expect(kind(_workshop), ActivityKind.internal);
+      expect(kind(_workshop, inside: 40), ActivityKind.internal);
+      expect(kind(_towers), ActivityKind.clientOnSite, reason: 'the phone doesn’t know where it is');
+      expect(kind(_towers, inside: _towers.id), ActivityKind.clientOnSite);
+      expect(kind(_towers, inside: 40), ActivityKind.clientInHouse, reason: 'at one of our own workplaces');
+      expect(kind(_towers, inside: _roof.id), ActivityKind.clientOnSite, reason: 'another client’s site is not ours');
+    });
+
+    testWidgets('a client project chosen at our own workplace is in-house', (tester) async {
+      final (api, _) = await open(tester, _on(null, kind: ActivityKind.work), inside: 40);
+
+      await tester.tap(find.text('P-1057 Cooling towers'));
+      await tester.pumpAndSettle();
+
+      expect(api.switches.single.kind, ActivityKind.clientInHouse);
     });
   });
 
   test('one kind of work alone is no breakdown', () {
     expect(const ActivityBreakdown(clientMinutes: 60).isMixed, isFalse);
     expect(const ActivityBreakdown(clientMinutes: 60, transportMinutes: 5).isMixed, isTrue);
-  });
-
-  group('Choose a project (Figma 1588:2)', () {
-    testWidgets('Recent first, "Now" on the current one, then all projects', (tester) async {
-      await _show(tester, ChooseProjectScreen(projects: [_towers, _workshop, _roof], currentId: _towers.id));
-
-      expect(find.text('Recent'), findsOneWidget);
-      expect(find.text('All projects'), findsOneWidget);
-      expect(find.text('Now'), findsOneWidget);
-      expect(find.text('Client site · Tournai'), findsOneWidget);
-      expect(tester.getTopLeft(find.text('P-1057 Cooling towers')).dy, lessThan(tester.getTopLeft(find.text('P-1071 Roof repairs')).dy));
-    });
-
-    testWidgets('search finds the SAP number or the name, and says when nothing matches', (tester) async {
-      await _show(tester, ChooseProjectScreen(projects: [_towers, _workshop, _roof]));
-
-      await tester.enterText(find.byType(TextField), 'p-1071');
-      await tester.pump();
-      expect(find.text('P-1071 Roof repairs'), findsOneWidget);
-      expect(find.text('P-1057 Cooling towers'), findsNothing);
-
-      await tester.enterText(find.byType(TextField), 'nothing like it');
-      await tester.pump();
-      expect(find.text('No projects match “nothing like it”.'), findsOneWidget);
-    });
-
-    testWidgets('no projects yet says so', (tester) async {
-      await _show(tester, const ChooseProjectScreen(projects: []));
-      expect(find.text('No projects yet. HR adds them, and they appear here.'), findsOneWidget);
-      expect(find.byType(TextField), findsNothing);
-    });
   });
 }
