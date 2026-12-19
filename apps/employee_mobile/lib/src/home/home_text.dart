@@ -10,6 +10,17 @@ abstract final class HomeText {
   /// "08:00 – 16:30"; a time that is not there is "--:--".
   static String span(String? start, String? finish) => '${start ?? '--:--'} – ${finish ?? '--:--'}';
 
+  /// [span] of a finished day, a time that waits for HR in amber until HR
+  /// approves it (Figma `1858:2`, "After sending").
+  static InlineSpan daySpan(TimeRecordDay? day) {
+    final start = shownTime(day, RegistrationBoundary.start), finish = shownTime(day, RegistrationBoundary.finish);
+    TextSpan time(({String? local, DateTime? at, bool pending}) shown) => TextSpan(
+      text: shown.local ?? '--:--',
+      style: shown.pending ? const TextStyle(color: JitanColors.warning) : null,
+    );
+    return TextSpan(children: [time(start), const TextSpan(text: ' – '), time(finish)]);
+  }
+
   /// "Since 08:00 · planned finish 16:30"; a start that waits for HR says so.
   static String since(BuildContext context, MyDay day) {
     final start = shownTime(day.day, RegistrationBoundary.start);

@@ -15,18 +15,29 @@ import '../home/home_clock.dart';
 /// - Nothing registered: an empty face, and one quiet dot going round the
 ///   rim.
 ///
+/// - A time waits for HR ([DayClock.waiting], Figma `1860:2`): the day as
+///   sent in light ink with a grey dot at the time that waits. It doesn't
+///   move: nothing is missing, it only isn't counted yet.
+///
 /// It stands still when the phone asks for less motion. It says nothing a
 /// screen reader needs: the page's own lines do.
 class DayClock extends StatefulWidget {
   /// [from] and [to] are the day's start and finish in minutes of the day,
   /// one registered and one planned; the dot is at [missing].
-  const DayClock.missing({super.key, required double this.from, required double this.to, required double this.missing});
+  const DayClock.missing({super.key, required double this.from, required double this.to, required double this.missing}) : waits = false;
 
-  const DayClock.nothing({super.key}) : from = null, to = null, missing = null;
+  /// The day from [from] to [to] as the employee sent it; the dot is at
+  /// [missing], the time that waits for HR.
+  const DayClock.waiting({super.key, required double this.from, required double this.to, required double this.missing}) : waits = true;
+
+  const DayClock.nothing({super.key}) : from = null, to = null, missing = null, waits = false;
 
   final double? from;
   final double? to;
   final double? missing;
+
+  /// The dot's time is there and waits for HR.
+  final bool waits;
 
   /// As drawn.
   static const size = 200.0;
@@ -51,7 +62,7 @@ class _DayClockState extends State<DayClock> with SingleTickerProviderStateMixin
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Less motion: the picture as drawn, standing still.
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (widget.waits || MediaQuery.disableAnimationsOf(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();
@@ -85,6 +96,12 @@ class _DayClockState extends State<DayClock> with SingleTickerProviderStateMixin
         ),
       );
     }
+    if (widget.waits) {
+      return ClockFacePainter(
+        faded: [(from, to)],
+        dot: (minute: missing, color: JitanColors.waitingText, radius: 10, halo: 0, haloOpacity: 0),
+      );
+    }
     final grown = Curves.easeInOut.transform(math.min(t / _growing, 1));
     final head = from + (to - from) * grown;
     final fading = t <= _growing ? 0.0 : (t - _growing) / (1 - _growing);
@@ -100,7 +117,7 @@ class _DayClockState extends State<DayClock> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still = widget.waits || MediaQuery.disableAnimationsOf(context);
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: DayClock.size,

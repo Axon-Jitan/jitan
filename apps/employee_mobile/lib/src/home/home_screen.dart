@@ -21,6 +21,7 @@ import '../today/time_entry_screen.dart';
 import '../today/today_controller.dart';
 import '../today/today_widgets.dart';
 import '../widgets/employee_nav_icon.dart';
+import 'home_clock.dart';
 import 'home_mode.dart';
 import 'home_today_view.dart';
 
@@ -211,12 +212,21 @@ class _HomeScreenState extends State<HomeScreen> {
     ],
   );
 
+  /// Today's planned day, for the clock of a time entered by hand.
+  static List<(double, double)> _planned(MyDay day) => HomeClock.plannedArcs(
+    start: HomeClock.minutesOf(day.scheduledStart),
+    finish: HomeClock.minutesOf(day.scheduledFinish),
+    pause: HomeClock.minutesOf(day.breakStart),
+    resume: HomeClock.minutesOf(day.breakFinish),
+  );
+
   void _correct(MyDay day, RegistrationBoundary boundary) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => TimeEntryScreen(
         boundary: boundary,
         entry: RegistrationEntry.corrected,
         scheduled: boundary == RegistrationBoundary.start ? day.scheduledStart : day.scheduledFinish,
+        planned: _planned(day),
         now: _today.now,
         onConfirm: (hour, minute, reason) => _today.registerAt(boundary, RegistrationEntry.corrected, hour, minute, reason: reason),
       ),
@@ -272,6 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
         boundary: RegistrationBoundary.finish,
         entry: RegistrationEntry.corrected,
         scheduled: day.scheduledFinish,
+        planned: _planned(day),
         now: _today.now,
         onConfirm: (hour, minute, reason) => _today.answerWithTime(hour, minute, reason ?? ''),
       ),

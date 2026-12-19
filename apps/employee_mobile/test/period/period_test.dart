@@ -1,12 +1,14 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/period/day_clock.dart';
 import 'package:employee_mobile/src/period/period_widgets.dart';
+import 'package:employee_mobile/src/today/entry_clock.dart';
 import 'package:employee_mobile/src/widgets/day_split_bar.dart';
 import 'package:employee_mobile/src/widgets/phone_widgets.dart';
 import 'package:employee_mobile/src/widgets/week_rings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_models/jitan_models.dart';
+import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_jitan_server.dart';
 
@@ -292,6 +294,19 @@ void main() {
     expect(find.text('Scheduled finish 16:30'), findsOneWidget);
     final send = find.widgetWithText(FilledButton, 'Send to HR');
     expect(tester.widget<FilledButton>(send).onPressed, isNull, reason: 'no reason yet');
+    // The clock on top shows the time being entered on the planned day,
+    // open where the break is (Figma 1858:177).
+    EntryClock entryClock() => tester.widget<EntryClock>(find.byType(EntryClock));
+    expect(entryClock().time, (16, 30));
+    expect(entryClock().planned, [(8 * 60.0, 12 * 60.0), (12.5 * 60, 16.5 * 60)]);
+    expect(tester.getBottomLeft(find.byType(EntryClock)).dy, lessThan(tester.getTopLeft(find.text('Finish time')).dy));
+    await tester.enterText(find.byType(TextField).at(0), '15');
+    await tester.pump();
+    expect(entryClock().time, (15, 30), reason: 'the hands follow the digits');
+    await tester.enterText(find.byType(TextField).at(0), '');
+    await tester.pump();
+    expect(entryClock().time, isNull, reason: 'no hands without a whole time');
+    await tap(tester, 'Use it');
 
     await tester.enterText(find.byType(TextField).last, 'Forgot to tap Finish.');
     await tester.pump();
@@ -301,6 +316,39 @@ void main() {
     expect((sent['boundary'], sent['entry'], sent['reason']), ('finish', 'corrected', 'Forgot to tap Finish.'));
     expect(sent['at'], DateTime(2026, 10, 21, 16, 30).toUtc().toIso8601String(), reason: 'the scheduled finish, on that day');
     expect(find.text('When did you finish?'), findsNothing);
+  });
+
+  testWidgets('a finish sent to HR is there in grey until HR approves it, with the day as a still clock on top (Figma 1860:2)', (tester) async {
+    missingFinishYesterday();
+    final (day, _) = h.server.pastDays['2026-10-21']!;
+    day['status'] = 'pending_review';
+    day['pending'] = [
+      {'id': 91, 'boundary': 'finish', 'requested': '2026-10-21T14:30:00.000Z', 'requestedLocal': '16:30', 'reason': 'Forgot to tap Finish.'},
+    ];
+    (day['events']! as List).add({
+      'atLocal': '16:30',
+      'boundary': 'finish',
+      'kind': 'correction_requested',
+      'active': true,
+      'method': 'manual',
+      'reason': 'Forgot to tap Finish.',
+    });
+    await startApp(tester);
+    await tap(tester, 'Period');
+    await view(tester, 'Week');
+    await tap(tester, 'Wed 21');
+
+    expect(find.text('Your correction waits for HR.'), findsOneWidget);
+    expect(find.text('Add your finish time'), findsNothing);
+    for (final grey in ['16:30', 'Finish corrected']) {
+      expect(tester.widget<Text>(find.text(grey)).style?.color, JitanColors.waitingText, reason: grey);
+    }
+    expect(tester.widget<Text>(find.text('Waiting for HR')).style?.color, JitanColors.warning);
+    expect(tester.widget<Text>(find.text('Started')).style?.color, isNot(JitanColors.waitingText));
+    final waiting = tester.widget<DayClock>(find.byType(DayClock));
+    expect((waiting.waits, waiting.from, waiting.to, waiting.missing), (true, 8 * 60.0 + 3, 16.5 * 60, 16.5 * 60));
+    expect(tester.hasRunningAnimations, isFalse, reason: 'nothing is missing, so it stands still');
+    expect(tester.getBottomLeft(find.byType(DayClock)).dy, lessThan(tester.getTopLeft(find.text('Not counted yet')).dy));
   });
 
   testWidgets('a day without anything, and the arrows either side of the date stop at today', (tester) async {

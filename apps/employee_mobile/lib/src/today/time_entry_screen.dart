@@ -5,12 +5,15 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/employee_text_keys.dart';
 import '../widgets/phone_widgets.dart';
+import 'entry_clock.dart';
 import 'registration_failure_text.dart';
 import 'time_entry_parts.dart';
-import 'time_picker_card.dart';
+import 'time_digits.dart';
 
-/// "When did you arrive?" / "When did you finish?" (Figma 1436:2, 1436:43,
-/// 1436:84, 1436:172) and the first day's "When did you arrive?" (22:2).
+/// "When did you arrive?" / "When did you finish?" (Figma `1858:2`,
+/// 2026-12-19) and the first day's "When did you arrive?": the clock under
+/// the title shows the time being typed on the planned day, the time stands
+/// on the page with a line under it, and the reason is the only field.
 ///
 /// A **correction** (D30) needs a reason and waits for HR (D31). The **first
 /// day**, right after onboarding, needs none.
@@ -23,6 +26,7 @@ class TimeEntryScreen extends StatefulWidget {
     required this.boundary,
     required this.entry,
     required this.scheduled,
+    this.planned = const [],
     required this.now,
     required this.onConfirm,
     this.bottomBar,
@@ -35,6 +39,9 @@ class TimeEntryScreen extends StatefulWidget {
 
   /// Today's scheduled start or finish (`HH:mm`), or `null`.
   final String? scheduled;
+
+  /// Today's planned day for the clock's rim ([HomeClock.plannedArcs]).
+  final List<(double, double)> planned;
   final DateTime Function() now;
 
   /// Sends the time; throws [ApiClientException] when it is not saved.
@@ -159,15 +166,17 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
                         const SizedBox(height: 26),
                       ],
                       Semantics(header: true, child: Text(context.t(title), style: JitanMobileTextStyles.pageTitle)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(context.t(text), style: JitanMobileTextStyles.pageSubtitle),
+                      const SizedBox(height: 24),
+                      EntryClock(time: _time, planned: widget.planned),
                       const SizedBox(height: 24),
                       Text(
                         context.t(_isStart ? EmployeeTextKeys.entryStartTime : EmployeeTextKeys.entryFinishTime),
                         style: JitanMobileTextStyles.label,
                       ),
                       const SizedBox(height: 8),
-                      TimePickerCard(hours: _hours, minutes: _minutes, error: _future),
+                      TimeDigits(hours: _hours, minutes: _minutes, error: _future),
                       if (_future) ...[
                         const SizedBox(height: 8),
                         Text(
@@ -175,8 +184,7 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
                           style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong, fontWeight: FontWeight.w500),
                         ),
                       ],
-                      if (widget.scheduled case final scheduled?) ...[
-                        const SizedBox(height: 4),
+                      if (widget.scheduled case final scheduled?)
                         firstDay
                             ? Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
@@ -196,9 +204,10 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
                                         if (time != null) _set(time.$1, time.$2);
                                       },
                               ),
-                      ],
                       if (_needsReason) ...[
-                        const SizedBox(height: 16),
+                        // "Use it" is a full touch target, so less is left
+                        // to make the 24 between the blocks.
+                        SizedBox(height: widget.scheduled == null ? 24 : 10),
                         Text(context.t(EmployeeTextKeys.entryReason), style: JitanMobileTextStyles.label),
                         const SizedBox(height: 8),
                         EntryReasonField(controller: _reason, hint: context.t(EmployeeTextKeys.entryReasonHint)),

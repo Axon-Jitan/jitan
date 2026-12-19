@@ -31,11 +31,10 @@ class HomeClock extends StatelessWidget {
     return hours == null || minutes == null ? null : hours * 60.0 + minutes;
   }
 
-  /// The planned day as arcs in minutes of the day, the break left out.
-  List<(double, double)> get _planned {
-    final start = minutesOf(plannedStart), finish = minutesOf(plannedFinish);
+  /// The planned day as arcs in minutes of the day, the break ([pause] to
+  /// [resume]) left out.
+  static List<(double, double)> plannedArcs({double? start, double? finish, double? pause, double? resume}) {
     if (start == null || finish == null || finish <= start) return const [];
-    final pause = minutesOf(breakStart), resume = minutesOf(breakFinish);
     if (pause == null || resume == null || pause <= start || resume >= finish || resume <= pause) return [(start, finish)];
     return [(start, pause), (resume, finish)];
   }
@@ -47,7 +46,16 @@ class HomeClock extends StatelessWidget {
         final side = math.min(size, room.maxWidth);
         return SizedBox.square(
           dimension: side,
-          child: CustomPaint(painter: ClockFacePainter(hour: now.hour, minute: now.minute, planned: _planned)),
+          child: CustomPaint(painter: ClockFacePainter(
+              hour: now.hour,
+              minute: now.minute,
+              planned: plannedArcs(
+                start: minutesOf(plannedStart),
+                finish: minutesOf(plannedFinish),
+                pause: minutesOf(breakStart),
+                resume: minutesOf(breakFinish),
+              ),
+            )),
         );
       },
     ),

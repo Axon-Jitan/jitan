@@ -1,6 +1,7 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/device/device_settings.dart';
 import 'package:employee_mobile/src/home/home_clock.dart';
+import 'package:employee_mobile/src/today/entry_clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -235,6 +236,9 @@ void main() {
     await tap(tester, 'Finished earlier? Enter the time');
     expect(find.text('When did you finish?'), findsOneWidget);
     await enterTime(tester, '16', '41');
+    final clock = tester.widget<EntryClock>(find.byType(EntryClock));
+    expect(clock.time, (16, 41), reason: 'the clock on top shows the time being entered (Figma 1858:2)');
+    expect(clock.planned, isNotEmpty, reason: 'on the planned day');
     await tester.enterText(find.byType(TextField).at(2), 'Left without registering.');
     await tester.pump();
     await tap(tester, 'Confirm finish time');
@@ -247,6 +251,11 @@ void main() {
       reason: 'instead of the total under the clock',
     );
     expect(find.text('09:00 – 16:41'), findsOneWidget);
+    // The sent time is amber until HR approves it; the start is not.
+    final times = (tester.widget<RichText>(find.text('09:00 – 16:41', findRichText: true)).text as TextSpan).children!.single as TextSpan;
+    final [start, _, finish] = times.children!.cast<TextSpan>();
+    expect((start.text, start.style?.color), ('09:00', null));
+    expect((finish.text, finish.style?.color), ('16:41', JitanColors.warning));
   });
 
   testWidgets('a time still to come is refused before sending', (tester) async {

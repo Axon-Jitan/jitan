@@ -128,7 +128,11 @@ class PeriodTimeline extends StatelessWidget {
               stamp.time,
               style: JitanMobileTextStyles.rowText.copyWith(
                 fontSize: 14,
-                color: stamp.isPause ? JitanColors.inkMuted : JitanColors.ink,
+                color: stamp.waiting
+                    ? JitanColors.waitingText
+                    : stamp.isPause
+                    ? JitanColors.inkMuted
+                    : JitanColors.ink,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -153,17 +157,16 @@ class PeriodTimeline extends StatelessWidget {
               children: [
                 Text(
                   stamp.title,
-                  style: stamp.isPause
+                  style: stamp.waiting
+                      ? JitanMobileTextStyles.rowTitle.copyWith(color: JitanColors.waitingText)
+                      : stamp.isPause
                       ? JitanMobileTextStyles.rowTitle.copyWith(fontWeight: FontWeight.w500, color: JitanColors.inkMuted)
                       : JitanMobileTextStyles.rowTitle,
                 ),
                 if (stamp.detail case final detail?)
                   Text(
                     detail,
-                    style: JitanMobileTextStyles.detail.copyWith(
-                      color: stamp.detailColor,
-                      fontWeight: stamp.detailColor == null ? null : FontWeight.w500,
-                    ),
+                    style: JitanMobileTextStyles.detail.copyWith(color: stamp.detailColor),
                   ),
                 if (stamp.reason case final reason?) Text('“$reason”', style: JitanMobileTextStyles.detail),
               ],

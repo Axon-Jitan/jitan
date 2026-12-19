@@ -95,6 +95,12 @@ class HomeTodayView extends StatelessWidget {
       boundary: RegistrationBoundary.start,
       entry: RegistrationEntry.firstDay,
       scheduled: day.scheduledStart,
+      planned: HomeClock.plannedArcs(
+        start: HomeClock.minutesOf(day.scheduledStart),
+        finish: HomeClock.minutesOf(day.scheduledFinish),
+        pause: HomeClock.minutesOf(day.breakStart),
+        resume: HomeClock.minutesOf(day.breakFinish),
+      ),
       now: today.now,
       onConfirm: (hour, minute, _) => today.registerAt(RegistrationBoundary.start, RegistrationEntry.firstDay, hour, minute),
       bottomBar: navBar,
@@ -111,12 +117,21 @@ class HomeTodayView extends StatelessWidget {
     },
   };
 
-  Widget _page(BuildContext context, {String? title, String? subtitle, List<Widget> children = const [], Widget? action, Widget? link}) =>
+  Widget _page(
+    BuildContext context, {
+    String? title,
+    String? subtitle,
+    InlineSpan? subtitleSpan,
+    List<Widget> children = const [],
+    Widget? action,
+    Widget? link,
+  }) =>
       HomePage(
         navBar: navBar,
         onRefresh: today.load,
         title: title,
         subtitle: subtitle,
+        subtitleSpan: subtitleSpan,
         notice: today.refreshFailed && today.state is TodayLoaded
             ? PhoneRetryLine(
                 message: context.t(EmployeeTextKeys.todayRefreshFailed),
@@ -316,14 +331,12 @@ class HomeTodayView extends StatelessWidget {
 
   Widget _complete(BuildContext context, MyDay day) {
     final waiting = day.day?.pending.isNotEmpty ?? false;
-    final start = shownTime(day.day, RegistrationBoundary.start);
-    final finish = shownTime(day.day, RegistrationBoundary.finish);
     final minutes = day.registeredMinutes;
     final breakMinutes = day.breakMinutes ?? 0;
     return _page(
       context,
       title: _named(context, EmployeeTextKeys.todayCompleteTitleNamed, EmployeeTextKeys.todayCompleteTitle),
-      subtitle: HomeText.span(start.local, finish.local),
+      subtitleSpan: HomeText.daySpan(day.day),
       children: [
         _dayClock(
           day,

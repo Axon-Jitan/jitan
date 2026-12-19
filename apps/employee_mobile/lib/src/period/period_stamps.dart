@@ -13,7 +13,15 @@ enum StampDot { start, finish, activity, pause, waiting, confirmed, quiet }
 
 /// One line of a day's timeline (Figma `1595:577`, 2026-11-13).
 class PeriodStamp {
-  const PeriodStamp({required this.time, required this.dot, required this.title, this.detail, this.detailColor, this.reason});
+  const PeriodStamp({
+    required this.time,
+    required this.dot,
+    required this.title,
+    this.detail,
+    this.detailColor,
+    this.reason,
+    this.waiting = false,
+  });
 
   /// Workplace-local `HH:mm`.
   final String time;
@@ -24,6 +32,10 @@ class PeriodStamp {
 
   /// The employee's own words for a correction.
   final String? reason;
+
+  /// Sent by the employee and not approved yet: shown in grey, since it
+  /// doesn't count until HR approves it (Figma `1860:2`).
+  final bool waiting;
 
   bool get isPause => dot == StampDot.pause;
 }
@@ -163,6 +175,7 @@ abstract final class PeriodStamps {
             detail: pending ? context.t(EmployeeTextKeys.periodEventWaiting) : null,
             detailColor: pending ? JitanColors.warning : null,
             reason: reason,
+            waiting: pending,
           ),
         );
       case TimeRecordEventKind.corrected:

@@ -615,6 +615,14 @@ the page, the same ring per day as "This week" on Home instead of the bar chart,
 days as plain rows with a thin line between them; a row opens its day, so it keeps its
 chevron. 24 between blocks.
 
+**Entering a time (product owner, 2026-12-19; Figma `1858:2`).** "When did you arrive?",
+"When did you finish?" and a past day's missing time are one design: Home's clock under the
+title, its hands at the time being typed and its rim the planned day; the time on the page
+with a thin line under it (red when the time is still to come) instead of a white box; the
+reason is the only field. A time sent to HR is shown until HR approves it, never as counted:
+grey in the day's timeline with "Waiting for HR" in amber, the day as sent as a still grey
+clock on top of the day's page, and amber in Home's "08:00 – 16:30". Red stays for errors.
+
 ---
 
 ## 21. Employee Personal QR

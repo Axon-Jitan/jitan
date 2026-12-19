@@ -5,12 +5,14 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/employee_text_keys.dart';
 import '../today/time_entry_parts.dart';
-import '../today/time_picker_card.dart';
+import '../home/home_clock.dart';
+import '../today/entry_clock.dart';
+import '../today/time_digits.dart';
 import '../widgets/phone_widgets.dart';
 import 'period_text.dart';
 
 /// Opens the page to add a past [day]'s missing start, finish or both
-/// (Figma `1595:474`). Returns `true` once the server stored the time(s);
+/// (Figma `1858:177`). Returns `true` once the server stored the time(s);
 /// they then wait for HR (D31).
 Future<bool> openMissingTime(BuildContext context, {required TimeRegistrationsApi api, required MyPeriodDay day}) async =>
     await Navigator.of(context).push<bool>(
@@ -43,6 +45,9 @@ class _MissingTimeScreenState extends State<MissingTimeScreen> {
     for (final b in _missing) b: _initial(_scheduled(b)),
   };
   final _reason = TextEditingController();
+
+  /// The time the clock's hands show: the one typed last.
+  late RegistrationBoundary _shown = _missing.first;
   bool _busy = false;
   bool _order = false;
   ApiClientException? _failure;
@@ -58,10 +63,26 @@ class _MissingTimeScreenState extends State<MissingTimeScreen> {
   void initState() {
     super.initState();
     _reason.addListener(() => setState(() {}));
-    for (final (h, m) in _times.values) {
-      h.addListener(() => setState(() => _order = false));
-      m.addListener(() => setState(() => _order = false));
+    for (final MapEntry(key: boundary, value: (h, m)) in _times.entries) {
+      void changed() => setState(() {
+        _order = false;
+        _shown = boundary;
+      });
+      h.addListener(changed);
+      m.addListener(changed);
     }
+  }
+
+  /// The planned day on the clock's rim, open where the break is.
+  List<(double, double)> get _planned {
+    final pause = HomeClock.minutesOf(widget.day.breakStart);
+    final minutes = widget.day.breakMinutes;
+    return HomeClock.plannedArcs(
+      start: HomeClock.minutesOf(widget.day.scheduledStart),
+      finish: HomeClock.minutesOf(widget.day.scheduledFinish),
+      pause: pause,
+      resume: pause == null || minutes == null ? null : pause + minutes,
+    );
   }
 
   @override
@@ -163,8 +184,16 @@ class _MissingTimeScreenState extends State<MissingTimeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Semantics(header: true, child: Text(context.t(title), style: JitanMobileTextStyles.pageTitle)),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(text, style: JitanMobileTextStyles.pageSubtitle),
+                      const SizedBox(height: 24),
+                      EntryClock(
+                        time: switch (_minutesOf(_shown)) {
+                          final minutes? => (minutes ~/ 60, minutes % 60),
+                          _ => null,
+                        },
+                        planned: _planned,
+                      ),
                       for (final b in _missing) ..._time(context, b),
                       if (_order) ...[
                         const SizedBox(height: 8),
@@ -173,7 +202,9 @@ class _MissingTimeScreenState extends State<MissingTimeScreen> {
                           style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong, fontWeight: FontWeight.w500),
                         ),
                       ],
-                      const SizedBox(height: 16),
+                      // "Use it" is a full touch target, so less is left to
+                      // make the 24 between the blocks.
+                      SizedBox(height: _scheduled(_missing.last) == null ? 24 : 10),
                       Text(context.t(EmployeeTextKeys.entryReason), style: JitanMobileTextStyles.label),
                       const SizedBox(height: 8),
                       EntryReasonField(controller: _reason, hint: context.t(EmployeeTextKeys.periodSheetCommentHint)),
@@ -211,12 +242,12 @@ class _MissingTimeScreenState extends State<MissingTimeScreen> {
     final (hours, minutes) = _times[b]!;
     final scheduled = _scheduled(b);
     return [
-      const SizedBox(height: 24),
+      // After the clock, or after the time above it.
+      SizedBox(height: b == _missing.first || _scheduled(_missing.first) == null ? 24 : 10),
       Text(context.t(start ? EmployeeTextKeys.entryStartTime : EmployeeTextKeys.entryFinishTime), style: JitanMobileTextStyles.label),
       const SizedBox(height: 8),
-      TimePickerCard(hours: hours, minutes: minutes, error: _order),
-      if (scheduled != null) ...[
-        const SizedBox(height: 4),
+      TimeDigits(hours: hours, minutes: minutes, error: _order),
+      if (scheduled != null)
         ScheduledTimeRow(
           label: '${context.t(start ? EmployeeTextKeys.entryScheduledStart : EmployeeTextKeys.entryScheduledFinish)} $scheduled',
           useLabel: context.t(EmployeeTextKeys.entryUseScheduled),
@@ -228,7 +259,6 @@ class _MissingTimeScreenState extends State<MissingTimeScreen> {
                   minutes.text = parts[1];
                 },
         ),
-      ],
     ];
   }
 }

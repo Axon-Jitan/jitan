@@ -5,6 +5,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../home/home_clock.dart';
 import '../l10n/employee_text_keys.dart';
+import '../today/today_text.dart';
 import '../widgets/day_split_bar.dart';
 import '../widgets/phone_widgets.dart';
 import 'day_clock.dart';
@@ -19,7 +20,8 @@ import 'period_widgets.dart';
 /// Health), the line under it, the total on the page with how it splits,
 /// and the timeline with its stamps. A day with a missing start or finish
 /// offers to add it, and a day with little to show has a small moving
-/// clock in the room that is left ([DayClock]).
+/// clock in the room that is left ([DayClock]). A day whose time waits for
+/// HR shows that time in grey and a still clock (Figma `1860:2`).
 class DayDetailsScreen extends StatefulWidget {
   const DayDetailsScreen({
     super.key,
@@ -180,6 +182,8 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
     final day = _day;
     final record = day?.day;
     if (day == null || record == null || record.status == TimeRecordStatus.noRegistration) return const DayClock.nothing();
+    // A day that waits for HR has its clock on top ([_waitingClock]).
+    if (record.pending.isNotEmpty) return null;
     final plannedStart = HomeClock.minutesOf(day.scheduledStart), plannedFinish = HomeClock.minutesOf(day.scheduledFinish);
     switch (record.status) {
       case TimeRecordStatus.missingFinish:
@@ -193,6 +197,17 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
       default:
         return null;
     }
+  }
+
+  /// The still clock of a day whose time waits for HR, on top of the page
+  /// (product owner, 2026-12-19): the day as sent, both ends known, the dot
+  /// at the time that waits (the finish when both do).
+  static Widget? _waitingClock(TimeRecordDay? record) {
+    if (record == null || record.pending.isEmpty) return null;
+    final start = shownTime(record, RegistrationBoundary.start), finish = shownTime(record, RegistrationBoundary.finish);
+    final from = HomeClock.minutesOf(start.local), to = HomeClock.minutesOf(finish.local);
+    if (from == null || to == null || to <= from) return null;
+    return DayClock.waiting(from: from, to: to, missing: finish.pending ? to : from);
   }
 
   /// ‹ Tuesday 20 October ›
@@ -261,6 +276,7 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
           textAlign: TextAlign.center,
           style: JitanMobileTextStyles.pageSubtitle.copyWith(color: needsYou ? JitanColors.warning : null),
         ),
+        if (_waitingClock(record) case final clock?) ...[const SizedBox(height: 24), Center(child: clock)],
         if (!nothing) ...[
           const SizedBox(height: 24),
           DayTotal(

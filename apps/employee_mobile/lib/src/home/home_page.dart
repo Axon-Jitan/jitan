@@ -16,6 +16,7 @@ class HomePage extends StatelessWidget {
     required this.onRefresh,
     this.title,
     this.subtitle,
+    this.subtitleSpan,
     this.notice,
     this.children = const [],
     this.fill,
@@ -28,6 +29,9 @@ class HomePage extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final String? title;
   final String? subtitle;
+
+  /// The subtitle with a part in another colour, in place of [subtitle].
+  final InlineSpan? subtitleSpan;
 
   /// Under the subtitle: "Couldn't refresh · Try again".
   final Widget? notice;
@@ -92,9 +96,15 @@ class HomePage extends StatelessWidget {
         const Align(alignment: Alignment.centerLeft, child: JitanWordmark()),
         const SizedBox(height: 24),
         if (title case final title?) Semantics(header: true, child: Text(title, style: JitanMobileTextStyles.pageTitle)),
-        if (subtitle case final subtitle?) ...[const SizedBox(height: 8), Text(subtitle, style: JitanMobileTextStyles.pageSubtitle)],
+        if (subtitleSpan case final span?) ...[
+          const SizedBox(height: 8),
+          Text.rich(span, style: JitanMobileTextStyles.pageSubtitle),
+        ] else if (subtitle case final subtitle?) ...[
+          const SizedBox(height: 8),
+          Text(subtitle, style: JitanMobileTextStyles.pageSubtitle),
+        ],
         if (notice case final notice?) ...[const SizedBox(height: 4), notice],
-        if (title != null || subtitle != null) const SizedBox(height: 24),
+        if (title != null || subtitle != null || subtitleSpan != null) const SizedBox(height: 24),
         ...children,
         if (fill case final fill?)
           Expanded(child: fill)
