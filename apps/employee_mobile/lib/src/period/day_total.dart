@@ -18,8 +18,7 @@ class DayTotal extends StatelessWidget {
   /// A few words instead of a number ("Not counted yet").
   final bool smallValue;
 
-  /// Under a clock with nothing else on the page: in the middle, as the
-  /// clock is.
+  /// Under a day's clock: in the middle, as the clock is.
   final bool centred;
 
   @override

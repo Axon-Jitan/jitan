@@ -261,6 +261,7 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
             breakMinutes: day.breakMinutes,
             now: _date == widget.today ? '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}' : null,
           );
+    final clock = _clock(day);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -270,7 +271,7 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
           textAlign: TextAlign.center,
           style: JitanMobileTextStyles.pageSubtitle.copyWith(color: needsYou ? JitanColors.warning : null),
         ),
-        if (_clock(day) case final clock?) ...[const SizedBox(height: 24), Center(child: clock)],
+        if (clock != null) ...[const SizedBox(height: 24), Center(child: clock)],
         if (!nothing) ...[
           const SizedBox(height: 24),
           DayTotal(
@@ -278,9 +279,10 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
             value: day.registeredMinutes == null ? context.t(EmployeeTextKeys.periodNotCounted) : PeriodText.duration(context, day.registeredMinutes!),
             smallValue: day.registeredMinutes == null,
             line: PeriodText.totalLine(context, day),
-            // A planned day with nothing registered has only the clock and
-            // this: in the middle, under the clock (product owner, 2026-12-19).
-            centred: stamps.isEmpty && (record == null || record.status == TimeRecordStatus.noRegistration),
+            // Under a clock the total stands in the middle, as the clock
+            // does (product owner, 2026-12-19); the timeline stays where
+            // it is.
+            centred: clock != null,
           ),
           if (day.breakdown case final split? when DaySplitBar.shows(split)) ...[
             const SizedBox(height: 16),

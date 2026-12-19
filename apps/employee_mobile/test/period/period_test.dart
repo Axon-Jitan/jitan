@@ -189,6 +189,7 @@ void main() {
     expect(order, [...order]..sort(), reason: 'oldest first');
     expect(find.byType(DaySplitBar), findsNothing, reason: 'the server sent no split for this day');
     expect(find.byType(DayClock), findsNothing, reason: 'a full day needs no clock');
+    expect(tester.widget<DayTotal>(find.byType(DayTotal)).centred, isFalse, reason: 'and its total stays at the start of the line');
   });
 
   testWidgets('a day that was mixed shows how it splits under the total, as on Home (Figma 1854:98)', (tester) async {
@@ -353,6 +354,7 @@ void main() {
     expect((waiting.waits, waiting.from, waiting.to, waiting.missing), (true, 8 * 60.0 + 3, 16.5 * 60, 16.5 * 60));
     expect(tester.hasRunningAnimations, isFalse, reason: 'nothing is missing, so it stands still');
     expect(tester.getBottomLeft(find.byType(DayClock)).dy, lessThan(tester.getTopLeft(find.text('Not counted yet')).dy));
+    expect(tester.widget<DayTotal>(find.byType(DayTotal)).centred, isTrue, reason: 'in the middle, under the clock');
   });
 
   testWidgets('a planned day with nothing registered: "Not counted yet" is in the middle, under the clock', (tester) async {
@@ -368,14 +370,16 @@ void main() {
     expect(tester.getCenter(find.text('Registered')).dx, moreOrLessEquals(middle, epsilon: 1));
     expect(tester.getTopLeft(find.text('Registered')).dy, greaterThan(tester.getBottomLeft(find.byType(DayClock)).dy));
 
-    // A day with a timeline keeps its total at the start of the line.
+    // Under the clock of a missing time too; the timeline stays at the start.
     missingFinishYesterday();
     await tester.tap(find.byTooltip('Next day'));
     await settle(tester);
     await tester.tap(find.byTooltip('Next day'));
     await settle(tester);
     expect(find.text('Your finish time is missing.'), findsOneWidget);
-    expect(tester.widget<DayTotal>(find.byType(DayTotal)).centred, isFalse);
+    expect(tester.getCenter(find.text('Not counted yet')).dx, moreOrLessEquals(middle, epsilon: 1));
+    expect(tester.getCenter(find.text('Started 08:00 · planned finish 16:30')).dx, moreOrLessEquals(middle, epsilon: 1));
+    expect(tester.getTopLeft(find.text('Timeline')).dx, 24);
   });
 
   testWidgets('a day without anything, and the arrows either side of the date stop at today', (tester) async {
