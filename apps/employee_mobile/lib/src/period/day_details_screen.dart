@@ -278,6 +278,9 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
             value: day.registeredMinutes == null ? context.t(EmployeeTextKeys.periodNotCounted) : PeriodText.duration(context, day.registeredMinutes!),
             smallValue: day.registeredMinutes == null,
             line: PeriodText.totalLine(context, day),
+            // A planned day with nothing registered has only the clock and
+            // this: in the middle, under the clock (product owner, 2026-12-19).
+            centred: stamps.isEmpty && (record == null || record.status == TimeRecordStatus.noRegistration),
           ),
           if (day.breakdown case final split? when DaySplitBar.shows(split)) ...[
             const SizedBox(height: 16),

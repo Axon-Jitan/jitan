@@ -1,5 +1,6 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/period/day_clock.dart';
+import 'package:employee_mobile/src/period/day_total.dart';
 import 'package:employee_mobile/src/period/period_widgets.dart';
 import 'package:employee_mobile/src/today/entry_clock.dart';
 import 'package:employee_mobile/src/widgets/day_split_bar.dart';
@@ -352,6 +353,29 @@ void main() {
     expect((waiting.waits, waiting.from, waiting.to, waiting.missing), (true, 8 * 60.0 + 3, 16.5 * 60, 16.5 * 60));
     expect(tester.hasRunningAnimations, isFalse, reason: 'nothing is missing, so it stands still');
     expect(tester.getBottomLeft(find.byType(DayClock)).dy, lessThan(tester.getTopLeft(find.text('Not counted yet')).dy));
+  });
+
+  testWidgets('a planned day with nothing registered: "Not counted yet" is in the middle, under the clock', (tester) async {
+    h.server.pastDays.remove('2026-10-19');
+    await startApp(tester);
+    await tap(tester, 'Period');
+    await view(tester, 'Week');
+    await tap(tester, 'Mon 19');
+
+    expect(find.text('Nothing was registered this day.'), findsOneWidget);
+    final middle = tester.getCenter(find.byType(DayClock)).dx;
+    expect(tester.getCenter(find.text('Not counted yet')).dx, moreOrLessEquals(middle, epsilon: 1));
+    expect(tester.getCenter(find.text('Registered')).dx, moreOrLessEquals(middle, epsilon: 1));
+    expect(tester.getTopLeft(find.text('Registered')).dy, greaterThan(tester.getBottomLeft(find.byType(DayClock)).dy));
+
+    // A day with a timeline keeps its total at the start of the line.
+    missingFinishYesterday();
+    await tester.tap(find.byTooltip('Next day'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Next day'));
+    await settle(tester);
+    expect(find.text('Your finish time is missing.'), findsOneWidget);
+    expect(tester.widget<DayTotal>(find.byType(DayTotal)).centred, isFalse);
   });
 
   testWidgets('a day without anything, and the arrows either side of the date stop at today', (tester) async {
