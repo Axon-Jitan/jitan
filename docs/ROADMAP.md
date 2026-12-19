@@ -610,6 +610,11 @@ an empty face with one quiet dot going round. It stands still when the phone ask
 motion. A missing finish is added the same way as a forgotten start: the time page, a
 reason, and it waits for HR.
 
+**The week (product owner, 2026-12-19; Figma `1857:2`).** Period's week shows the total on
+the page, the same ring per day as "This week" on Home instead of the bar chart, and the
+days as plain rows with a thin line between them; a row opens its day, so it keeps its
+chevron. 24 between blocks.
+
 ---
 
 ## 21. Employee Personal QR

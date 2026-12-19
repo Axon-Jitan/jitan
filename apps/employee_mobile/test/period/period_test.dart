@@ -1,8 +1,9 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
-import 'package:employee_mobile/src/home/home_hero.dart';
 import 'package:employee_mobile/src/period/day_clock.dart';
 import 'package:employee_mobile/src/period/period_widgets.dart';
 import 'package:employee_mobile/src/widgets/day_split_bar.dart';
+import 'package:employee_mobile/src/widgets/phone_widgets.dart';
+import 'package:employee_mobile/src/widgets/week_rings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_models/jitan_models.dart';
@@ -119,7 +120,6 @@ void main() {
     expect(find.text('Started'), findsOneWidget);
     expect(find.text('In the app'), findsOneWidget);
     expect(find.text('Break · 30 min'), findsNothing, reason: 'the break starts at 12:00, still to come');
-    expect(find.byType(HomeHero), findsNothing, reason: 'the total stands on the page, not in a box (Figma 1854:4)');
     expect(find.byType(DaySplitBar), findsNothing, reason: 'one kind of work says nothing new');
 
     await tap(tester, 'Home');
@@ -162,6 +162,13 @@ void main() {
     expect(find.text('Planned 40h'), findsOneWidget);
     expect(find.text('Tue 20'), findsOneWidget);
     expect(find.text('Fri 23'), findsNothing, reason: 'no future days in the list');
+    // Home's ring per day instead of bars, and the days plain on the page (Figma 1857:2).
+    expect(find.byType(WeekRings), findsOneWidget);
+    expect(find.byType(PhoneListCard), findsNothing);
+    expect(
+      tester.getTopLeft(find.byType(WeekRings)).dy,
+      inExclusiveRange(tester.getTopLeft(find.text('Planned 40h')).dy, tester.getTopLeft(find.text('Tue 20')).dy),
+    );
 
     await tap(tester, 'Tue 20');
     expect(find.text('Tuesday 20 October'), findsOneWidget);
@@ -177,7 +184,6 @@ void main() {
     expect(find.text('Finished'), findsOneWidget);
     final order = ['08:00', '09:15', '12:00', '13:00', '16:00'].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
     expect(order, [...order]..sort(), reason: 'oldest first');
-    expect(find.byType(HomeHero), findsNothing);
     expect(find.byType(DaySplitBar), findsNothing, reason: 'the server sent no split for this day');
     expect(find.byType(DayClock), findsNothing, reason: 'a full day needs no clock');
   });

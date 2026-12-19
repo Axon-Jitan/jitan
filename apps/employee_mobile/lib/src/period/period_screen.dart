@@ -4,13 +4,13 @@ import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-import '../home/home_hero.dart';
 import '../home/home_page.dart';
 import '../home/home_text.dart';
 import '../l10n/employee_text_keys.dart';
 import '../today/today_controller.dart';
 import '../today/today_text.dart';
 import '../widgets/day_split_bar.dart';
+import '../widgets/week_rings.dart';
 import 'day_details_screen.dart';
 import 'day_total.dart';
 import 'period_controller.dart';
@@ -116,7 +116,7 @@ class _PeriodScreenState extends State<PeriodScreen> {
         },
         children: [
           PeriodViewSwitch(view: _controller.view, onSelected: _controller.select),
-          SizedBox(height: _controller.view == PeriodView.day ? 24 : 16),
+          SizedBox(height: _controller.view == PeriodView.month ? 16 : 24),
           ...switch (_controller.state) {
             PeriodDayLoaded(:final today) => _day(context, today),
             PeriodRangeLoaded(:final period) => _controller.view == PeriodView.week ? _week(context, period) : _month(context, period),
@@ -178,19 +178,19 @@ class _PeriodScreenState extends State<PeriodScreen> {
     ];
   }
 
-  /// This week: the total, a bar per day and the days.
+  /// This week (Figma `1857:2`): the total on the page, Home's ring per day
+  /// and the days.
   List<Widget> _week(BuildContext context, MyPeriod period) => [
-    HomeHero(
+    DayTotal(
       label: context.t(EmployeeTextKeys.periodWeekRegistered),
       value: PeriodText.duration(context, period.registeredMinutes),
-      lines: [
-        if (period.plannedMinutes > 0)
-          context.t(EmployeeTextKeys.periodWeekPlanned, args: {'hours': PeriodText.hours(context, period.plannedMinutes)}),
-      ],
+      line: period.plannedMinutes > 0
+          ? context.t(EmployeeTextKeys.periodWeekPlanned, args: {'hours': PeriodText.hours(context, period.plannedMinutes)})
+          : null,
     ),
-    const SizedBox(height: 12),
-    PeriodWeekChart(days: period.days, today: _controller.today),
-    const SizedBox(height: 12),
+    const SizedBox(height: 24),
+    WeekRings(days: period.days, today: _controller.today),
+    const SizedBox(height: 24),
     PeriodDayList(
       days: [
         for (final d in period.days)

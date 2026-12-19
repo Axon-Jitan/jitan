@@ -201,67 +201,9 @@ class PeriodTimeline extends StatelessWidget {
   }
 }
 
-/// One bar per weekday (Figma `1595:54`): registered time in ink, today
-/// while it runs in grey, nothing as a thin line.
-class PeriodWeekChart extends StatelessWidget {
-  const PeriodWeekChart({super.key, required this.days, required this.today});
-
-  final List<MyPeriodDay> days;
-  final DateTime today;
-
-  @override
-  Widget build(BuildContext context) {
-    final most = days.fold<int>(0, (m, d) => [m, d.registeredMinutes ?? 0, d.plannedMinutes ?? 0].reduce((a, b) => a > b ? a : b));
-    const height = 76.0;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 14),
-      decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(18)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final d in days)
-            Expanded(
-              child: Semantics(
-                label: '${PeriodText.shortDay(context, d.date)}: ${PeriodText.hours(context, d.registeredMinutes ?? 0)}',
-                child: Column(
-                  spacing: 8,
-                  children: [
-                    SizedBox(
-                      height: height,
-                      child: Align(
-                        alignment: Alignment.bottomCenter,
-                        child: (d.registeredMinutes ?? 0) > 0 && most > 0
-                            ? Container(
-                                width: 20,
-                                height: height * d.registeredMinutes! / most,
-                                decoration: BoxDecoration(
-                                  color: d.date == today ? JitanColors.radioBorder : JitanColors.ink,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                              )
-                            : Container(width: 20, height: 2, color: JitanColors.inputBorder),
-                      ),
-                    ),
-                    Text(
-                      context.t(CommonTextKeys.weekdayShort[d.date.weekday - 1]),
-                      style: JitanMobileTextStyles.detail.copyWith(
-                        fontSize: 12,
-                        color: d.date == today ? JitanColors.ink : JitanColors.inkMuted,
-                        fontWeight: d.date == today ? FontWeight.w600 : null,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The week's days as a white list: registered time, or what the day needs
-/// in amber; a tap opens the day.
+/// The week's days as plain rows on the page (Figma `1857:2`), a thin line
+/// between them: registered time, or what the day needs in amber. A tap
+/// opens the day, so each row has its chevron.
 class PeriodDayList extends StatelessWidget {
   const PeriodDayList({super.key, required this.days, required this.onOpen});
 
@@ -275,38 +217,47 @@ class PeriodDayList extends StatelessWidget {
         if (d.plannedMinutes != null || d.day != null) d,
     ];
     if (shown.isEmpty) return Text(context.t(EmployeeTextKeys.periodWeekNone), style: JitanMobileTextStyles.pageSubtitle);
-    return PhoneListCard(
-      padding: EdgeInsets.zero,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final d in shown)
-          PhoneListRow(
-            title: PeriodText.shortDay(context, d.date),
-            titleStyle: JitanMobileTextStyles.rowText,
-            onTap: () => onOpen(d),
-            trailing: ConstrainedBox(
-              // Room for the day on a small phone; a long value ends in "…".
-              constraints: const BoxConstraints(maxWidth: 160),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  Flexible(
-                    child: Text(
-                      PeriodText.dayValue(context, d),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: JitanMobileTextStyles.rowText.copyWith(
-                        color: d.needsAttention ? JitanColors.warning : null,
-                        fontWeight: d.needsAttention ? FontWeight.w500 : null,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+        for (final (i, d) in shown.indexed) ...[
+          if (i > 0) const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+          Semantics(
+            button: true,
+            child: InkWell(
+              onTap: () => onOpen(d),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      Expanded(
+                        child: Text(PeriodText.shortDay(context, d.date), style: JitanMobileTextStyles.rowText),
                       ),
-                    ),
+                      // Room for the day on a small phone; a long value ends in "…".
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 170),
+                        child: Text(
+                          PeriodText.dayValue(context, d),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: JitanMobileTextStyles.rowText.copyWith(
+                            color: d.needsAttention ? JitanColors.warning : null,
+                            fontWeight: d.needsAttention ? FontWeight.w500 : null,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      const PhoneChevron(),
+                    ],
                   ),
-                  const PhoneChevron(),
-                ],
+                ),
               ),
             ),
           ),
+        ],
       ],
     );
   }

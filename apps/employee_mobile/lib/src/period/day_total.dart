@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-/// A day's total, standing on the page (Figma `1854:2`): a quiet label, one
+/// A day's or a week's total, standing on the page (Figma `1854:2`, `1857:2`): a quiet label, one
 /// big value and a short line under it. No box, as on Home.
 class DayTotal extends StatelessWidget {
   const DayTotal({super.key, required this.label, required this.value, this.line, this.smallValue = false});
