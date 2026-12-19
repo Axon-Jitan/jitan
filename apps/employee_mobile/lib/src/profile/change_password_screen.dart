@@ -77,7 +77,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 liveRegion: true,
                 child: Text(
                   context.t(EmployeeTextKeys.changePasswordNetworkError),
-                  style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong),
+                  style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.error),
                 ),
               )
             : null,

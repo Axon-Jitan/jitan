@@ -107,9 +107,10 @@ class _MyQrScreenState extends State<MyQrScreen> {
     const top = 36.0, bottom = 24.0;
     return LayoutBuilder(
       builder: (context, room) {
-        // As wide as the page allows (at most 280), and smaller on a short
+        // As Figma draws it (246, `1600:2`), and smaller on a short
         // phone, so the whole code shows without scrolling.
-        final size = [room.maxWidth, 280.0, room.maxHeight - top - bottom].reduce((a, b) => a < b ? a : b).clamp(0.0, 280.0);
+        // The page's own margin is the quiet zone: 48 at each side.
+        final size = [room.maxWidth - 96, 246.0, room.maxHeight - top - bottom].reduce((a, b) => a < b ? a : b).clamp(0.0, 246.0);
         return Padding(
           padding: const EdgeInsets.only(top: top, bottom: bottom),
           child: Center(
@@ -119,7 +120,7 @@ class _MyQrScreenState extends State<MyQrScreen> {
                     height: size,
                     decoration: BoxDecoration(color: JitanColors.inputFill, borderRadius: BorderRadius.circular(12)),
                   )
-                : JitanQrCode(data: _qr!, semanticLabel: context.t(EmployeeTextKeys.qrSemantics), size: size, framed: false, filled: false),
+                : JitanQrCode(data: _qr!, semanticLabel: context.t(EmployeeTextKeys.qrSemantics), size: size, framed: false, filled: false, quietZone: false),
           ),
         );
       },

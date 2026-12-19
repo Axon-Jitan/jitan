@@ -256,6 +256,12 @@ void main() {
 
     expect(find.text('This time is still to come.'), findsOneWidget);
     expect(h.server.registrations, isEmpty);
+    JitanMobileButton confirm() => tester.widget<JitanMobileButton>(find.widgetWithText(JitanMobileButton, 'Confirm start time'));
+    expect(confirm().onPressed, isNull, reason: 'the button waits for another time (Figma 1588:357)');
+
+    await enterTime(tester, '08', '30');
+    expect(find.text('This time is still to come.'), findsNothing);
+    expect(confirm().onPressed, isNotNull);
   });
 
   testWidgets('a correction the server refuses: the red note, and confirming again', (tester) async {
@@ -357,7 +363,7 @@ void main() {
     expect(find.text('P-1042 Office refurbishment'), findsOneWidget);
     expect(find.text('Switch'), findsOneWidget);
     expect(
-      find.text('Planned finish 16:30 · + 0h 42m travel · 36 km'),
+      find.text('Planned finish 16:30 · + 42m travel · 36 km'),
       findsOneWidget,
       reason: 'travel beside the total, never in it (D46)',
     );

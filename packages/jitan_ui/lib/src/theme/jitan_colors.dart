@@ -103,4 +103,7 @@ abstract final class JitanColors {
   /// activated).
   static const disabledFill = Color(0xFFE8E7E3);
   static const disabledText = Color(0xFFA2AAA7);
+
+  /// The small bar at the top of a bottom sheet.
+  static const sheetHandle = Color(0xFFD9D6D1);
 }

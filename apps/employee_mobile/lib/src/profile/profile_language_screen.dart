@@ -104,7 +104,7 @@ class _ProfileLanguageScreenState extends State<ProfileLanguageScreen> {
           const SizedBox(height: 12),
           Semantics(
             liveRegion: true,
-            child: Text(context.t(EmployeeTextKeys.profileLanguageFailed), style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong)),
+            child: Text(context.t(EmployeeTextKeys.profileLanguageFailed), style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.error)),
           ),
         ],
         if (_loadFailed) ...[

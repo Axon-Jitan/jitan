@@ -632,6 +632,7 @@ const builtInEnglish = <String, String>{
   'today.away.for': 'Away for',
   'today.complete.title': 'Your day is done',
   'today.duration': '{hours}h {minutes}m',
+  'today.duration.minutes': '{minutes}m',
   'today.loadFailed.title': 'Your day couldn’t be loaded',
   'today.saveFailed.start': 'Your start time wasn’t saved',
   'today.saveFailed.finish': 'Your finish time wasn’t saved',

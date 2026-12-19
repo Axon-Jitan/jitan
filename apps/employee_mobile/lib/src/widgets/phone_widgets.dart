@@ -25,7 +25,16 @@ class PhoneListCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (i, child) in children.indexed) ...[
-            if (i > 0) const Divider(height: 1, thickness: 1, color: JitanColors.inputBorder),
+            // The line starts and ends with the text, also when the rows
+            // fill the card themselves.
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: JitanColors.inputBorder,
+                indent: (PhoneListRow.inset - padding.left).clamp(0, PhoneListRow.inset),
+                endIndent: (PhoneListRow.inset - padding.right).clamp(0, PhoneListRow.inset),
+              ),
             child,
           ],
         ],
@@ -66,6 +75,9 @@ class PhoneListRow extends StatelessWidget {
   /// Read out as selected (a checked choice).
   final bool selected;
 
+  /// The room left and right of a row's text.
+  static const inset = 18.0;
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: onTap != null,
@@ -75,7 +87,7 @@ class PhoneListRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 52),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+          padding: const EdgeInsets.symmetric(horizontal: inset, vertical: 13),
           child: Row(
             spacing: 12,
             children: [
@@ -131,7 +143,9 @@ class PhoneChevron extends StatelessWidget {
   const PhoneChevron({super.key});
 
   @override
-  Widget build(BuildContext context) => const Icon(Icons.chevron_right, size: 20, color: JitanColors.inkMuted);
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Text('\u203A', style: JitanMobileTextStyles.detail.copyWith(fontSize: 18, height: 22 / 18)),
+  );
 }
 
 /// The quiet link under a page's main button ("Finished earlier? Enter the

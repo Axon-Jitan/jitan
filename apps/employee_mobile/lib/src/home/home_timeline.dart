@@ -35,18 +35,24 @@ class HomeTimeline extends StatelessWidget {
             children: [
               SizedBox(width: 42, child: Text(moment.time, style: JitanMobileTextStyles.rowTime)),
               const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  moment.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 14),
+              // The title first: "Internal work" is read whole, and a long
+              // project name beside it is the one cut short.
+              Flexible(
+                flex: moment.detail == null ? 1 : 0,
+                fit: FlexFit.loose,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 160),
+                  child: Text(
+                    moment.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 14),
+                  ),
                 ),
               ),
               if (moment.detail case final detail?) ...[
                 const SizedBox(width: 12),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 150),
+                Expanded(
                   child: Text(
                     detail,
                     maxLines: 1,

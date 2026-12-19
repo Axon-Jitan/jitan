@@ -36,7 +36,8 @@ abstract final class HomeText {
   }
 
   static String _travel(BuildContext context, ActivityBreakdown travel) {
-    final time = TodayText.duration(context, travel.transportMinutes);
+    final minutes = travel.transportMinutes;
+    final time = minutes < 60 ? context.t(EmployeeTextKeys.todayDurationMinutes, args: {'minutes': minutes}) : TodayText.duration(context, minutes);
     return travel.distanceMetres > 0 && travel.tripsWithoutDistance == 0
         ? context.t(EmployeeTextKeys.todayWorkingTravelKm, args: {'time': time, 'km': (travel.distanceMetres / 1000).round()})
         : context.t(EmployeeTextKeys.todayWorkingTravel, args: {'time': time});

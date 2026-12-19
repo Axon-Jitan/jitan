@@ -20,6 +20,7 @@ import '../qr/my_qr_screen.dart';
 import '../today/time_entry_screen.dart';
 import '../today/today_controller.dart';
 import '../today/today_widgets.dart';
+import '../widgets/employee_nav_icon.dart';
 import 'home_mode.dart';
 import 'home_today_view.dart';
 
@@ -203,10 +204,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _navBar(BuildContext context) => EmployeeNavBar(
     items: [
-      EmployeeNavItem(icon: Icons.home_outlined, label: context.t(EmployeeTextKeys.navHome), selected: _tab == 0, onTap: () => _select(0)),
-      EmployeeNavItem(icon: Icons.schedule, label: context.t(EmployeeTextKeys.navPeriod), selected: _tab == 1, onTap: () => _select(1)),
-      EmployeeNavItem(icon: Icons.qr_code_2, label: context.t(EmployeeTextKeys.navQr), selected: _tab == 2, onTap: () => _select(2)),
-      EmployeeNavItem(icon: Icons.person_outline, label: context.t(EmployeeTextKeys.navProfile), selected: _tab == 3, onTap: () => _select(3)),
+      EmployeeNavItem(icon: EmployeeNavIcon.home, label: context.t(EmployeeTextKeys.navHome), selected: _tab == 0, onTap: () => _select(0)),
+      EmployeeNavItem(icon: EmployeeNavIcon.period, label: context.t(EmployeeTextKeys.navPeriod), selected: _tab == 1, onTap: () => _select(1)),
+      EmployeeNavItem(icon: EmployeeNavIcon.qr, label: context.t(EmployeeTextKeys.navQr), selected: _tab == 2, onTap: () => _select(2)),
+      EmployeeNavItem(icon: EmployeeNavIcon.profile, label: context.t(EmployeeTextKeys.navProfile), selected: _tab == 3, onTap: () => _select(3)),
     ],
   );
 

@@ -10,7 +10,6 @@ Future<bool> askToSignOut(BuildContext context) async =>
     await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: JitanColors.surface,
-      showDragHandle: true,
       // As tall as its content: the default 9/16 of the screen is too short
       // on a small phone.
       isScrollControlled: true,
@@ -26,11 +25,19 @@ class _SignOutSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 5,
+              decoration: BoxDecoration(color: JitanColors.sheetHandle, borderRadius: BorderRadius.circular(3)),
+            ),
+          ),
+          const SizedBox(height: 22),
           Text(
             context.t(EmployeeTextKeys.signOutQuestion),
             textAlign: TextAlign.center,
@@ -45,11 +52,11 @@ class _SignOutSheet extends StatelessWidget {
             size: JitanMobileButtonSize.phone,
             onPressed: () => Navigator.of(context).pop(true),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            style: TextButton.styleFrom(foregroundColor: JitanColors.ink, minimumSize: const Size.fromHeight(48)),
-            child: Text(context.t(CommonTextKeys.cancel), style: JitanMobileTextStyles.rowTitle),
+            style: TextButton.styleFrom(foregroundColor: JitanColors.ink, minimumSize: const Size.fromHeight(46)),
+            child: Text(context.t(CommonTextKeys.cancel), style: JitanMobileTextStyles.rowTitle.copyWith(fontWeight: FontWeight.w500)),
           ),
         ],
       ),

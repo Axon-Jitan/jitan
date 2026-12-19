@@ -102,6 +102,7 @@ class _PasswordFieldState extends State<PasswordField> {
       borderSide: BorderSide(color: color, width: width),
     );
     final phone = widget.phone;
+    final errorColor = phone ? JitanColors.error : JitanColors.errorStrong;
     final textStyle = phone ? JitanMobileTextStyles.rowText : JitanMobileTextStyles.fieldText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,9 +129,9 @@ class _PasswordFieldState extends State<PasswordField> {
               fillColor: JitanColors.surface,
               contentPadding: EdgeInsets.symmetric(horizontal: phone ? 16 : 13, vertical: 15),
               enabledBorder: hasError
-                  ? border(JitanColors.errorStrong, 1.5)
+                  ? border(errorColor, 1.5)
                   : border(JitanColors.inputBorder, 1),
-              focusedBorder: hasError ? border(JitanColors.errorStrong, 1.5) : border(JitanColors.ink, 1),
+              focusedBorder: hasError ? border(errorColor, 1.5) : border(JitanColors.ink, 1),
               suffixIcon: IconButton(
                 tooltip: _obscured ? widget.showLabel : widget.hideLabel,
                 icon: Icon(
@@ -150,7 +151,7 @@ class _PasswordFieldState extends State<PasswordField> {
             child: Text(
               widget.error!,
               style: phone
-                  ? JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong)
+                  ? JitanMobileTextStyles.detail.copyWith(color: errorColor)
                   : JitanMobileTextStyles.fieldError,
             ),
           ),

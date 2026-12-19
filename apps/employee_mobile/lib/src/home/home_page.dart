@@ -53,7 +53,18 @@ class HomePage extends StatelessWidget {
                 color: JitanColors.ink,
                 onRefresh: onRefresh,
                 child: LayoutBuilder(
-                  builder: (context, viewport) => SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(), child: _content(viewport.maxHeight)),
+                  // A card scrolling under the button fades out instead of
+                  // being cut through.
+                  builder: (context, viewport) => ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: const [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+                      stops: [0, bounds.height <= _fade ? 0 : 1 - _fade / bounds.height, 1],
+                    ).createShader(bounds),
+                    child: SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(), child: _content(viewport.maxHeight)),
+                  ),
                 ),
               ),
             ),
@@ -67,6 +78,8 @@ class HomePage extends StatelessWidget {
       ),
     ),
   );
+
+  static const _fade = 20.0;
 
   Widget _content(double viewportHeight) {
     final column = Column(

@@ -42,6 +42,8 @@ void main() {
     expect(find.text('Employee code SBW'), findsOneWidget);
     expect(tester.widget<JitanQrCode>(find.byType(JitanQrCode)).data, terminalQr);
     expect(find.text(terminalQr), findsNothing, reason: 'shown only as a QR');
+    expect(tester.getSize(find.byType(JitanQrCode)), const Size(246, 246), reason: 'as large as Figma draws it (1600:2)');
+    expect(tester.widget<JitanQrCode>(find.byType(JitanQrCode)).quietZone, isFalse, reason: 'the page around it is the quiet zone');
     expect(h.server.requestsTo('/me/terminal-qr').single.headers['authorization'], 'Bearer stored-token');
     expect(h.store.values.values, isNot(contains(terminalQr)), reason: 'never kept on the phone');
   });

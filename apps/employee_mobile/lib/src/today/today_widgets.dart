@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
+import '../widgets/employee_nav_icon.dart';
+
 /// A red note: a save that failed (Figma 1436:84).
 class TodayErrorBox extends StatelessWidget {
   const TodayErrorBox({super.key, required this.title, required this.message});
@@ -31,7 +33,7 @@ class TodayErrorBox extends StatelessWidget {
 class EmployeeNavItem {
   const EmployeeNavItem({required this.icon, required this.label, required this.onTap, this.selected = false});
 
-  final IconData icon;
+  final EmployeeNavIcon icon;
   final String label;
   final VoidCallback onTap;
   final bool selected;
@@ -46,7 +48,7 @@ class EmployeeNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 64,
-    decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(22)),
     child: Row(
       children: [
         for (final item in items)
@@ -55,17 +57,20 @@ class EmployeeNavBar extends StatelessWidget {
               selected: item.selected,
               button: true,
               child: InkWell(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(22),
                 onTap: item.onTap,
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(item.icon, size: 22, color: item.selected ? JitanColors.vermilion : JitanColors.inkMuted),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 7),
+                    EmployeeNavIconView(icon: item.icon, color: item.selected ? JitanColors.vermilion : JitanColors.inkMuted),
+                    const SizedBox(height: 3),
                     Text(
                       item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: JitanMobileTextStyles.caption.copyWith(
                         fontSize: 10,
+                        height: 1.6,
                         fontWeight: item.selected ? FontWeight.w600 : FontWeight.w400,
                         color: item.selected ? JitanColors.vermilion : JitanColors.inkMuted,
                       ),

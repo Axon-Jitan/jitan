@@ -220,7 +220,7 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
                 label: context.t(confirm),
                 size: JitanMobileButtonSize.phone,
                 busy: _busy,
-                onPressed: _ready ? _confirm : null,
+                onPressed: _ready && !_future ? _confirm : null,
               ),
               if (widget.bottomBar case final bar?) ...[const SizedBox(height: 16), bar],
             ],

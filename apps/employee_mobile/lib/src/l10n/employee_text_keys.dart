@@ -199,6 +199,7 @@ abstract final class EmployeeTextKeys {
   static const todayAwayFor = 'today.away.for';
   static const todayCompleteTitle = 'today.complete.title';
   static const todayDuration = 'today.duration';
+  static const todayDurationMinutes = 'today.duration.minutes';
   static const todayLoadFailedTitle = 'today.loadFailed.title';
   static const todaySaveStartFailed = 'today.saveFailed.start';
   static const todaySaveFinishFailed = 'today.saveFailed.finish';
