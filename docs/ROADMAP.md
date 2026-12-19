@@ -651,7 +651,9 @@ page, and "Sign out" as a plain dark line under the rows. 8 under a title on eve
 back button (the sign-in and setup pages too, 2 more than before), 24 between blocks. Change
 password follows (Figma `1877:2`): its three passwords stand on a thin line that turns dark
 where you type and red where something is wrong (`PasswordField.lined`); the setup, sign-in and
-recovery pages keep the white field until they are redrawn. The Sign out sheet is as it was.
+recovery pages keep the white field until they are redrawn. The Sign out sheet (Figma `1878:4`)
+has its question and line at the margin and a dark button, not a red one: nothing is lost by
+signing out.
 
 ---
 

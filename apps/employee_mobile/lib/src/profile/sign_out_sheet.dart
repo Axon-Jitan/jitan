@@ -4,8 +4,9 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/employee_text_keys.dart';
 
-/// "Sign out of Jitan?" from Profile (Figma `1611:146`): a small sheet, not a
-/// page. Resolves to `true` when the employee confirmed.
+/// "Sign out of Jitan?" from Profile (Figma `1878:4`, 2026-12-19): a small
+/// sheet, not a page. The question and its line start at the margin, as on
+/// every page, and the button is dark: nothing is lost by signing out. Resolves to `true` when the employee confirmed.
 Future<bool> askToSignOut(BuildContext context) async =>
     await showModalBottomSheet<bool>(
       context: context,
@@ -40,19 +41,17 @@ class _SignOutSheet extends StatelessWidget {
           const SizedBox(height: 22),
           Text(
             context.t(EmployeeTextKeys.signOutQuestion),
-            textAlign: TextAlign.center,
-            style: JitanMobileTextStyles.pageTitle.copyWith(fontSize: 20, height: 28 / 20),
+            style: JitanMobileTextStyles.pageTitle.copyWith(fontSize: 22, height: 28 / 22, letterSpacing: -0.4),
           ),
           const SizedBox(height: 8),
-          Text(context.t(EmployeeTextKeys.signOutText), textAlign: TextAlign.center, style: JitanMobileTextStyles.pageSubtitle),
+          Text(context.t(EmployeeTextKeys.signOutText), style: JitanMobileTextStyles.pageSubtitle),
           const SizedBox(height: 24),
           JitanMobileButton(
             label: context.t(EmployeeTextKeys.signOutTitle),
-            style: JitanMobileButtonStyle.danger,
             size: JitanMobileButtonSize.phone,
             onPressed: () => Navigator.of(context).pop(true),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             style: TextButton.styleFrom(foregroundColor: JitanColors.ink, minimumSize: const Size.fromHeight(46)),

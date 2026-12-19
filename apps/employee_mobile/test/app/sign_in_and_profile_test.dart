@@ -4,6 +4,7 @@ import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/widgets/phone_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_jitan_server.dart';
 
@@ -312,6 +313,11 @@ void main() {
 
       await tap(tester, find.widgetWithText(TextButton, 'Sign out'));
       expect(find.text('Sign out of Jitan?'), findsOneWidget);
+      // The question starts at the margin and the button is the dark one,
+      // not a red one (Figma 1878:4).
+      expect(tester.getTopLeft(find.text('Sign out of Jitan?')).dx, 24);
+      final button = tester.widget<JitanMobileButton>(find.widgetWithText(JitanMobileButton, 'Sign out'));
+      expect(button.style, JitanMobileButtonStyle.dark);
       await tap(tester, find.widgetWithText(FilledButton, 'Sign out'));
 
       expect(find.text('Use your employee code and password.'), findsOneWidget);
