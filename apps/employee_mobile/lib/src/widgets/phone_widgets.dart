@@ -4,21 +4,28 @@ import 'package:jitan_ui/jitan_ui.dart';
 // The building blocks of the calm phone pages (Figma `1585:2`, `1588:2`,
 // 2026-11-12): a white grouped list, a quiet link and a red note.
 
-/// A white rounded card holding rows, with a thin line between them, as in
-/// iOS Settings.
+/// Rows with a thin line between them: in a white rounded card, as in iOS
+/// Settings, or [PhoneListCard.plain] on the page itself, from margin to
+/// margin (Figma `1875:2`).
 class PhoneListCard extends StatelessWidget {
-  const PhoneListCard({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 18)});
+  const PhoneListCard({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 18)}) : plain = false;
+
+  /// No box: the rows stand on the page and start and end with its margin.
+  const PhoneListCard.plain({super.key, required this.children}) : padding = EdgeInsets.zero, plain = true;
 
   final List<Widget> children;
+  final bool plain;
 
   /// Around the rows; a row that reacts to taps fills the width itself.
   final EdgeInsets padding;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: JitanColors.surface,
-    borderRadius: BorderRadius.circular(18),
-    clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) => plain ? _PlainRows(child: _rows()) : _rows();
+
+  Widget _rows() => Material(
+    color: plain ? Colors.transparent : JitanColors.surface,
+    borderRadius: plain ? null : BorderRadius.circular(18),
+    clipBehavior: plain ? Clip.none : Clip.antiAlias,
     child: Padding(
       padding: padding,
       child: Column(
@@ -32,8 +39,8 @@ class PhoneListCard extends StatelessWidget {
                 height: 1,
                 thickness: 1,
                 color: JitanColors.inputBorder,
-                indent: (PhoneListRow.inset - padding.left).clamp(0, PhoneListRow.inset),
-                endIndent: (PhoneListRow.inset - padding.right).clamp(0, PhoneListRow.inset),
+                indent: plain ? 0 : (PhoneListRow.inset - padding.left).clamp(0, PhoneListRow.inset),
+                endIndent: plain ? 0 : (PhoneListRow.inset - padding.right).clamp(0, PhoneListRow.inset),
               ),
             child,
           ],
@@ -41,6 +48,16 @@ class PhoneListCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Tells the rows under it that they stand on the page, not in a card.
+class _PlainRows extends InheritedWidget {
+  const _PlainRows({required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_PlainRows>() != null;
+
+  @override
+  bool updateShouldNotify(_PlainRows old) => false;
 }
 
 /// A row of a [PhoneListCard] that reacts to a tap: a title (with a small
@@ -75,7 +92,7 @@ class PhoneListRow extends StatelessWidget {
   /// Read out as selected (a checked choice).
   final bool selected;
 
-  /// The room left and right of a row's text.
+  /// The room left and right of a row's text in a card; none on the page.
   static const inset = 18.0;
 
   @override
@@ -87,7 +104,7 @@ class PhoneListRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 52),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: inset, vertical: 13),
+          padding: EdgeInsets.symmetric(horizontal: _PlainRows.of(context) ? 0 : inset, vertical: 13),
           child: Row(
             spacing: 12,
             children: [

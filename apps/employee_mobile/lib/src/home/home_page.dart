@@ -14,6 +14,7 @@ class HomePage extends StatelessWidget {
     super.key,
     required this.navBar,
     required this.onRefresh,
+    this.above,
     this.title,
     this.subtitle,
     this.subtitleSpan,
@@ -27,6 +28,9 @@ class HomePage extends StatelessWidget {
 
   final Widget navBar;
   final Future<void> Function() onRefresh;
+
+  /// Above the title: the initials on Profile.
+  final Widget? above;
   final String? title;
   final String? subtitle;
 
@@ -95,6 +99,7 @@ class HomePage extends StatelessWidget {
       children: [
         const Align(alignment: Alignment.centerLeft, child: JitanWordmark()),
         const SizedBox(height: 24),
+        if (above case final above?) ...[Align(alignment: Alignment.centerLeft, child: above), const SizedBox(height: 16)],
         if (title case final title?) Semantics(header: true, child: Text(title, style: JitanMobileTextStyles.pageTitle)),
         if (subtitleSpan case final span?) ...[
           const SizedBox(height: 8),

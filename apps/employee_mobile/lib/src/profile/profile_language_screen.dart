@@ -82,8 +82,7 @@ class _ProfileLanguageScreenState extends State<ProfileLanguageScreen> {
       subtitle: context.t(EmployeeTextKeys.profileLanguageText),
       bottomBar: widget.bottomBar,
       children: [
-        PhoneListCard(
-          padding: EdgeInsets.zero,
+        PhoneListCard.plain(
           children: [
             for (final language in _languages)
               PhoneListRow(

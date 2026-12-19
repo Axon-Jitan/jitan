@@ -95,8 +95,7 @@ class _RegistrationMethodScreenState extends State<RegistrationMethodScreen> {
     ),
     bottomBar: widget.bottomBar,
     children: [
-      PhoneListCard(
-        padding: EdgeInsets.zero,
+      PhoneListCard.plain(
         children: [
           _option(context, RegistrationMethod.automatic, EmployeeTextKeys.methodAutomaticTitle, EmployeeTextKeys.methodAutomaticText),
           _option(context, RegistrationMethod.qr, EmployeeTextKeys.methodQrTitle, EmployeeTextKeys.methodQrText),

@@ -108,7 +108,7 @@ class PhoneStepPage extends StatelessWidget {
                       ),
                     ),
                     if (subtitle case final subtitle?) ...[
-                      SizedBox(height: large ? 10 : 6),
+                      SizedBox(height: large ? 10 : 8),
                       Text(subtitle, style: JitanMobileTextStyles.pageSubtitle),
                     ],
                     SizedBox(height: contentGap),

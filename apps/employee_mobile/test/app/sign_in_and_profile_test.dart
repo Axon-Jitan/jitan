@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:employee_mobile/src/app/employee_app.dart';
+import 'package:employee_mobile/src/widgets/phone_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -223,7 +224,7 @@ void main() {
       expect(h.server.password, _password);
     });
 
-    testWidgets('Profile is a tab: each row shows its value (Figma 1611:4)', (tester) async {
+    testWidgets('Profile is a tab: each row shows its value (Figma 1875:4)', (tester) async {
       await startApp(tester);
       await signIn(tester);
       await tap(tester, find.text('Profile'));
@@ -233,6 +234,14 @@ void main() {
       expect(find.text('In the app'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
+      // The initials on a white disc above the name; the rows stand on the
+      // page from margin to margin, not in a white card (Figma 1875:4).
+      expect(find.text('DS'), findsOneWidget);
+      expect(tester.getBottomLeft(find.text('DS')).dy, lessThan(tester.getTopLeft(find.text('Disan Ssebowa')).dy));
+      final list = tester.widget<PhoneListCard>(find.byType(PhoneListCard));
+      expect(list.plain, isTrue);
+      expect(tester.getTopLeft(find.text('Registration method')).dx, 24);
+      expect(tester.getTopLeft(find.text('Sign out')).dx, 24);
 
       await tap(tester, find.text('Home'));
       expect(find.text('Disan Ssebowa'), findsNothing);

@@ -643,6 +643,14 @@ start your day" before the day started, "to finish your day" while working, and 
 sentence otherwise. While it loads the face holds a grey square, and without a QR (none yet,
 or not loaded) the three corner squares of a QR in light grey, so every state has one shape.
 
+**Profile (product owner, 2026-12-19; Figma `1875:2`).** Profile and its pages Registration
+method, Location access and Language show their lists as plain rows on the page, from margin
+to margin with a thin line between them; the white boxes are gone (`PhoneListCard.plain`).
+Profile has the employee's initials on a white disc above the name, the one white shape on the
+page, and "Sign out" as a plain dark line under the rows. 8 under a title on every page with a
+back button (the sign-in and setup pages too, 2 more than before), 24 between blocks. Change
+password keeps its fields and the Sign out sheet is as it was.
+
 ---
 
 ## 21. Employee Personal QR

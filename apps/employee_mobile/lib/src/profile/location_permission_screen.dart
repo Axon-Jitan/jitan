@@ -109,19 +109,17 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
       link: status != null && status.allowed ? PhoneQuietLink(label: settings, onPressed: widget.permissions.openSettings) : null,
       bottomBar: widget.bottomBar,
       children: [
-        PhoneListCard(
-          padding: EdgeInsets.zero,
+        PhoneListCard.plain(
           children: [
             _row(context, EmployeeTextKeys.locationRow, status?.whileInUse, _changeLocation),
             _row(context, EmployeeTextKeys.locationWhileClosed, status?.always, _changeWhileClosed),
           ],
         ),
         if (problem != null) ...[const SizedBox(height: 12), Text(context.t(problem), style: JitanMobileTextStyles.detail)],
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         Text(context.t(EmployeeTextKeys.locationHowTitle), style: JitanMobileTextStyles.label),
         const SizedBox(height: 8),
-        PhoneListCard(
-          padding: EdgeInsets.zero,
+        PhoneListCard.plain(
           children: [
             _use(context, EmployeeTextKeys.locationUseEventsTitle, EmployeeTextKeys.locationUseEventsText),
             _use(context, EmployeeTextKeys.locationUseNoTrackingTitle, EmployeeTextKeys.locationUseNoTrackingText),

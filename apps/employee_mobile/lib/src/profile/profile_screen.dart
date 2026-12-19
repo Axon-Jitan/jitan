@@ -16,9 +16,9 @@ import 'profile_language_screen.dart';
 import 'registration_method_screen.dart';
 import 'sign_out_sheet.dart';
 
-/// The Profile tab (Figma `1611:4`, 2026-11-13): the employee's name and
-/// code as the title, one list whose rows show their value as in iPhone
-/// Settings, and Sign out, which asks in a sheet. Pages opened from here
+/// The Profile tab (Figma `1875:4`, 2026-12-19): the employee's initials on
+/// a white disc, their name and code as the title, plain rows that show
+/// their value as in iPhone Settings, and Sign out, which asks in a sheet. Pages opened from here
 /// keep the tab bar.
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key, required this.profile, required this.bottomBar});
@@ -123,12 +123,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return HomePage(
       navBar: widget.bottomBar,
       onRefresh: _load,
+      above: account == null ? null : _Initials(of: name.isEmpty ? account.code : name),
       title: account == null ? context.t(EmployeeTextKeys.profileTitle) : (name.isEmpty ? account.code : name),
       subtitle: account == null ? null : [account.code, ...account.companies].join(' · '),
       note: _passwordChanged ? _Toast(text: context.t(EmployeeTextKeys.profilePasswordChanged)) : null,
       children: [
-        PhoneListCard(
-          padding: EdgeInsets.zero,
+        PhoneListCard.plain(
           children: [
             PhoneListRow(
               title: context.t(EmployeeTextKeys.profileMethodTitle),
@@ -162,24 +162,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
             PhoneListRow(title: context.t(EmployeeTextKeys.profilePasswordRow), titleStyle: row, trailing: const PhoneChevron(), onTap: _changePassword),
           ],
         ),
-        const SizedBox(height: 10),
+        // The button is a full touch target, so less is left to make the
+        // 24 between the blocks.
+        const SizedBox(height: 11),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: _signOut,
             style: TextButton.styleFrom(
-              foregroundColor: JitanColors.inkMuted,
+              foregroundColor: JitanColors.ink,
               minimumSize: const Size(44, 44),
               padding: EdgeInsets.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
               context.t(EmployeeTextKeys.profileSignOut),
-              style: JitanMobileTextStyles.rowText.copyWith(color: JitanColors.inkMuted, fontWeight: FontWeight.w500),
+              style: JitanMobileTextStyles.rowText,
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The first letters of the name on a white disc: the one white shape on
+/// the page, as Home's clock and My QR's face. The name itself is the title
+/// under it, so a screen reader skips it.
+class _Initials extends StatelessWidget {
+  const _Initials({required this.of});
+
+  /// The name, or the employee code when there is none.
+  final String of;
+
+  static const _size = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = of.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return const SizedBox.shrink();
+    final letters = words.length > 1 ? '${words.first.characters.first}${words.last.characters.first}' : words.first.characters.take(2).toString();
+    return ExcludeSemantics(
+      child: Container(
+        width: _size,
+        height: _size,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: JitanColors.surface, shape: BoxShape.circle),
+        child: Text(letters.toUpperCase(), style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 22)),
+      ),
     );
   }
 }
