@@ -635,6 +635,14 @@ ring and number; what is still to come is only its number. The legend is gone: e
 needs the employee is a row to tap under the month ("Wednesday 21 · Finish missing"), and
 there is none when nothing needs them.
 
+**My QR (product owner, 2026-12-19; Figma `1872:2`).** The QR sits on a white face from margin
+to margin, as Home's clock sits on its white disc, with the name and employee code centred
+under it; the two stand in the middle of the room between the title and the tab bar, so no
+empty block is left under the code. The line under the title says what a scan does now: "to
+start your day" before the day started, "to finish your day" while working, and the general
+sentence otherwise. While it loads the face holds a grey square, and without a QR (none yet,
+or not loaded) the three corner squares of a QR in light grey, so every state has one shape.
+
 ---
 
 ## 21. Employee Personal QR

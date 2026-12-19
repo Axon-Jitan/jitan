@@ -738,6 +738,8 @@ const builtInEnglish = <String, String>{
   'qr.none.text': 'Ask HR to create one for you. Until then, register your time in the app.',
   'qr.failed.title': 'Your QR couldn’t be loaded',
   'qr.text': 'Show it at a Jitan Terminal when you arrive and when you leave.',
+  'qr.text.start': 'Show it at a Jitan Terminal to start your day.',
+  'qr.text.finish': 'Show it at a Jitan Terminal to finish your day.',
   'qr.semantics': 'Your QR code for the Jitan Terminal',
   'nav.home': 'Home',
   'nav.profile': 'Profile',

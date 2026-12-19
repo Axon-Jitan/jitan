@@ -256,7 +256,16 @@ class _HomeScreenState extends State<HomeScreen> {
       breakdown: _activity.activity.enabled ? _activity.activity.breakdown : null,
       initialView: _periodView,
     ),
-    2 => MyQrScreen(meApi: widget.meApi, account: _account, onSessionEnded: widget.onSessionEnded, bottomBar: _navBar(context)),
+    2 => MyQrScreen(
+      meApi: widget.meApi,
+      account: _account,
+      onSessionEnded: widget.onSessionEnded,
+      phase: switch (_today.state) {
+        TodayLoaded(:final day) => TodayController.phaseOf(day),
+        _ => null,
+      },
+      bottomBar: _navBar(context),
+    ),
     3 => ProfileScreen(profile: widget.profileFor(_account), bottomBar: _navBar(context)),
     _ => HomeTodayView(
       today: _today,

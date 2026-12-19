@@ -302,6 +302,8 @@ abstract final class EmployeeTextKeys {
   static const qrNoneText = 'qr.none.text';
   static const qrFailedTitle = 'qr.failed.title';
   static const qrText = 'qr.text';
+  static const qrTextStart = 'qr.text.start';
+  static const qrTextFinish = 'qr.text.finish';
   static const qrSemantics = 'qr.semantics';
   static const navHome = 'nav.home';
   static const navProfile = 'nav.profile';
