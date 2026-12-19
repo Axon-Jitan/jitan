@@ -1,6 +1,7 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/period/day_clock.dart';
 import 'package:employee_mobile/src/period/day_total.dart';
+import 'package:employee_mobile/src/period/period_month.dart';
 import 'package:employee_mobile/src/period/period_widgets.dart';
 import 'package:employee_mobile/src/today/entry_clock.dart';
 import 'package:employee_mobile/src/widgets/day_split_bar.dart';
@@ -255,17 +256,60 @@ void main() {
     expect(find.text('Automatically'), findsNWidgets(2));
   });
 
-  testWidgets('this month: registered and planned, the calendar and its legend', (tester) async {
+  testWidgets('this month: the total with how far the month is, a ring on the days with time, and a row per day that needs you (Figma 1869:2)', (tester) async {
+    completeTuesday();
+    missingFinishYesterday();
     await startApp(tester);
     await tap(tester, 'Period');
     await view(tester, 'Month');
 
     expect(find.text('October 2026'), findsOneWidget);
-    expect(find.text('Planned'), findsWidgets);
-    expect(find.text('Registered'), findsOneWidget);
-    expect(find.text('176h'), findsOneWidget, reason: '22 weekdays × 8h');
-    expect(find.text('Needs you'), findsOneWidget);
+    expect(find.text('Registered this month'), findsOneWidget);
+    expect(find.text('of 176h planned'), findsOneWidget, reason: '22 weekdays × 8h');
+    final total = tester.widget<DayTotal>(find.byType(DayTotal));
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value, total.progress);
+    expect(total.progress, inExclusiveRange(0, 1));
     expect(find.text('31'), findsOneWidget);
+
+    final calendar = tester.widget<PeriodMonthCalendar>(find.byType(PeriodMonthCalendar));
+    MyPeriodDay day(int d) => calendar.days.firstWhere((x) => x.date.day == d);
+    expect(calendar.markOf(day(22)), MonthDayMark.today);
+    expect(calendar.markOf(day(21)), MonthDayMark.needsYou);
+    expect(calendar.markOf(day(20)), MonthDayMark.worked);
+    expect(calendar.markOf(day(23)), MonthDayMark.plain, reason: 'still to come: only its number');
+    BoxDecoration ring(String d) => tester
+        .widget<Container>(find.ancestor(of: find.descendant(of: find.byType(PeriodMonthCalendar), matching: find.text(d)), matching: find.byType(Container)).first)
+        .decoration! as BoxDecoration;
+    expect(ring('22').color, JitanColors.ink, reason: 'today is the dark disc');
+    expect((ring('21').border! as Border).top.color, JitanColors.warning);
+    expect((ring('20').border! as Border).top.color, JitanColors.ink);
+    expect((ring('23').border, ring('23').color), (null, null));
+
+    // No legend: the amber day is a row to tap, and opens its day.
+    expect(find.text('Needs you'), findsNothing);
+    expect(find.text('Wednesday 21'), findsOneWidget);
+    expect(find.descendant(of: find.byType(PeriodNeedsYou), matching: find.text('Finish missing')), findsOneWidget);
+    await tap(tester, 'Wednesday 21');
+    expect(find.text('Your finish time is missing.'), findsOneWidget);
+  });
+
+  testWidgets('Day, Week and Month are plain words; the chosen one is dark with the line under it', (tester) async {
+    await startApp(tester);
+    await tap(tester, 'Period');
+    TextStyle style(String name) => tester.widget<Text>(find.descendant(of: find.byType(PeriodViewSwitch), matching: find.text(name))).style!;
+    Rect word(String name) => tester.getRect(find.descendant(of: find.byType(PeriodViewSwitch), matching: find.text(name)));
+    Rect line() => tester.getRect(find.descendant(of: find.byType(PeriodViewSwitch), matching: find.byType(AnimatedPositioned)));
+    expect((style('Day').color, style('Day').fontWeight), (JitanColors.ink, FontWeight.w600));
+    expect(style('Month').color, JitanColors.inkMuted);
+    expect((line().left, line().width), (word('Day').left, word('Day').width));
+    final before = word('Month');
+
+    await view(tester, 'Month');
+    expect(style('Month').color, JitanColors.ink);
+    expect(style('Day').color, JitanColors.inkMuted);
+    expect((line().left, line().width), (word('Month').left, word('Month').width), reason: 'the line went to the chosen word');
+    expect(word('Month'), before, reason: 'the words stay where they are');
+    expect(tester.getSize(find.byType(PeriodViewSwitch)).height, greaterThanOrEqualTo(44), reason: 'a full touch target');
   });
 
   testWidgets('a missing finish yesterday: the day offers to add it, on a page; it goes to HR', (tester) async {

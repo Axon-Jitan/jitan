@@ -625,6 +625,16 @@ clock on top of the day's page, and amber in Home's "08:00 – 16:30". Red stays
 Every day clock sits on top, under the day's line: the moving ones of a missing time and of
 a day with nothing registered too.
 
+**The month, and Period's switch (product owner, 2026-12-19; Figma `1869:2`).** Day, Week and
+Month are plain words on the page: the chosen one dark with a short dark line under it, which
+slides to the word that is tapped, and one thin line under the row; the grey pill is gone. The
+month shows its total on the page with a thin line of how far the month is and "of 176h
+planned" under it. The calendar has no box: a thin ring only on the days with time, so the
+month fills as it goes; today is the one dark disc; a day that needs the employee has an amber
+ring and number; what is still to come is only its number. The legend is gone: each day that
+needs the employee is a row to tap under the month ("Wednesday 21 · Finish missing"), and
+there is none when nothing needs them.
+
 ---
 
 ## 21. Employee Personal QR

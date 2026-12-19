@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
@@ -12,7 +11,10 @@ import 'period_text.dart';
 // The pieces of Period in the calm phone style (Figma `1595:577`,
 // 2026-11-13).
 
-/// Day | Week | Month, as an iOS segmented control.
+/// Day | Week | Month as plain words on the page (product owner,
+/// 2026-12-19; Figma `1869:2`): the chosen one dark with a short dark line
+/// under it, which slides to the word that is tapped; one thin line under
+/// the row. No box.
 class PeriodViewSwitch extends StatelessWidget {
   const PeriodViewSwitch({super.key, required this.view, required this.onSelected});
 
@@ -25,78 +27,75 @@ class PeriodViewSwitch extends StatelessWidget {
     PeriodView.month => EmployeeTextKeys.periodViewMonth,
   });
 
+  /// A full touch target; the words stand at its bottom, on the line.
+  static const _height = 44.0;
+  static const _between = 28.0;
+  static const _slide = Duration(milliseconds: 220);
+
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(3),
-    decoration: BoxDecoration(color: JitanColors.inputFill, borderRadius: BorderRadius.circular(12)),
-    child: Row(
-      spacing: 2,
-      children: [
-        for (final v in PeriodView.values)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: v == view,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onSelected(v),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: v == view ? JitanColors.surface : null,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: v == view ? const [BoxShadow(color: Color(0x0F000000), blurRadius: 3, offset: Offset(0, 1))] : null,
-                  ),
-                  child: Text(
-                    label(context, v),
-                    style: JitanMobileTextStyles.rowTitle.copyWith(
-                      fontSize: 14,
-                      fontWeight: v == view ? FontWeight.w600 : FontWeight.w500,
-                      color: v == view ? JitanColors.ink : JitanColors.inkMuted,
+  Widget build(BuildContext context) {
+    final chosen = JitanMobileTextStyles.rowTitle.copyWith(fontSize: 16, height: 22 / 16);
+    final other = chosen.copyWith(fontWeight: FontWeight.w500, color: JitanColors.inkMuted);
+    // Each word keeps the room of its bold form, so nothing moves when the
+    // choice changes; the line under it is as wide as the word.
+    final scaler = MediaQuery.textScalerOf(context);
+    final widths = [
+      for (final v in PeriodView.values)
+        (TextPainter(
+          text: TextSpan(text: label(context, v), style: chosen),
+          textDirection: Directionality.of(context),
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout()).width.ceilToDouble(),
+    ];
+    final index = PeriodView.values.indexOf(view);
+    var left = 0.0;
+    for (var i = 0; i < index; i++) {
+      left += widths[i] + _between;
+    }
+    return SizedBox(
+      height: _height,
+      child: Stack(
+        children: [
+          const Positioned(left: 0, right: 0, bottom: 0, height: 1, child: ColoredBox(color: JitanColors.inputBorder)),
+          Row(
+            children: [
+              for (final (i, v) in PeriodView.values.indexed)
+                Semantics(
+                  button: true,
+                  selected: v == view,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onSelected(v),
+                    child: Container(
+                      height: _height,
+                      width: widths[i] + (i == PeriodView.values.length - 1 ? 0 : _between),
+                      alignment: Alignment.bottomLeft,
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: SizedBox(
+                        width: widths[i],
+                        child: Text(label(context, v), maxLines: 1, softWrap: false, textAlign: TextAlign.center, style: v == view ? chosen : other),
+                      ),
                     ),
                   ),
                 ),
-              ),
+            ],
+          ),
+          AnimatedPositioned(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : _slide,
+            curve: Curves.easeOutCubic,
+            left: left,
+            width: widths[index],
+            bottom: 0,
+            height: 2,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(color: JitanColors.ink, borderRadius: BorderRadius.all(Radius.circular(1))),
             ),
           ),
-      ],
-    ),
-  );
-}
-
-/// Two totals side by side ("Registered 15h 30m · Planned 176h").
-class PeriodPairCard extends StatelessWidget {
-  const PeriodPairCard({super.key, required this.items});
-
-  final List<(String label, String value)> items;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(20)),
-    child: Row(
-      spacing: 16,
-      children: [
-        for (final (label, value) in items)
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Text(label, style: JitanMobileTextStyles.label),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(value, style: JitanMobileTextStyles.hero.copyWith(fontSize: 34, letterSpacing: -1)),
-                ),
-              ],
-            ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// A day's timeline with its stamps: the time, a dot on a line, the title
@@ -261,124 +260,6 @@ class PeriodDayList extends StatelessWidget {
             ),
           ),
         ],
-      ],
-    );
-  }
-}
-
-/// The month (Figma `1595:152`): Monday first, today a dark circle,
-/// weekends lighter, and a dot under each day: dark worked, amber needs
-/// you, grey planned.
-class PeriodMonthCalendar extends StatelessWidget {
-  const PeriodMonthCalendar({super.key, required this.days, required this.today, required this.onOpen});
-
-  final List<MyPeriodDay> days;
-  final DateTime today;
-  final ValueChanged<MyPeriodDay> onOpen;
-
-  static Color? dotOf(MyPeriodDay d) => switch (d) {
-    _ when d.needsAttention => JitanColors.warning,
-    _ when (d.registeredMinutes ?? 0) > 0 => JitanColors.ink,
-    _ when d.plannedMinutes != null => JitanColors.radioIdle,
-    _ => null,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final lead = days.first.date.weekday - 1;
-    final cells = <Widget>[for (var i = 0; i < lead; i++) const SizedBox.shrink(), for (final d in days) _cell(context, d)];
-    while (cells.length % 7 != 0) {
-      cells.add(const SizedBox.shrink());
-    }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
-      decoration: BoxDecoration(color: JitanColors.surface, borderRadius: BorderRadius.circular(18)),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              for (var w = 1; w <= 7; w++)
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      context.t(CommonTextKeys.weekdayShort[w - 1]).characters.first,
-                      style: JitanMobileTextStyles.label.copyWith(fontSize: 12),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          for (var row = 0; row < cells.length ~/ 7; row++)
-            Row(
-              children: [for (var c = 0; c < 7; c++) Expanded(child: SizedBox(height: 46, child: cells[row * 7 + c]))],
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _cell(BuildContext context, MyPeriodDay d) {
-    final isToday = d.date == today;
-    final weekend = d.date.weekday >= DateTime.saturday;
-    final dot = dotOf(d);
-    return InkWell(
-      onTap: () => onOpen(d),
-      customBorder: const CircleBorder(),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: 3,
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: isToday ? const BoxDecoration(color: JitanColors.ink, shape: BoxShape.circle) : null,
-            child: Text(
-              '${d.date.day}',
-              style: JitanMobileTextStyles.rowText.copyWith(
-                color: isToday ? JitanColors.surface : (weekend ? JitanColors.radioBorder : JitanColors.ink),
-                fontWeight: isToday ? FontWeight.w600 : null,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          Container(
-            width: 5,
-            height: 5,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// "● Worked ● Needs you ● Planned".
-class PeriodLegend extends StatelessWidget {
-  const PeriodLegend({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget item(Color fill, String key) => Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 6,
-      children: [
-        Container(
-          width: 6,
-          height: 6,
-          decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
-        ),
-        Text(context.t(key), style: JitanMobileTextStyles.detail.copyWith(fontSize: 12)),
-      ],
-    );
-    return Wrap(
-      spacing: 16,
-      runSpacing: 6,
-      children: [
-        item(JitanColors.ink, EmployeeTextKeys.periodLegendWorked),
-        item(JitanColors.warning, EmployeeTextKeys.periodLegendAttention),
-        item(JitanColors.radioIdle, EmployeeTextKeys.periodLegendPlanned),
       ],
     );
   }

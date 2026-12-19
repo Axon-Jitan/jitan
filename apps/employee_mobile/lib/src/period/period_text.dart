@@ -14,6 +14,9 @@ abstract final class PeriodText {
   static String dayMonth(BuildContext context, DateTime d) =>
       '${context.t(CommonTextKeys.weekdayLong[d.weekday - 1])} ${d.day} ${_month(context, d)}';
 
+  /// "Wednesday 21".
+  static String weekdayDay(BuildContext context, DateTime d) => '${context.t(CommonTextKeys.weekdayLong[d.weekday - 1])} ${d.day}';
+
   /// "Tuesday, 6 October 2026".
   static String fullDate(BuildContext context, DateTime d) => '${dayMonth(context, d)} ${d.year}';
 

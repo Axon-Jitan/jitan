@@ -14,6 +14,7 @@ import '../widgets/week_rings.dart';
 import 'day_details_screen.dart';
 import 'day_total.dart';
 import 'period_controller.dart';
+import 'period_month.dart';
 import 'period_stamps.dart';
 import 'period_text.dart';
 import 'period_widgets.dart';
@@ -116,7 +117,7 @@ class _PeriodScreenState extends State<PeriodScreen> {
         },
         children: [
           PeriodViewSwitch(view: _controller.view, onSelected: _controller.select),
-          SizedBox(height: _controller.view == PeriodView.month ? 16 : 24),
+          const SizedBox(height: 24),
           ...switch (_controller.state) {
             PeriodDayLoaded(:final today) => _day(context, today),
             PeriodRangeLoaded(:final period) => _controller.view == PeriodView.week ? _week(context, period) : _month(context, period),
@@ -200,15 +201,16 @@ class _PeriodScreenState extends State<PeriodScreen> {
     ),
   ];
 
-  /// This month: registered and planned, and the calendar.
+  /// This month (Figma `1869:2`): the total with how far the month is, the
+  /// calendar, and a row per day that needs the employee.
   List<Widget> _month(BuildContext context, MyPeriod period) => [
-    PeriodPairCard(
-      items: [
-        (context.t(EmployeeTextKeys.periodMonthRegistered), PeriodText.duration(context, period.registeredMinutes)),
-        (context.t(EmployeeTextKeys.periodMonthPlanned), PeriodText.hours(context, period.plannedMinutes)),
-      ],
+    DayTotal(
+      label: context.t(EmployeeTextKeys.periodMonthRegisteredThis),
+      value: PeriodText.duration(context, period.registeredMinutes),
+      progress: period.plannedMinutes > 0 ? period.registeredMinutes / period.plannedMinutes : null,
+      line: context.t(EmployeeTextKeys.periodMonthOfPlanned, args: {'hours': PeriodText.hours(context, period.plannedMinutes)}),
     ),
-    const SizedBox(height: 12),
+    const SizedBox(height: 24),
     PeriodMonthCalendar(
       days: period.days,
       today: _controller.today,
@@ -216,7 +218,9 @@ class _PeriodScreenState extends State<PeriodScreen> {
         if (!d.date.isAfter(_controller.today)) _open(d.date);
       },
     ),
-    const SizedBox(height: 12),
-    const PeriodLegend(),
+    if (PeriodNeedsYou.of(period.days).isNotEmpty) ...[
+      const SizedBox(height: 24),
+      PeriodNeedsYou(days: period.days, onOpen: (d) => _open(d.date)),
+    ],
   ];
 }

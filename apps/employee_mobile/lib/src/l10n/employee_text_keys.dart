@@ -259,11 +259,9 @@ abstract final class EmployeeTextKeys {
   static const periodRegistered = 'period.registered';
   static const periodNothingToday = 'period.nothingToday';
   static const periodWeekNone = 'period.week.none';
-  static const periodMonthPlanned = 'period.month.planned';
+  static const periodMonthRegisteredThis = 'period.month.registeredThis';
+  static const periodMonthOfPlanned = 'period.month.ofPlanned';
   static const periodMonthRegistered = 'period.month.registered';
-  static const periodLegendWorked = 'period.legend.worked';
-  static const periodLegendPlanned = 'period.legend.planned';
-  static const periodLegendAttention = 'period.legend.attention';
   static const periodHours = 'period.hours';
   static const periodDayPrevious = 'period.day.previous';
   static const periodDayNext = 'period.day.next';
