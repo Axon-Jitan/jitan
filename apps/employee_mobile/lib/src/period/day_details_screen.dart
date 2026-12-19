@@ -19,9 +19,10 @@ import 'period_widgets.dart';
 /// the previous and next day (a swipe on the day does the same, as in Apple
 /// Health), the line under it, the total on the page with how it splits,
 /// and the timeline with its stamps. A day with a missing start or finish
-/// offers to add it, and a day with little to show has a small moving
-/// clock in the room that is left ([DayClock]). A day whose time waits for
-/// HR shows that time in grey and a still clock (Figma `1860:2`).
+/// offers to add it. A day with little to show has a small clock under
+/// that line ([DayClock]): moving when a time is missing or nothing is
+/// registered, still when a time waits for HR, shown in grey (Figma
+/// `1860:2`).
 class DayDetailsScreen extends StatefulWidget {
   const DayDetailsScreen({
     super.key,
@@ -143,18 +144,14 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
                       if (speed < 0 && _canGoForward) _step(1);
                       if (speed > 0 && !_loading) _step(-1);
                     },
-                    child: CustomScrollView(
-                      slivers: [
-                        SliverToBoxAdapter(child: _content(context)),
-                        if (_clock() case final clock?)
-                          SliverFillRemaining(
-                            hasScrollBody: false,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              child: Center(child: clock),
-                            ),
-                          ),
-                      ],
+                    // The whole room takes the swipe, also under a short day.
+                    child: LayoutBuilder(
+                      builder: (context, room) => SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: room.maxHeight),
+                          child: _content(context),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -175,15 +172,14 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
     );
   }
 
-  /// The moving clock of a day with little to show: nothing registered, or
-  /// a time missing whose other end and planned time are known.
-  Widget? _clock() {
-    if (_loading || _failure != null) return null;
-    final day = _day;
+  /// The clock on top of a day with little to show (product owner,
+  /// 2026-12-19): moving when nothing is registered or a time is missing
+  /// whose other end and planned time are known, still when a time waits
+  /// for HR.
+  static Widget? _clock(MyPeriodDay? day) {
     final record = day?.day;
     if (day == null || record == null || record.status == TimeRecordStatus.noRegistration) return const DayClock.nothing();
-    // A day that waits for HR has its clock on top ([_waitingClock]).
-    if (record.pending.isNotEmpty) return null;
+    if (record.pending.isNotEmpty) return _waitingClock(record);
     final plannedStart = HomeClock.minutesOf(day.scheduledStart), plannedFinish = HomeClock.minutesOf(day.scheduledFinish);
     switch (record.status) {
       case TimeRecordStatus.missingFinish:
@@ -199,11 +195,9 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
     }
   }
 
-  /// The still clock of a day whose time waits for HR, on top of the page
-  /// (product owner, 2026-12-19): the day as sent, both ends known, the dot
-  /// at the time that waits (the finish when both do).
-  static Widget? _waitingClock(TimeRecordDay? record) {
-    if (record == null || record.pending.isEmpty) return null;
+  /// The day as sent, both ends known, the dot at the time that waits (the
+  /// finish when both do).
+  static Widget? _waitingClock(TimeRecordDay record) {
     final start = shownTime(record, RegistrationBoundary.start), finish = shownTime(record, RegistrationBoundary.finish);
     final from = HomeClock.minutesOf(start.local), to = HomeClock.minutesOf(finish.local);
     if (from == null || to == null || to <= from) return null;
@@ -276,7 +270,7 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
           textAlign: TextAlign.center,
           style: JitanMobileTextStyles.pageSubtitle.copyWith(color: needsYou ? JitanColors.warning : null),
         ),
-        if (_waitingClock(record) case final clock?) ...[const SizedBox(height: 24), Center(child: clock)],
+        if (_clock(day) case final clock?) ...[const SizedBox(height: 24), Center(child: clock)],
         if (!nothing) ...[
           const SizedBox(height: 24),
           DayTotal(

@@ -5,7 +5,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../home/home_clock.dart';
 
-/// The small moving clock of a day that has little to show (product owner,
+/// The small clock on top of a day that has little to show (product owner,
 /// 2026-12-19; Figma `1854:302`, `1854:367`): Home's clock face without
 /// hands, drawn by the app.
 ///

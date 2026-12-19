@@ -278,14 +278,17 @@ void main() {
     expect(find.text('Not counted yet'), findsOneWidget);
     expect(find.text('Started 08:00 · planned finish 16:30'), findsOneWidget);
     expect(find.text('Break · 30 min'), findsNothing, reason: 'the break counts once the day has a finish');
-    // The room that is left: the clock, from the start towards the planned
+    // On top, under the line: the clock, from the start towards the planned
     // finish, the amber dot where the finish should be (Figma 1854:302).
     final clock = tester.widget<DayClock>(find.byType(DayClock));
     expect((clock.from, clock.to, clock.missing), (8 * 60.0, 16.5 * 60, 16.5 * 60));
     expect(tester.hasRunningAnimations, isTrue);
     expect(
       tester.getCenter(find.byType(DayClock)).dy,
-      inExclusiveRange(tester.getBottomLeft(find.text('In the app')).dy, tester.getTopLeft(find.text('Add your finish time')).dy),
+      inExclusiveRange(
+        tester.getBottomLeft(find.text('Your finish time is missing.')).dy,
+        tester.getTopLeft(find.text('Not counted yet')).dy,
+      ),
     );
     await tap(tester, 'Add your finish time');
 
@@ -399,12 +402,12 @@ void main() {
     await tap(tester, 'Wed 21');
     expect(find.text('Wednesday 21 October'), findsOneWidget);
 
-    await tester.fling(find.byType(CustomScrollView).last, const Offset(300, 0), 1000);
+    await tester.fling(find.byType(SingleChildScrollView).last, const Offset(300, 0), 1000);
     await settle(tester);
     expect(find.text('Tuesday 20 October'), findsOneWidget, reason: 'swiping right: the day before');
 
     for (var i = 0; i < 3; i++) {
-      await tester.fling(find.byType(CustomScrollView).last, const Offset(-300, 0), 1000);
+      await tester.fling(find.byType(SingleChildScrollView).last, const Offset(-300, 0), 1000);
       await settle(tester);
     }
     expect(find.text('Thursday 22 October'), findsOneWidget, reason: 'no swiping past today');

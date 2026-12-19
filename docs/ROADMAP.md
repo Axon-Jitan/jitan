@@ -622,6 +622,8 @@ with a thin line under it (red when the time is still to come) instead of a whit
 reason is the only field. A time sent to HR is shown until HR approves it, never as counted:
 grey in the day's timeline with "Waiting for HR" in amber, the day as sent as a still grey
 clock on top of the day's page, and amber in Home's "08:00 – 16:30". Red stays for errors.
+Every day clock sits on top, under the day's line: the moving ones of a missing time and of
+a day with nothing registered too.
 
 ---
 
