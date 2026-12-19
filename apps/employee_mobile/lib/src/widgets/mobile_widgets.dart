@@ -70,7 +70,8 @@ class PasswordField extends StatefulWidget {
     this.onChanged,
     this.autofillHints,
     this.phone = false,
-  });
+    this.lined = false,
+  }) : assert(!lined || phone, 'Only the phone look stands on a line');
 
   final TextEditingController controller;
   final String label;
@@ -87,6 +88,11 @@ class PasswordField extends StatefulWidget {
   /// 15 px text. Onboarding uses it; sign-in follows when it is redrawn.
   final bool phone;
 
+  /// The password on a thin line instead of in a white box (Figma `1877:2`,
+  /// 2026-12-19): the line turns dark where you type and red where
+  /// something is wrong. Change password uses it.
+  final bool lined;
+
   @override
   State<PasswordField> createState() => _PasswordFieldState();
 }
@@ -102,15 +108,18 @@ class _PasswordFieldState extends State<PasswordField> {
       borderSide: BorderSide(color: color, width: width),
     );
     final phone = widget.phone;
+    final lined = widget.lined;
+    UnderlineInputBorder line(Color color, double width) =>
+        UnderlineInputBorder(borderSide: BorderSide(color: color, width: width));
     final errorColor = phone ? JitanColors.error : JitanColors.errorStrong;
     final textStyle = phone ? JitanMobileTextStyles.rowText : JitanMobileTextStyles.fieldText;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(widget.label, style: phone ? JitanMobileTextStyles.label : JitanMobileTextStyles.fieldLabel),
-        SizedBox(height: phone ? 8 : 6),
+        SizedBox(height: lined ? 0 : (phone ? 8 : 6)),
         SizedBox(
-          height: phone ? 52 : 50,
+          height: lined ? 45 : (phone ? 52 : 50),
           child: TextField(
             controller: widget.controller,
             obscureText: _obscured,
@@ -125,14 +134,25 @@ class _PasswordFieldState extends State<PasswordField> {
             decoration: InputDecoration(
               hintText: widget.hint,
               hintStyle: phone ? textStyle.copyWith(color: JitanColors.inkMuted) : JitanMobileTextStyles.fieldHint,
-              filled: true,
+              filled: !lined,
               fillColor: JitanColors.surface,
-              contentPadding: EdgeInsets.symmetric(horizontal: phone ? 16 : 13, vertical: 15),
-              enabledBorder: hasError
+              contentPadding: lined
+                  ? const EdgeInsets.symmetric(vertical: 12)
+                  : EdgeInsets.symmetric(horizontal: phone ? 16 : 13, vertical: 15),
+              enabledBorder: lined
+                  ? (hasError ? line(errorColor, 1.5) : line(JitanColors.inputBorder, 1))
+                  : hasError
                   ? border(errorColor, 1.5)
                   : border(JitanColors.inputBorder, 1),
-              focusedBorder: hasError ? border(errorColor, 1.5) : border(JitanColors.ink, 1),
+              focusedBorder: lined
+                  ? (hasError ? line(errorColor, 1.5) : line(JitanColors.ink, 1))
+                  : hasError
+                  ? border(errorColor, 1.5)
+                  : border(JitanColors.ink, 1),
+              suffixIconConstraints: lined ? const BoxConstraints.tightFor(width: 44, height: 44) : null,
               suffixIcon: IconButton(
+                padding: lined ? EdgeInsets.zero : null,
+                alignment: lined ? Alignment.centerRight : Alignment.center,
                 tooltip: _obscured ? widget.showLabel : widget.hideLabel,
                 icon: Icon(
                   _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,

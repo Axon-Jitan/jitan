@@ -8,8 +8,8 @@ import '../widgets/phone_step_page.dart';
 import 'change_password_controller.dart';
 import 'profile_context.dart';
 
-/// Profile → Password (Figma `1612:364`, 2026-11-13): the current password,
-/// the new one twice, on one page. Pops `true` once the server confirmed the
+/// Profile → Password (Figma `1877:2`, 2026-12-19): the current password,
+/// the new one twice, each on a thin line, on one page. Pops `true` once the server confirmed the
 /// change; Profile then says so.
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key, required this.profile, required this.bottomBar});
@@ -91,10 +91,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         children: [
           AutofillGroup(
             child: Column(
-              spacing: 18,
+              spacing: 20,
               children: [
                 PasswordField(
                   phone: true,
+                  lined: true,
                   controller: _current,
                   label: context.t(EmployeeTextKeys.changePasswordCurrentLabel),
                   hint: context.t(EmployeeTextKeys.changePasswordCurrentHint),
@@ -106,6 +107,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
                 PasswordField(
                   phone: true,
+                  lined: true,
                   controller: _password,
                   label: context.t(EmployeeTextKeys.changePasswordLabel),
                   hint: context.t(EmployeeTextKeys.changePasswordNewHint),
@@ -122,6 +124,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 ),
                 PasswordField(
                   phone: true,
+                  lined: true,
                   controller: _confirmation,
                   label: context.t(EmployeeTextKeys.changePasswordConfirmLabel),
                   hint: context.t(EmployeeTextKeys.changePasswordConfirmHint),
@@ -135,7 +138,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 24),
           Text(context.t(EmployeeTextKeys.changePasswordNote), style: JitanMobileTextStyles.detail),
         ],
       );

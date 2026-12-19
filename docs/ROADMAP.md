@@ -649,7 +649,9 @@ to margin with a thin line between them; the white boxes are gone (`PhoneListCar
 Profile has the employee's initials on a white disc above the name, the one white shape on the
 page, and "Sign out" as a plain dark line under the rows. 8 under a title on every page with a
 back button (the sign-in and setup pages too, 2 more than before), 24 between blocks. Change
-password keeps its fields and the Sign out sheet is as it was.
+password follows (Figma `1877:2`): its three passwords stand on a thin line that turns dark
+where you type and red where something is wrong (`PasswordField.lined`); the setup, sign-in and
+recovery pages keep the white field until they are redrawn. The Sign out sheet is as it was.
 
 ---
 

@@ -183,6 +183,11 @@ void main() {
     ) async {
       await openPasswordScreen(tester);
       expect(find.text('Current password'), findsOneWidget);
+      // Each password stands on a thin line, not in a white box (Figma 1877:4).
+      for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
+        expect(field.decoration!.filled, isFalse);
+        expect(field.decoration!.enabledBorder, isA<UnderlineInputBorder>());
+      }
       final oldToken = h.store.values['session.token'];
 
       await fillChange(tester, current: _password, password: 'a brand new password');
