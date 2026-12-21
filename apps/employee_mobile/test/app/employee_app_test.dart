@@ -1,6 +1,7 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/widgets/mobile_widgets.dart';
 import 'package:employee_mobile/src/widgets/phone_widgets.dart';
+import 'package:employee_mobile/src/widgets/qr_camera_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_ui/jitan_ui.dart';
@@ -30,6 +31,11 @@ void main() {
   Future<void> scanFromJoin(WidgetTester tester) async {
     await tapText(tester, 'Scan setup QR');
     expect(find.text('Scan your setup QR'), findsOneWidget);
+    // One camera window filling the room, 16 above the camera line
+    // (Figma 1893:20).
+    final camera = tester.getRect(find.byType(QrCameraFrame));
+    expect(camera.height, greaterThan(500));
+    expect(tester.getTopLeft(find.text('Your phone asks for camera access first.')).dy - camera.bottom, 16);
     await tester.tap(find.byKey(fakeCameraKey));
     await settle(tester);
   }

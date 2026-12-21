@@ -7,7 +7,7 @@ import 'onboarding_controller.dart';
 import '../widgets/phone_step_page.dart';
 import 'qr_scanner_view.dart';
 
-/// "Scan your setup QR" (Figma `1591:33`): the camera scanner. A read QR is
+/// "Scan your setup QR" (Figma `1893:20`): the camera scanner. A read QR is
 /// checked by the server while the frame shows progress; the result is
 /// "Is this you?" or an error screen.
 class ScanScreen extends StatelessWidget {
@@ -22,14 +22,18 @@ class ScanScreen extends StatelessWidget {
     onBack: controller.busy ? null : controller.back,
     title: context.t(EmployeeTextKeys.scanTitle),
     subtitle: context.t(EmployeeTextKeys.scanText),
+    // The camera window fills the room down to the line under it.
+    fillsRoom: true,
     children: [
-      QrCameraFrame(
-        scannerView: scannerView,
-        onDetected: controller.submitQr,
-        busy: controller.busy,
-        hint: context.t(EmployeeTextKeys.scanFrameHint),
+      Expanded(
+        child: QrCameraFrame(
+          scannerView: scannerView,
+          onDetected: controller.submitQr,
+          busy: controller.busy,
+          hint: context.t(EmployeeTextKeys.scanFrameHint),
+        ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
       Text(
         context.t(EmployeeTextKeys.scanCameraNote),
         textAlign: TextAlign.center,

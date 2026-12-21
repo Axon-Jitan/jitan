@@ -118,14 +118,19 @@ class RecoverWithQrScreen extends StatelessWidget {
       onBack: controller.busy ? null : controller.back,
       title: context.t(expired ? EmployeeTextKeys.recoverExpiredTitle : EmployeeTextKeys.recoverTitle),
       subtitle: context.t(expired ? EmployeeTextKeys.recoverExpiredText : EmployeeTextKeys.recoverText),
+      // The camera window fills the room down to the line under it
+      // (Figma 1893:20).
+      fillsRoom: true,
       children: [
-        QrCameraFrame(
-          scannerView: scannerView,
-          onDetected: controller.submitRecoveryQr,
-          busy: controller.busy,
-          hint: context.t(EmployeeTextKeys.recoverScanHint),
+        Expanded(
+          child: QrCameraFrame(
+            scannerView: scannerView,
+            onDetected: controller.submitRecoveryQr,
+            busy: controller.busy,
+            hint: context.t(EmployeeTextKeys.recoverScanHint),
+          ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Semantics(
           liveRegion: true,
           child: Text(

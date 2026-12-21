@@ -17,31 +17,41 @@ class FillingIllustration extends StatelessWidget {
   Widget build(BuildContext context) => ExcludeSemantics(
     child: ClipRRect(
       borderRadius: BorderRadius.circular(24),
-      // A single-child layout, not an Image alone: the page measures this
-      // picture's height when it fills the room, and an image would answer
-      // its full 1536.
-      child: CustomSingleChildLayout(
-        delegate: const _FillLayout(),
+      child: RoomFill(
+        minHeight: minHeight,
         child: Image.asset(asset, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
       ),
     ),
   );
 }
 
-class _FillLayout extends SingleChildLayoutDelegate {
-  const _FillLayout();
+/// Takes all the room a [PhoneStepPage] with `fillsRoom` gives it. Measured,
+/// it answers [minHeight] whatever its child is (an image would answer its
+/// full size, a camera nothing), so on a small phone the page scrolls.
+class RoomFill extends StatelessWidget {
+  const RoomFill({super.key, required this.minHeight, required this.child});
+
+  final double minHeight;
+  final Widget child;
 
   @override
-  Size getSize(BoxConstraints constraints) => Size(
-    constraints.maxWidth,
-    constraints.hasBoundedHeight ? constraints.maxHeight : FillingIllustration.minHeight,
-  );
+  Widget build(BuildContext context) => CustomSingleChildLayout(delegate: _FillLayout(minHeight), child: child);
+}
+
+class _FillLayout extends SingleChildLayoutDelegate {
+  const _FillLayout(this.minHeight);
+
+  final double minHeight;
+
+  @override
+  Size getSize(BoxConstraints constraints) =>
+      Size(constraints.maxWidth, constraints.hasBoundedHeight ? constraints.maxHeight : minHeight);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints.tight(getSize(constraints));
 
   @override
-  bool shouldRelayout(_FillLayout old) => false;
+  bool shouldRelayout(_FillLayout old) => old.minHeight != minHeight;
 }
 
 /// A password field (Figma "Field / Password"): white, 50 px, radius 14,
