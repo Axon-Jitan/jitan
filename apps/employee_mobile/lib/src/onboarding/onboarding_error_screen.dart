@@ -63,7 +63,7 @@ class OnboardingErrorScreen extends StatelessWidget {
         false,
       ),
       OnboardingProblem.accountUnavailable => (
-        PhoneTone.error,
+        PhoneTone.warning,
         EmployeeTextKeys.errorUnavailableTitle,
         EmployeeTextKeys.errorUnavailableText,
         EmployeeTextKeys.errorUnavailableHelp,
