@@ -19,6 +19,7 @@ class PhoneStepPage extends StatelessWidget {
     this.step,
     this.large = false,
     this.contentGap = 24,
+    this.fillsRoom = false,
     this.above,
     this.children = const [],
     this.note,
@@ -46,6 +47,11 @@ class PhoneStepPage extends StatelessWidget {
   /// Between the subtitle and the content.
   final double contentGap;
 
+  /// The content stretches to the main button: an [Expanded] child takes the
+  /// room left (Welcome's picture). It never gets less than its own minimum
+  /// height; then the page scrolls.
+  final bool fillsRoom;
+
   /// Above the title: "Setup QR verified", or an error's icon.
   final Widget? above;
   final List<Widget> children;
@@ -68,8 +74,11 @@ class PhoneStepPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                child: Column(
+              child: LayoutBuilder(
+                builder: (context, viewport) => SingleChildScrollView(
+                  child: _fill(
+                    viewport.maxHeight,
+                    Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
@@ -108,13 +117,15 @@ class PhoneStepPage extends StatelessWidget {
                       ),
                     ),
                     if (subtitle case final subtitle?) ...[
-                      SizedBox(height: large ? 10 : 8),
+                      const SizedBox(height: 8),
                       Text(subtitle, style: JitanMobileTextStyles.pageSubtitle),
                     ],
                     SizedBox(height: contentGap),
                     ...children,
                     const SizedBox(height: 16),
                   ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -127,6 +138,15 @@ class PhoneStepPage extends StatelessWidget {
       ),
     ),
   );
+}
+
+extension on PhoneStepPage {
+  Widget _fill(double height, Widget column) => fillsRoom
+      ? ConstrainedBox(
+          constraints: BoxConstraints(minHeight: height),
+          child: IntrinsicHeight(child: column),
+        )
+      : column;
 }
 
 /// The round icon above an error's title: red for a dead end, amber for

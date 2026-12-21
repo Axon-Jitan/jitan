@@ -26,18 +26,16 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PhoneStepPage(
     large: true,
+    fillsRoom: true,
     title: context.t(EmployeeTextKeys.welcomeTitle),
     subtitle: context.t(EmployeeTextKeys.welcomeText),
     action: _button(context.t(EmployeeTextKeys.welcomeAction), controller.getStarted),
     link: PhoneQuietLink(label: context.t(EmployeeTextKeys.welcomeSignIn), onPressed: onSignIn),
+    // The picture fills the room to the button, cropped around the person
+    // (Figma 1881:20); 8 + the page's 16 make 24 above the button.
     children: const [
-      OnboardingIllustration(
-        asset: 'assets/illustrations/welcome.png',
-        widthFactor: 1.0633,
-        heightFactor: 1.1061,
-        left: -0.0348,
-        top: -0.0478,
-      ),
+      Expanded(child: FillingIllustration(asset: 'assets/illustrations/welcome.png', focusX: 0.40)),
+      SizedBox(height: 8),
     ],
   );
 }

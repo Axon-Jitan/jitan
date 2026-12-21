@@ -1,4 +1,5 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
+import 'package:employee_mobile/src/widgets/mobile_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +34,11 @@ void main() {
 
   Future<void> onboardUpToPassword(WidgetTester tester) async {
     await startApp(tester);
+    // Welcome's picture fills the room down to 24 above "Get started"
+    // (Figma 1881:20).
+    final picture = tester.getRect(find.byType(FillingIllustration));
+    expect(picture.height, greaterThan(300));
+    expect(tester.getTopLeft(find.widgetWithText(FilledButton, 'Get started')).dy - picture.bottom, 24);
     await tapText(tester, 'Get started');
     await scanFromJoin(tester);
     expect(find.text('Setup QR verified'), findsOneWidget, reason: 'straight to the account, no separate screen');
@@ -103,6 +109,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(EmployeeApp(services: h.services));
     await settle(tester);
+    // On a small phone Welcome's picture keeps its 210 and the page scrolls.
+    expect(tester.getSize(find.byType(FillingIllustration)).height, greaterThanOrEqualTo(210));
 
     await tapText(tester, 'Get started');
     await tapText(tester, 'Scan setup QR');

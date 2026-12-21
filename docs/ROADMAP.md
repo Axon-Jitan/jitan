@@ -656,6 +656,9 @@ has its question and line at the margin and a dark button, not a red one: nothin
 signing out. Sign in (Figma `1879:2`, 2026-12-21) puts the employee code and the password on the
 same thin lines; its error pages are unchanged. The last setup step and "Set a new password" after a recovery scan
 (Figma `1880:2`) follow, so no page in the phone app has a password in a white box any more.
+Welcome (Figma `1881:20`, 2026-12-21): the picture fills the room from the words down to 24 above
+"Get started", cropped around the person (`FillingIllustration`), so the page has no empty block;
+on a small phone it keeps 210 and the page scrolls. 8 under every page title, the large ones too.
 
 ---
 
