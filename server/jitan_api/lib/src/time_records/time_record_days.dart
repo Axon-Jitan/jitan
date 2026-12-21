@@ -230,13 +230,17 @@ abstract final class TimeRecordDays {
           : null,
       companyIds: employee.companyIds,
       awayMinutes: _awayMinutes(moments),
-      transportMinutes: _transportMinutes(activities, moments),
+      transportMinutes: _transportMinutes(activities, moments, from: start?.rounded ?? start?.actual, until: finish?.rounded),
       travellingSince: _travellingSince(activities, moments),
     );
   }
 
-  /// Every finished transport: until the next activity or the day's finish.
-  static int _transportMinutes(List<RegistrationRow> activities, List<_Moment> moments) {
+  /// Every finished transport: until the next activity or the day's finish,
+  /// counted only inside the registered day ([from], the rounded start, to
+  /// [until], the rounded finish) and on the minute grid from [from], as the
+  /// day's split counts it (2026-12-21): travel after the rounded finish is
+  /// already outside the worked time and is not taken off it twice.
+  static int _transportMinutes(List<RegistrationRow> activities, List<_Moment> moments, {DateTime? from, DateTime? until}) {
     final rows = [
       for (final row in activities)
         if (row.active) row,
@@ -251,7 +255,11 @@ abstract final class TimeRecordDays {
       final next = i + 1 < rows.length ? rows[i + 1].at : null;
       final finish = finishes.where((at) => at.isAfter(row.at)).firstOrNull;
       final end = next == null || (finish != null && finish.isBefore(next)) ? finish : next;
-      if (end != null) minutes += end.difference(row.at).inMinutes;
+      if (end == null) continue;
+      final lo = from != null && row.at.isBefore(from) ? from : row.at;
+      final hi = until != null && end.isAfter(until) ? until : end;
+      if (!hi.isAfter(lo)) continue;
+      minutes += from == null ? hi.difference(lo).inMinutes : hi.difference(from).inMinutes - lo.difference(from).inMinutes;
     }
     return minutes;
   }

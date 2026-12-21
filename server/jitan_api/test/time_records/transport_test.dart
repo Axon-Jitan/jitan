@@ -48,6 +48,21 @@ void main() {
     expect(MyDayService.registeredMinutes(day, 30), 555 - 30 - 90);
   });
 
+  test('travel after the rounded finish is outside the day already: not taken off again (2026-12-21)', () {
+    final day = _day([
+      _row('Start – actual – Manual', _at(11, 19)),
+      _row('Start – rounded', _at(11, 30)),
+      _row('Activity – Internal', _at(11, 55)),
+      _row('Activity – Transport', _at(12, 26)),
+      _row('Activity – Client on site', _at(12, 32)),
+      _row('Finish – actual – Manual', _at(12, 41)),
+      _row('Finish – rounded', _at(12, 30)),
+    ]);
+
+    expect(day.transportMinutes, 4, reason: '12:26–12:30 of the 12:26–12:32 trip');
+    expect(MyDayService.registeredMinutes(day, 30), 60 - 4, reason: 'Kevin’s day: 11:30–12:30, not over 4 hours');
+  });
+
   test('a transport still running is not subtracted until it ends', () {
     expect(_day([..._start(8), _row('Activity – Transport', _at(9))]).transportMinutes, 0);
   });
