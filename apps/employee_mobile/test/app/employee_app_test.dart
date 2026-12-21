@@ -36,6 +36,13 @@ void main() {
     final camera = tester.getRect(find.byType(QrCameraFrame));
     expect(camera.height, greaterThan(500));
     expect(tester.getTopLeft(find.text('Your phone asks for camera access first.')).dy - camera.bottom, 16);
+    // The hint reads on any picture: warm white on an ink pill, centred
+    // in the window (Figma 1898:29, brand colours only).
+    final hint = find.text('Place the QR inside the frame');
+    expect(tester.widget<Text>(hint).style!.color, JitanColors.warmWhite);
+    final pill = tester.widget<DecoratedBox>(find.ancestor(of: hint, matching: find.byType(DecoratedBox)).first);
+    expect((pill.decoration as BoxDecoration).color!.toARGB32() & 0xFFFFFF, JitanColors.ink.toARGB32() & 0xFFFFFF);
+    expect(tester.getCenter(hint).dx, closeTo(camera.center.dx, 1));
     await tester.tap(find.byKey(fakeCameraKey));
     await settle(tester);
   }

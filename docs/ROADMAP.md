@@ -686,6 +686,10 @@ Brand colours only on the phone (Figma `1897:2`): Switch's "Now" is ink, not gre
 Started keeps its vermilion dot and Finished and a time HR confirmed have a full ink dot (no green, no
 blue). Amber stays only where something waits for HR.
 
+The scan window in a bright room (Figma `1898:29`, seen live on the emulator): a soft ink shade (45 %)
+lies over the camera everywhere but the 240 square; the corners are warm white and the hint stands in
+warm white on a small ink pill, so both read on any picture. Brand colours only.
+
 ---
 
 ## 21. Employee Personal QR

@@ -6,10 +6,13 @@ import 'mobile_widgets.dart';
 
 /// The camera window of "Scan your setup QR" and "Forgot your password?"
 /// (Figma `1893:20`, 2026-12-21): one dark window, radius 24, that fills the
-/// room the page gives it, the live camera filling it. Soft rounded white
-/// corners mark a 240 square in the middle, the hint 20 under it. While a
-/// scanned QR is being verified ([busy]) the camera stops and a progress
-/// indicator stands in the square instead of the hint.
+/// room the page gives it, the live camera filling it. Soft rounded warm white
+/// corners mark a 240 square in the middle, the hint 20 under it. A soft ink
+/// shade lies over the camera everywhere but the square, and the hint stands
+/// in warm white on a small ink pill, so both read in a bright room (Figma
+/// `1898:29`; brand colours only). While a scanned QR is being verified
+/// ([busy]) the camera stops and a progress indicator stands in the square
+/// instead of the hint.
 class QrCameraFrame extends StatelessWidget {
   const QrCameraFrame({
     super.key,
@@ -28,6 +31,13 @@ class QrCameraFrame extends StatelessWidget {
   static const minHeight = 300.0;
   static const square = 240.0;
 
+  /// The hint's pill: one line, so the square's place is known to the shade.
+  static const hintHeight = 30.0;
+  static const hintGap = 20.0;
+
+  /// How dark the shade around the square is.
+  static const shadeOpacity = 0.45;
+
   @override
   Widget build(BuildContext context) => RoomFill(
     minHeight: minHeight,
@@ -38,6 +48,7 @@ class QrCameraFrame extends StatelessWidget {
         children: [
           const ColoredBox(color: JitanColors.ink),
           if (!busy) scannerView(onDetected),
+          const IgnorePointer(child: CustomPaint(painter: _ShadePainter())),
           IgnorePointer(
             child: Center(
               child: Column(
@@ -47,17 +58,39 @@ class QrCameraFrame extends StatelessWidget {
                     dimension: square,
                     child: CustomPaint(
                       painter: const _CornersPainter(),
-                      child: busy ? const Center(child: CircularProgressIndicator(color: JitanColors.surface)) : null,
+                      child: busy ? const Center(child: CircularProgressIndicator(color: JitanColors.warmWhite)) : null,
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: hintGap),
                   // Kept while busy (hidden), so nothing moves.
-                  Opacity(
-                    opacity: busy ? 0 : 1,
-                    child: Text(
-                      hint,
-                      textAlign: TextAlign.center,
-                      style: JitanMobileTextStyles.noteTitle.copyWith(fontSize: 13, fontWeight: FontWeight.w500, color: JitanColors.surface),
+                  SizedBox(
+                    height: hintHeight,
+                    child: Opacity(
+                      opacity: busy ? 0 : 1,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: JitanColors.ink.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(hintHeight / 2),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          child: Center(
+                            widthFactor: 1,
+                            child: Text(
+                              hint,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: JitanMobileTextStyles.noteTitle.copyWith(
+                                fontSize: 13,
+                                height: 16 / 13,
+                                fontWeight: FontWeight.w500,
+                                color: JitanColors.warmWhite,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -70,7 +103,32 @@ class QrCameraFrame extends StatelessWidget {
   );
 }
 
-/// Four white corners, 40 long, 4 thick, rounded (radius 14) with soft ends.
+/// The soft ink shade over the camera, with the square left clear: the
+/// square stands where the centred column of square, gap and hint puts it.
+class _ShadePainter extends CustomPainter {
+  const _ShadePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const column = QrCameraFrame.square + QrCameraFrame.hintGap + QrCameraFrame.hintHeight;
+    final square = Rect.fromLTWH(
+      (size.width - QrCameraFrame.square) / 2,
+      (size.height - column) / 2,
+      QrCameraFrame.square,
+      QrCameraFrame.square,
+    );
+    final shade = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addRRect(RRect.fromRectAndRadius(square, const Radius.circular(_CornersPainter._radius)));
+    canvas.drawPath(shade, Paint()..color = JitanColors.ink.withValues(alpha: QrCameraFrame.shadeOpacity));
+  }
+
+  @override
+  bool shouldRepaint(_ShadePainter oldDelegate) => false;
+}
+
+/// Four warm white corners, 40 long, 4 thick, rounded (radius 14) with soft ends.
 class _CornersPainter extends CustomPainter {
   const _CornersPainter();
 
@@ -81,7 +139,7 @@ class _CornersPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = JitanColors.surface
+      ..color = JitanColors.warmWhite
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round;
