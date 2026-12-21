@@ -48,8 +48,7 @@ class _TimeRecordDialogState extends State<TimeRecordDialog> {
       args: {'date': TimeRecordText.dayDate(context, day.date), 'status': TimeRecordText.statusLine(context, day)},
     ),
     body: [
-      if (_total(context) case final total?) ...[total, const SizedBox(height: 20)],
-      if (day.breakdown case final split? when split.showsSplit) ...[TimeRecordDaySplit(breakdown: split), const SizedBox(height: 28)],
+      if (_head(context) case final head?) ...[head, const SizedBox(height: 28)],
       // One list (Figma 1914:3): a single line between the times and the rest.
       TimeRecordCard(
         widths: const [110, 110],
@@ -177,6 +176,37 @@ class _TimeRecordDialogState extends State<TimeRecordDialog> {
         context.t(AdminTextKeys.reportKilometres, args: {'km': (day.distanceMetres / 1000).round()}),
     ].join(' · ');
   }
+
+  /// The total, and beside it what the day went on, split from it by a thin
+  /// line (Figma `1918:2`, product owner 2026-12-21). Too narrow for both
+  /// side by side (a phone), the split goes under the total.
+  Widget? _head(BuildContext context) {
+    final total = _total(context);
+    final split = switch (day.breakdown) {
+      final b? when b.showsSplit => TimeRecordDaySplit(breakdown: b),
+      _ => null,
+    };
+    if (total == null || split == null) return total ?? split;
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth < _sideBySideWidth
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [total, const SizedBox(height: 20), split])
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  total,
+                  const SizedBox(width: 32),
+                  const VerticalDivider(width: 1, thickness: 1, color: JitanColors.inputBorder),
+                  const SizedBox(width: 32),
+                  Expanded(child: split),
+                ],
+              ),
+            ),
+    );
+  }
+
+  /// Narrower than this, the split goes under the total.
+  static const _sideBySideWidth = 480.0;
 
   /// What counts, large, first (Figma `1914:3`): "Counted so far" while the
   /// day runs, "Counted" once finished, of what was planned; none while it

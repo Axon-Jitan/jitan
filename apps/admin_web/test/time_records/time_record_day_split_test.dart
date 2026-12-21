@@ -5,8 +5,10 @@ import 'package:jitan_core/jitan_core.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-Future<void> _show(WidgetTester tester, TimeRecordDay day) async {
-  tester.view.physicalSize = const Size(1440, 1000);
+Finder _line(String text) => find.text(text, findRichText: true);
+
+Future<void> _show(WidgetTester tester, TimeRecordDay day, {double width = 1440}) async {
+  tester.view.physicalSize = Size(width, 1000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(TranslationScope(
@@ -35,9 +37,30 @@ void main() {
       _day(breakdown: const ActivityBreakdown(clientMinutes: 300, internalMinutes: 125)),
     );
 
-    expect(find.text('Client work'), findsOneWidget);
-    expect(find.text('5h 00m'), findsOneWidget);
-    expect(find.text('2h 05m'), findsOneWidget);
+    expect(_line('Client work  5h 00m'), findsOneWidget);
+    expect(_line('Internal work  2h 05m'), findsOneWidget);
+  });
+
+  testWidgets('under an hour a time has no "0h" (Figma 1918:2)', (tester) async {
+    await _show(tester, _day(breakdown: const ActivityBreakdown(clientMinutes: 34, internalMinutes: 32, otherMinutes: 81)));
+
+    expect(_line('Client work  34m'), findsOneWidget);
+    expect(_line('Other work  1h 21m'), findsOneWidget);
+  });
+
+  testWidgets('the split sits beside the total; on a phone, under it (Figma 1918:2)', (tester) async {
+    final day = _day(status: TimeRecordStatus.working, soFar: 108, breakdown: const ActivityBreakdown(clientMinutes: 34, internalMinutes: 32, otherMinutes: 42));
+    await _show(tester, day);
+    final total = tester.getTopLeft(find.text('1h 48m'));
+    final client = tester.getTopLeft(_line('Client work  34m'));
+    expect(client.dx, greaterThan(total.dx + 100), reason: 'beside');
+    expect(find.byType(VerticalDivider), findsOneWidget);
+
+    await _show(tester, day, width: 390);
+    final narrowTotal = tester.getTopLeft(find.text('1h 48m'));
+    final narrowClient = tester.getTopLeft(_line('Client work  34m'));
+    expect(narrowClient.dy, greaterThan(narrowTotal.dy), reason: 'under');
+    expect(find.byType(VerticalDivider), findsNothing);
   });
 
   testWidgets('a day of one kind on four projects shows three rows, the rest under one name', (tester) async {
@@ -56,11 +79,10 @@ void main() {
       ),
     );
 
-    expect(find.text('[DEV] Alpha'), findsOneWidget);
-    expect(find.text('[DEV] Beta'), findsOneWidget);
-    expect(find.text('[DEV] Gamma'), findsNothing);
-    expect(find.text('Other projects'), findsOneWidget);
-    expect(find.text('1h 40m'), findsOneWidget);
+    expect(_line('[DEV] Alpha  3h 20m'), findsOneWidget);
+    expect(_line('[DEV] Beta  1h 50m'), findsOneWidget);
+    expect(find.textContaining('[DEV] Gamma', findRichText: true), findsNothing);
+    expect(_line('Other projects  1h 40m'), findsOneWidget);
   });
 
   testWidgets('a day of one project shows no split', (tester) async {
@@ -74,7 +96,7 @@ void main() {
       ),
     );
 
-    expect(find.text('[DEV] Alpha'), findsNothing);
+    expect(find.textContaining('[DEV] Alpha', findRichText: true), findsNothing);
   });
 
   testWidgets('a day still running is counted so far, and its finish says still working', (tester) async {
