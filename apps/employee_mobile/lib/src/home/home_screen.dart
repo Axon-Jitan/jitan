@@ -18,6 +18,7 @@ import '../profile/profile_context.dart';
 import '../profile/profile_screen.dart';
 import '../qr/my_qr_screen.dart';
 import '../today/time_entry_screen.dart';
+import '../today/today_text.dart';
 import '../today/today_controller.dart';
 import '../today/today_widgets.dart';
 import '../widgets/employee_nav_icon.dart';
@@ -228,6 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
         scheduled: boundary == RegistrationBoundary.start ? day.scheduledStart : day.scheduledFinish,
         planned: _planned(day),
         now: _today.now,
+        startedAt: boundary == RegistrationBoundary.finish ? shownTime(day.day, RegistrationBoundary.start).local : null,
         onConfirm: (hour, minute, reason) => _today.registerAt(boundary, RegistrationEntry.corrected, hour, minute, reason: reason),
       ),
     ),
@@ -293,6 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
         scheduled: day.scheduledFinish,
         planned: _planned(day),
         now: _today.now,
+        startedAt: shownTime(day.day, RegistrationBoundary.start).local,
         onConfirm: (hour, minute, reason) => _today.answerWithTime(hour, minute, reason ?? ''),
       ),
     ),

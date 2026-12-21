@@ -276,6 +276,30 @@ void main() {
     expect(confirm().onPressed, isNotNull);
   });
 
+  testWidgets('a finish before the start is said at once and not sent; after the start it goes (2026-12-21)', (tester) async {
+    await startApp(tester);
+    await tap(tester, 'Start work');
+    now = DateTime(2026, 10, 22, 11);
+    await tester.pump(const Duration(seconds: 31));
+    final sent = h.server.registrations.length;
+
+    await tap(tester, 'Finished earlier? Enter the time');
+    await enterTime(tester, '08', '30');
+    await tester.enterText(find.byType(TextField).at(2), 'Left without registering.');
+    await tester.pump();
+    await tap(tester, 'Confirm finish time');
+
+    expect(find.text('This is before your start at 09:00.'), findsOneWidget);
+    expect(h.server.registrations, hasLength(sent));
+    JitanMobileButton confirm() => tester.widget<JitanMobileButton>(find.widgetWithText(JitanMobileButton, 'Confirm finish time'));
+    expect(confirm().onPressed, isNull);
+
+    await enterTime(tester, '10', '15');
+    expect(find.text('This is before your start at 09:00.'), findsNothing);
+    await tap(tester, 'Confirm finish time');
+    expect(h.server.registrations, hasLength(sent + 1));
+  });
+
   testWidgets('a correction the server refuses: the red note, and confirming again', (tester) async {
     await startApp(tester);
     await tap(tester, 'Forgot to start? Enter when you arrived');

@@ -231,6 +231,7 @@ abstract final class EmployeeTextKeys {
   static const entryConfirmStart = 'entry.confirmStart';
   static const entryConfirmFinish = 'entry.confirmFinish';
   static const entryTimeFuture = 'entry.timeFuture';
+  static const entryTimeBeforeStart = 'entry.timeBeforeStart';
   static const entryHour = 'entry.hour';
   static const entryMinute = 'entry.minute';
   // Period (Figma 35:57, 48:2, 48:49, 99:56, 99:121, 100:2, 398:6)

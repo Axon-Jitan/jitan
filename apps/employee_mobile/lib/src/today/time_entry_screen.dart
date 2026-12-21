@@ -30,7 +30,12 @@ class TimeEntryScreen extends StatefulWidget {
     required this.now,
     required this.onConfirm,
     this.bottomBar,
+    this.startedAt,
   });
+
+  /// For a finish: the day's start (`HH:mm`). A finish not after it is said
+  /// at once and not sent; the server refuses it too (2026-12-21).
+  final String? startedAt;
 
   final RegistrationBoundary boundary;
 
@@ -60,6 +65,9 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
   final _reason = TextEditingController();
   bool _busy = false;
   bool _future = false;
+
+  /// The finish typed is not after [TimeEntryScreen.startedAt].
+  bool _beforeStart = false;
   ApiClientException? _failure;
 
   bool get _isStart => widget.boundary == RegistrationBoundary.start;
@@ -81,7 +89,10 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
     }
   }
 
-  void _changed() => setState(() => _future = false);
+  void _changed() => setState(() {
+    _future = false;
+    _beforeStart = false;
+  });
 
   @override
   void dispose() {
@@ -115,6 +126,11 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
     final now = widget.now();
     if (DateTime(now.year, now.month, now.day, hour, minute).isAfter(now)) {
       setState(() => _future = true);
+      return;
+    }
+    final started = _isStart ? null : _parse(widget.startedAt);
+    if (started != null && hour * 60 + minute <= started.$1 * 60 + started.$2) {
+      setState(() => _beforeStart = true);
       return;
     }
     setState(() {
@@ -176,11 +192,13 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
                         style: JitanMobileTextStyles.label,
                       ),
                       const SizedBox(height: 8),
-                      TimeDigits(hours: _hours, minutes: _minutes, error: _future),
-                      if (_future) ...[
+                      TimeDigits(hours: _hours, minutes: _minutes, error: _future || _beforeStart),
+                      if (_future || _beforeStart) ...[
                         const SizedBox(height: 8),
                         Text(
-                          context.t(EmployeeTextKeys.entryTimeFuture),
+                          _future
+                              ? context.t(EmployeeTextKeys.entryTimeFuture)
+                              : context.t(EmployeeTextKeys.entryTimeBeforeStart, args: {'time': widget.startedAt ?? ''}),
                           style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong, fontWeight: FontWeight.w500),
                         ),
                       ],
@@ -229,7 +247,7 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
                 label: context.t(confirm),
                 size: JitanMobileButtonSize.phone,
                 busy: _busy,
-                onPressed: _ready && !_future ? _confirm : null,
+                onPressed: _ready && !_future && !_beforeStart ? _confirm : null,
               ),
               if (widget.bottomBar case final bar?) ...[const SizedBox(height: 16), bar],
             ],

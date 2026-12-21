@@ -669,6 +669,7 @@ const builtInEnglish = <String, String>{
   'entry.confirmStart': 'Confirm start time',
   'entry.confirmFinish': 'Confirm finish time',
   'entry.timeFuture': 'This time is still to come.',
+  'entry.timeBeforeStart': 'This is before your start at {time}.',
   'entry.hour': 'Hour',
   'entry.minute': 'Minute',
   'nav.period': 'Period',
