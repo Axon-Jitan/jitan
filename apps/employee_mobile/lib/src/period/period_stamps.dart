@@ -113,7 +113,8 @@ abstract final class PeriodStamps {
         ),
       ));
     }
-    // The break counts on a finished day, or today once its time came.
+    // The break counts on a finished day that lost it, or today once its
+    // time came and the day is over 4 hours (D13a).
     final minutes = breakMinutes ?? 0;
     final breakAt = breakStart;
     if (gaps.isEmpty &&
@@ -122,8 +123,10 @@ abstract final class PeriodStamps {
         firstStart != null &&
         firstStart.atLocal.compareTo(breakAt) <= 0 &&
         (now == null
-            ? registered.any((e) => e.boundary == RegistrationBoundary.finish && e.atLocal.compareTo(breakAt) > 0)
-            : now.compareTo(breakAt) >= 0)) {
+            ? registered.any((e) => e.boundary == RegistrationBoundary.finish && e.atLocal.compareTo(breakAt) > 0) &&
+                  BreakRule.takenOff(day)
+            : now.compareTo(breakAt) >= 0 &&
+                  BreakRule.applies(_minuteOf(now) - _minuteOf(firstStart.atLocal) - (day?.transportMinutes ?? 0)))) {
       ranked.add((
         1,
         PeriodStamp(

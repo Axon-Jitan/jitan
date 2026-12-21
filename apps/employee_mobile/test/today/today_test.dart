@@ -161,6 +161,18 @@ void main() {
     expect(find.text('4h 00m of 8h 00m'), findsOneWidget, reason: '4h 30m: the whole 30 min break comes off');
   });
 
+  testWidgets('a short finished day keeps its break: no "30 min break" beside the total (D13a)', (tester) async {
+    await startApp(tester);
+    await tap(tester, 'Start work');
+
+    now = DateTime(2026, 10, 22, 12, 45);
+    await tap(tester, 'Finish work');
+    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Finish work')));
+    await settle(tester);
+    expect(find.text('3h 45m of 8h 00m'), findsOneWidget, reason: '09:00–12:45 is not over 4 hours');
+    expect(find.textContaining('min break'), findsNothing);
+  });
+
   testWidgets('back in the foreground, the day is loaded again (e.g. after HR approved)', (tester) async {
     await startApp(tester);
     final before = h.server.requestsTo('/me/today').length;

@@ -362,7 +362,7 @@ class HomeTodayView extends StatelessWidget {
                   rest: '\n${context.t(EmployeeTextKeys.todayCompleteWaitingTotal)}',
                 )
               : _totalLine(TodayText.duration(context, minutes), _ofPlanned(context, day), [
-                  if (breakMinutes > 0) context.t(EmployeeTextKeys.todayBreak, args: {'minutes': breakMinutes}),
+                  if (breakMinutes > 0 && BreakRule.takenOff(day.day)) context.t(EmployeeTextKeys.todayBreak, args: {'minutes': breakMinutes}),
                 ]),
         ),
         ..._split(),
