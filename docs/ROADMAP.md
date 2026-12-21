@@ -729,6 +729,16 @@ planned finish, or on a day with nothing planned, a small sheet like Sign out as
 12:48?" with the planned finish and what is worked so far; "Keep working" sends nothing
 (`EarlyFinish`, `askToFinishEarly`). The same for "Finish work now" and "Finish in the app instead".
 
+Done with the project ≠ done with the day (product owner, 2026-12-21; Figma `1906:4`, `1906:47`, `1904:4`):
+- **Done with the project:** Switch → "No project · Done with this project · your day goes on" (only
+  while on a project): work on no project, as the tablet's "Stop working on it". Home's row then says
+  "No project", "Work · since 12:40", and opens Switch for the next project.
+- **Done with the day:** Finish work, unchanged.
+- **Back after the day is done:** the finished Home keeps the last project, "Last project · until
+  12:41" with a chevron. It opens the project list (nothing is Now, no Transport or No project);
+  the project chosen starts the day again, then switches (`SwitchActivityScreen(startFirst:)`). The
+  time between is time away (D34); no server change.
+
 ---
 
 ## 21. Employee Personal QR

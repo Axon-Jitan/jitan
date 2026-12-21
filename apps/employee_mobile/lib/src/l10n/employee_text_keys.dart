@@ -207,6 +207,14 @@ abstract final class EmployeeTextKeys {
   static const todayWholeDay = 'today.wholeDay';
   static const homeProjectSince = 'home.project.since';
 
+  /// The day done (Figma `1904:4`): "Last project · until 12:41".
+  static const homeProjectUntil = 'home.project.until';
+  static const homeProjectLast = 'home.project.last';
+  static const homeStartAgain = 'home.startAgain';
+
+  /// Switch → No project (Figma `1906:4`).
+  static const activityDoneWithProject = 'activity.doneWithProject';
+
   /// "Finish work at 12:48?": Finish tapped well before the planned finish
   /// (Figma `1903:79`).
   static const homeFinishEarlyQuestion = 'home.finishEarly.question';

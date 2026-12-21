@@ -38,6 +38,7 @@ class HomeTodayView extends StatelessWidget {
     required this.onCorrect,
     required this.onShowQr,
     required this.onSwitch,
+    required this.onStartAgain,
     required this.onAnswerWithTime,
     this.week,
     this.onOpenWeek,
@@ -58,6 +59,9 @@ class HomeTodayView extends StatelessWidget {
   /// "Forgot to start?" / "Finished earlier?": a time with a reason.
   final void Function(MyDay day, RegistrationBoundary boundary) onCorrect;
   final VoidCallback onShowQr;
+
+  /// The day done: choose a project and start again (Figma `1904:4`).
+  final VoidCallback onStartAgain;
   final VoidCallback onSwitch;
 
   /// "Travelling for work" / "Other": the time and reason wait for HR.
@@ -366,6 +370,15 @@ class HomeTodayView extends StatelessWidget {
                 ]),
         ),
         ..._split(),
+        // The last project: the way back to work (Figma `1904:4`).
+        if (activity.showsCard) ...[
+          const SizedBox(height: 24),
+          HomeProjectRow(
+            activity: activity.activity.current,
+            onSwitch: onStartAgain,
+            until: shownTime(day.day, RegistrationBoundary.finish).local,
+          ),
+        ],
         ..._week(day),
       ],
     );

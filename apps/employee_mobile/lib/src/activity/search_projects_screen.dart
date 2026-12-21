@@ -40,7 +40,8 @@ class _SearchProjectsScreenState extends State<SearchProjectsScreen> {
     listenable: widget.saver,
     builder: (context, _) {
       final activity = widget.controller.activity;
-      final current = activity.current;
+      // The day done: nothing runs, so no project is "Now" (Figma `1904:4`).
+      final current = widget.saver.startFirst != null ? null : activity.current;
       final onProject = current?.kind == ActivityKind.transport ? null : current?.project?.id;
       final words = _search.text.trim().toLowerCase();
       // The SAP number is the start of the name, so one search finds both.

@@ -213,8 +213,42 @@ void main() {
     expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
   });
 
+  testWidgets('the day done: the last project, "Last project · until 12:41" and a chevron (Figma 1904:4)', (tester) async {
+    var tapped = 0;
+    await _show(
+      tester,
+      Scaffold(
+        body: HomeProjectRow(
+          activity: CurrentActivity(kind: ActivityKind.clientOnSite, since: _since, project: _roof),
+          onSwitch: () => tapped++,
+          until: '12:41',
+        ),
+      ),
+    );
+
+    expect(find.text('P-1071 Roof repairs'), findsOneWidget);
+    expect(find.text('Last project · until 12:41'), findsOneWidget);
+    expect(find.byType(PhoneChevron), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz), findsNothing, reason: 'nothing runs, so nothing to switch');
+    await tester.tap(find.text('P-1071 Roof repairs'));
+    expect(tapped, 1);
+  });
+
+  testWidgets('on no project the row says what they do and since when (Figma 1906:47)', (tester) async {
+    await _show(tester, Scaffold(body: HomeProjectRow(activity: CurrentActivity(kind: ActivityKind.work, since: _since), onSwitch: () {})));
+
+    final since = _since.toLocal();
+    expect(find.text('No project'), findsOneWidget);
+    expect(find.text('Work · since ${since.hour.toString().padLeft(2, '0')}:${since.minute.toString().padLeft(2, '0')}'), findsOneWidget);
+  });
+
   group('Switch (Figma 1848:2)', () {
-    Future<(_FakeActivityApi, ActivityController)> open(WidgetTester tester, MyActivity activity, {int? inside}) async {
+    Future<(_FakeActivityApi, ActivityController)> open(
+      WidgetTester tester,
+      MyActivity activity, {
+      int? inside,
+      Future<bool> Function()? startFirst,
+    }) async {
       final api = _FakeActivityApi(activity);
       final controller = ActivityController(api, clock: () => _since.add(const Duration(hours: 2)));
       await controller.load();
@@ -225,7 +259,7 @@ void main() {
             body: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => SwitchActivityScreen(controller: controller, placeNow: () async => inside),
+                  builder: (_) => SwitchActivityScreen(controller: controller, placeNow: () async => inside, startFirst: startFirst),
                 ),
               ),
               child: const Text('open'),
@@ -266,6 +300,51 @@ void main() {
       expect(api.switches.single.projectId, _towers.id);
       expect(api.switches.single.at, _since.add(const Duration(hours: 2)));
       expect(find.text('What are you working on?'), findsNothing, reason: 'back on the page it was opened from');
+    });
+
+    testWidgets('done with the project, not the day: "No project" switches to work on no project (Figma 1906:4)', (tester) async {
+      final (api, _) = await open(tester, _on(_towers));
+
+      expect(find.text('Done with this project · your day goes on'), findsOneWidget);
+      await tester.tap(find.text('No project'));
+      await tester.pumpAndSettle();
+
+      expect((api.switches.single.kind, api.switches.single.projectId), (ActivityKind.work, null));
+      expect(find.text('What are you working on?'), findsNothing, reason: 'back on Home; the day goes on');
+    });
+
+    testWidgets('on no project, or travelling, there is no "No project" to choose', (tester) async {
+      await open(tester, _on(null, kind: ActivityKind.work));
+      expect(find.text('Done with this project · your day goes on'), findsNothing);
+    });
+
+    testWidgets('the day done: a project starts the day again, then switches; nothing is Now (Figma 1904:4)', (tester) async {
+      var started = 0;
+      final (api, _) = await open(tester, _on(_towers), startFirst: () async {
+        started++;
+        return true;
+      });
+
+      expect(find.text('Now'), findsNothing, reason: 'nothing runs');
+      expect(find.text('Transport'), findsNothing);
+      expect(find.text('No project'), findsNothing);
+      await tester.tap(find.text('P-1057 Cooling towers'));
+      await tester.pumpAndSettle();
+
+      expect(started, 1);
+      expect((api.switches.single.kind, api.switches.single.projectId), (ActivityKind.clientOnSite, _towers.id));
+      expect(find.text('What are you working on?'), findsNothing);
+    });
+
+    testWidgets('the day done: a start that was not saved switches nothing and says so', (tester) async {
+      final (api, _) = await open(tester, _on(_towers), startFirst: () async => false);
+
+      await tester.tap(find.text('P-1057 Cooling towers'));
+      await tester.pumpAndSettle();
+
+      expect(api.switches, isEmpty);
+      expect(find.text('What are you working on?'), findsOneWidget);
+      expect(find.byType(PhoneErrorNote), findsOneWidget);
     });
 
     testWidgets('a tap on what they are on already does nothing', (tester) async {

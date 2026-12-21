@@ -17,19 +17,24 @@ import 'switch_saver.dart';
 /// what the project means for the time ([SwitchKind]), so nothing more is
 /// asked. Every other project is on Search all projects.
 class SwitchActivityScreen extends StatefulWidget {
-  const SwitchActivityScreen({super.key, required this.controller, this.placeNow});
+  const SwitchActivityScreen({super.key, required this.controller, this.placeNow, this.startFirst});
 
   final ActivityController controller;
 
   /// The location the phone is in now, when it knows.
   final Future<int?> Function()? placeNow;
 
+  /// The day is done (Figma `1904:4`): choosing a project starts it again
+  /// first. Nothing runs, so nothing is "Now", and there is no Transport or
+  /// No project to choose.
+  final Future<bool> Function()? startFirst;
+
   @override
   State<SwitchActivityScreen> createState() => _SwitchActivityScreenState();
 }
 
 class _SwitchActivityScreenState extends State<SwitchActivityScreen> {
-  late final _saver = SwitchSaver(widget.controller, placeNow: widget.placeNow);
+  late final _saver = SwitchSaver(widget.controller, placeNow: widget.placeNow, startFirst: widget.startFirst);
 
   @override
   void dispose() {
@@ -39,6 +44,10 @@ class _SwitchActivityScreenState extends State<SwitchActivityScreen> {
 
   Future<void> _project(MyProject project) async {
     if (await _saver.toProject(project) && mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _noProject() async {
+    if (await _saver.toNoProject() && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _transport() async {
@@ -57,7 +66,8 @@ class _SwitchActivityScreenState extends State<SwitchActivityScreen> {
     listenable: _saver,
     builder: (context, _) {
       final activity = widget.controller.activity;
-      final current = activity.current;
+      final restarting = widget.startFirst != null;
+      final current = restarting ? null : activity.current;
       final travelling = current?.kind == ActivityKind.transport;
       final recent = [
         for (final p in activity.projects)
@@ -94,13 +104,23 @@ class _SwitchActivityScreenState extends State<SwitchActivityScreen> {
           SwitchPage.label(context.t(EmployeeTextKeys.activitySomethingElse)),
           SwitchRows(
             children: [
-              SwitchRow(
-                title: context.t(EmployeeTextKeys.activityTransport),
-                strong: false,
-                trailing: mark(SwitchSaver.transport, now: travelling),
-                dimmed: dimmed(SwitchSaver.transport),
-                onTap: _saver.busy || travelling ? null : _transport,
-              ),
+              // Done with the project, not the day (Figma `1906:4`).
+              if (current?.project != null && !travelling)
+                SwitchRow(
+                  title: context.t(EmployeeTextKeys.activityNoProject),
+                  detail: context.t(EmployeeTextKeys.activityDoneWithProject),
+                  trailing: mark(SwitchSaver.noProject, now: false),
+                  dimmed: dimmed(SwitchSaver.noProject),
+                  onTap: _saver.busy ? null : _noProject,
+                ),
+              if (!restarting)
+                SwitchRow(
+                  title: context.t(EmployeeTextKeys.activityTransport),
+                  strong: false,
+                  trailing: mark(SwitchSaver.transport, now: travelling),
+                  dimmed: dimmed(SwitchSaver.transport),
+                  onTap: _saver.busy || travelling ? null : _transport,
+                ),
               SwitchRow(
                 title: context.t(EmployeeTextKeys.activitySearchAll),
                 strong: false,

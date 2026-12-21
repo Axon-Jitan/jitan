@@ -173,6 +173,30 @@ void main() {
     expect(find.textContaining('min break'), findsNothing);
   });
 
+  testWidgets('the day done: the last project leads back; choosing it starts the day again (Figma 1904:4)', (tester) async {
+    const project = MyProject(id: 5, name: 'P-1071 Roof repairs', isClient: true, placeName: 'Tournai');
+    h.server.activity = MyActivity(
+      enabled: true,
+      current: CurrentActivity(kind: ActivityKind.clientOnSite, since: DateTime(2026, 10, 22, 9).toUtc(), project: project),
+      projects: [MyProject(id: 5, name: 'P-1071 Roof repairs', isClient: true, placeName: 'Tournai', lastUsed: DateTime.utc(2026, 10, 22))],
+      companies: const [MyCompany(id: 7, name: 'Almeco', isDefault: true)],
+    );
+    await startApp(tester);
+    await tap(tester, 'Start work');
+    now = DateTime(2026, 10, 22, 17, 7);
+    await tap(tester, 'Finish work');
+
+    expect(find.textContaining('Your day is done'), findsOneWidget);
+    expect(find.text('Last project · until 17:07'), findsOneWidget);
+    await tap(tester, 'P-1071 Roof repairs');
+    expect(find.text('What are you working on?'), findsOneWidget);
+    expect(find.text('Now'), findsNothing);
+
+    now = DateTime(2026, 10, 22, 17, 20);
+    await tap(tester, 'P-1071 Roof repairs');
+    expect(h.server.registrations.last, containsPair('boundary', 'start'), reason: 'the day starts again first');
+  });
+
   testWidgets('back in the foreground, the day is loaded again (e.g. after HR approved)', (tester) async {
     await startApp(tester);
     final before = h.server.requestsTo('/me/today').length;

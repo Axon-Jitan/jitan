@@ -279,6 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
       onCorrect: _correct,
       onShowQr: () => _select(2),
       onSwitch: _openSwitch,
+      onStartAgain: _startAgain,
       onAnswerWithTime: _answerWithTime,
       week: _week,
       onOpenWeek: _openWeek,
@@ -304,6 +305,21 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openSwitch() => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => SwitchActivityScreen(controller: _activity, placeNow: widget.presence.inside),
+    ),
+  );
+
+  /// The day done: the project chosen starts the day again on it; the time
+  /// between is time away (D34).
+  Future<void> _startAgain() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => SwitchActivityScreen(
+        controller: _activity,
+        placeNow: widget.presence.inside,
+        startFirst: () async {
+          await _today.registerNow(RegistrationBoundary.start);
+          return _today.registerFailure == null;
+        },
+      ),
     ),
   );
 }
