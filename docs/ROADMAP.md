@@ -654,7 +654,8 @@ where you type and red where something is wrong (`PasswordField.lined`); the set
 recovery pages keep the white field until they are redrawn. The Sign out sheet (Figma `1878:4`)
 has its question and line at the margin and a dark button, not a red one: nothing is lost by
 signing out. Sign in (Figma `1879:2`, 2026-12-21) puts the employee code and the password on the
-same thin lines; its error pages are unchanged.
+same thin lines; its error pages are unchanged. The last setup step and "Set a new password" after a recovery scan
+(Figma `1880:2`) follow, so no page in the phone app has a password in a white box any more.
 
 ---
 

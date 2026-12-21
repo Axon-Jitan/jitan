@@ -174,7 +174,6 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
       onBack: controller.busy ? null : controller.back,
       title: context.t(EmployeeTextKeys.newPasswordTitle),
       subtitle: context.t(EmployeeTextKeys.newPasswordText),
-      contentGap: 28,
       action: _button(context.t(EmployeeTextKeys.newPasswordAction), _submit, busy: controller.busy),
       children: [
         AutofillGroup(
@@ -182,6 +181,7 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
             children: [
               PasswordField(
                 phone: true,
+                lined: true,
                 controller: _password,
                 label: context.t(EmployeeTextKeys.passwordLabel),
                 hint: context.t(EmployeeTextKeys.passwordHint),
@@ -196,9 +196,10 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.newPassword],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               PasswordField(
                 phone: true,
+                lined: true,
                 controller: _confirmation,
                 label: context.t(EmployeeTextKeys.passwordConfirmLabel),
                 hint: context.t(EmployeeTextKeys.passwordConfirmHint),
@@ -212,7 +213,7 @@ class _SetNewPasswordScreenState extends State<SetNewPasswordScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 24),
         Text(context.t(EmployeeTextKeys.newPasswordNoteText), style: JitanMobileTextStyles.detail),
       ],
     );

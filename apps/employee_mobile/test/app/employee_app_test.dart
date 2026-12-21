@@ -50,6 +50,11 @@ void main() {
     await tapText(tester, 'Continue');
     expect(find.text('Set a password'), findsOneWidget);
     expect(find.text('5 of 5'), findsOneWidget);
+    // Each password stands on a thin line, not in a white box (Figma 1880:2).
+    for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
+      expect(field.decoration!.filled, isFalse);
+      expect(field.decoration!.enabledBorder, isA<UnderlineInputBorder>());
+    }
   }
 
   Future<void> enterPasswords(WidgetTester tester, String password, String confirmation) async {

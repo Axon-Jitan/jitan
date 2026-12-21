@@ -343,6 +343,11 @@ void main() {
 
     Future<void> setNewPassword(WidgetTester tester, String password) async {
       expect(find.text('Set a new password'), findsOneWidget);
+      // Each password stands on a thin line, not in a white box (Figma 1880:2).
+      for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
+        expect(field.decoration!.filled, isFalse);
+        expect(field.decoration!.enabledBorder, isA<UnderlineInputBorder>());
+      }
       await tester.enterText(find.byType(TextField).at(0), password);
       await tester.enterText(find.byType(TextField).at(1), password);
       await tap(tester, find.widgetWithText(FilledButton, 'Save and sign in'));

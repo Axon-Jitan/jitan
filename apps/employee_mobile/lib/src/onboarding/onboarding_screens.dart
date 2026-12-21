@@ -323,6 +323,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
             children: [
               PasswordField(
                 phone: true,
+                lined: true,
                 controller: _password,
                 label: context.t(EmployeeTextKeys.passwordLabel),
                 hint: context.t(EmployeeTextKeys.passwordHint),
@@ -332,9 +333,10 @@ class _PasswordScreenState extends State<PasswordScreen> {
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.newPassword],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               PasswordField(
                 phone: true,
+                lined: true,
                 controller: _confirmation,
                 label: context.t(EmployeeTextKeys.passwordConfirmLabel),
                 hint: context.t(EmployeeTextKeys.passwordConfirmHint),
@@ -348,7 +350,7 @@ class _PasswordScreenState extends State<PasswordScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 24),
         Text(context.t(EmployeeTextKeys.passwordNote), style: JitanMobileTextStyles.detail),
       ],
     );
