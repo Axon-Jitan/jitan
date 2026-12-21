@@ -140,6 +140,11 @@ class MethodScreen extends StatelessWidget {
     Widget option(RegistrationMethod method, String title, String text) {
       final selected = controller.method == method;
       return PhoneListRow(
+        leading: PhoneRowIcon(switch (method) {
+          RegistrationMethod.automatic => Icons.location_on_outlined,
+          RegistrationMethod.qr => Icons.qr_code,
+          RegistrationMethod.manual => Icons.smartphone_outlined,
+        }),
         title: title,
         detail: text,
         selected: selected,
@@ -155,9 +160,10 @@ class MethodScreen extends StatelessWidget {
       title: context.t(EmployeeTextKeys.methodTitle),
       subtitle: context.t(EmployeeTextKeys.methodText),
       action: _button(context.t(CommonTextKeys.continueAction), controller.confirmMethod),
+      // Plain rows with a line icon each (Figma 1889:35).
       children: [
-        PhoneListCard(
-          padding: EdgeInsets.zero,
+        PhoneListCard.plain(
+          lineStart: PhoneRowIcon.wordsStart,
           children: [
             option(
               RegistrationMethod.automatic,

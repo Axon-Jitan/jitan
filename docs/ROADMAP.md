@@ -663,7 +663,10 @@ rows on the page (`FillingIllustration`), so no page has an empty block; on a sm
 same person in each; the tick on his phone on Ready is ink, as brand colours only.
 "Is this you?" (Figma `1887:33`): the initials on a 120 white disc (`PhoneInitials`, shared with
 Profile), the name and "company · code" under it, centred in the room, no box; "Setup QR verified"
-in ink. 8 under every page title, the large ones too.
+in ink.
+The registration method step (Figma `1889:35`): plain rows, each with a line icon in ink on a soft
+round space (`PhoneRowIcon`: location, QR code, phone), the lines between them starting where the
+words start. 8 under every page title, the large ones too.
 
 ---
 

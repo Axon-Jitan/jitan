@@ -56,6 +56,12 @@ void main() {
     expect(find.text('1 of 5'), findsOneWidget);
     await tapText(tester, 'Yes, this is me');
     expect(find.text('How do you register your time?'), findsOneWidget);
+    // Plain rows, each with a line icon; the lines start where the words do
+    // (Figma 1889:35).
+    expect(find.byType(PhoneRowIcon), findsNWidgets(3));
+    final list = tester.widget<PhoneListCard>(find.byType(PhoneListCard));
+    expect(list.plain, isTrue);
+    expect(list.lineStart, PhoneRowIcon.wordsStart);
     expect(find.text('2 of 5'), findsOneWidget);
     await tapText(tester, 'Continue');
     expect(find.text('Allow what Jitan needs'), findsOneWidget);

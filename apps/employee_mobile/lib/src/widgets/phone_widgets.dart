@@ -8,13 +8,17 @@ import 'package:jitan_ui/jitan_ui.dart';
 /// Settings, or [PhoneListCard.plain] on the page itself, from margin to
 /// margin (Figma `1875:2`).
 class PhoneListCard extends StatelessWidget {
-  const PhoneListCard({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 18)}) : plain = false;
+  const PhoneListCard({super.key, required this.children, this.padding = const EdgeInsets.symmetric(horizontal: 18)}) : plain = false, lineStart = 0;
 
   /// No box: the rows stand on the page and start and end with its margin.
-  const PhoneListCard.plain({super.key, required this.children}) : padding = EdgeInsets.zero, plain = true;
+  const PhoneListCard.plain({super.key, required this.children, this.lineStart = 0}) : padding = EdgeInsets.zero, plain = true;
 
   final List<Widget> children;
   final bool plain;
+
+  /// Where the line between plain rows starts: where the words start when
+  /// the rows have a [PhoneRowIcon] (Figma `1889:35`).
+  final double lineStart;
 
   /// Around the rows; a row that reacts to taps fills the width itself.
   final EdgeInsets padding;
@@ -39,7 +43,7 @@ class PhoneListCard extends StatelessWidget {
                 height: 1,
                 thickness: 1,
                 color: JitanColors.inputBorder,
-                indent: plain ? 0 : (PhoneListRow.inset - padding.left).clamp(0, PhoneListRow.inset),
+                indent: plain ? lineStart : (PhoneListRow.inset - padding.left).clamp(0, PhoneListRow.inset),
                 endIndent: plain ? 0 : (PhoneListRow.inset - padding.right).clamp(0, PhoneListRow.inset),
               ),
             child,
@@ -76,9 +80,13 @@ class PhoneListRow extends StatelessWidget {
     this.onTap,
     this.titleStyle,
     this.selected = false,
+    this.leading,
   });
 
   final String title;
+
+  /// Before the words: a [PhoneRowIcon].
+  final Widget? leading;
   final String? tag;
   final String? detail;
   final String? value;
@@ -108,6 +116,7 @@ class PhoneListRow extends StatelessWidget {
           child: Row(
             spacing: 12,
             children: [
+              if (leading case final leading?) Padding(padding: const EdgeInsets.only(right: 2), child: leading),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,6 +152,29 @@ class PhoneListRow extends StatelessWidget {
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// A choice's line icon in ink on a soft round space, before its words
+/// (Figma `1889:35`, 2026-12-21).
+class PhoneRowIcon extends StatelessWidget {
+  const PhoneRowIcon(this.icon, {super.key});
+
+  final IconData icon;
+
+  /// 40 across and 14 to the words: where a line between such rows starts.
+  static const size = 40.0;
+  static const wordsStart = size + 14;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(color: JitanColors.inputFill, shape: BoxShape.circle),
+      child: Icon(icon, size: 20, color: JitanColors.ink),
     ),
   );
 }
