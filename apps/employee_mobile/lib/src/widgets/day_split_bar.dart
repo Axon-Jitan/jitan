@@ -11,10 +11,19 @@ import '../today/today_text.dart';
 /// by project when the day went to two or more projects (rows: the name and
 /// its time). Travel is never part of it (D46). The numbers are the
 /// server's.
+///
+/// [compact] is Home's (Figma `1901:254`): a 4 bar, the kinds on one line
+/// ("Client 3h 05m · Internal 1h 13m") with [trailing] at its end; by
+/// project the rows, then [trailing] at the right.
 class DaySplitBar extends StatelessWidget {
-  const DaySplitBar({super.key, required this.breakdown});
+  const DaySplitBar({super.key, required this.breakdown, this.compact = false, this.trailing});
 
   final ActivityBreakdown breakdown;
+  final bool compact;
+  final Widget? trailing;
+
+  /// The bar's thickness on the page.
+  double get barHeight => compact ? 4 : 6;
 
   /// Projects past the third share one grey part.
   static const _shownProjects = 3;
@@ -52,15 +61,21 @@ class DaySplitBar extends StatelessWidget {
                 Expanded(
                   flex: minutes,
                   child: Container(
-                    height: 6,
-                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+                    height: barHeight,
+                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(barHeight / 2)),
                   ),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 8),
-        if (byKind) _kindColumns(context, kinds) else _projectRows(context),
+        if (byKind && compact)
+          _kindLine(context, kinds)
+        else if (byKind)
+          _kindColumns(context, kinds)
+        else
+          _projectRows(context),
+        if (!byKind && trailing != null) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerRight, child: trailing)],
       ],
     );
   }
@@ -81,6 +96,38 @@ class DaySplitBar extends StatelessWidget {
         ),
     ],
   );
+
+  /// "Client 3h 05m · Internal 1h 13m" and [trailing], on one line.
+  Widget _kindLine(BuildContext context, List<(String, int, Color)> kinds) {
+    final spans = <InlineSpan>[];
+    for (final (i, (key, minutes, _)) in kinds.indexed) {
+      if (i > 0) spans.add(const TextSpan(text: ' · '));
+      spans
+        ..add(TextSpan(text: '${context.t(_shortName[key] ?? key)} '))
+        ..add(TextSpan(text: TodayText.duration(context, minutes), style: const TextStyle(color: JitanColors.ink, fontWeight: FontWeight.w500)));
+    }
+    return Row(
+      spacing: 12,
+      children: [
+        Expanded(
+          child: Text.rich(
+            TextSpan(children: spans),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: JitanMobileTextStyles.detail.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+
+  /// The short names on Home's one line.
+  static const _shortName = {
+    EmployeeTextKeys.activityClientWork: EmployeeTextKeys.todaySplitClient,
+    EmployeeTextKeys.activityInternal: EmployeeTextKeys.todaySplitInternal,
+    EmployeeTextKeys.activityOtherWork: EmployeeTextKeys.todaySplitOther,
+  };
 
   /// The projects, most time first; a fourth and later share one line.
   List<(String, int)> _projectLines(BuildContext context) {

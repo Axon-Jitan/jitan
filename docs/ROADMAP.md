@@ -701,6 +701,13 @@ emulator): instead of "0h 00m" and one line over half an empty page, the quiet e
 day's plan under it (`PeriodNothingYet`); on a day off "Nothing planned today". No button: Home stays
 the place to start. On a small phone the clock shrinks, and is left out below 96.
 
+Home's project and the day's split, calmer (Figma `1901:254`, product owner 2026-12-21): the project
+is one row tapped as a whole to switch: the name, "Client · On site · since 10:12" and the switch
+sign in ink on a soft round space (`PhoneRowIcon`); the white Switch box is gone. 24 under it the
+split: no "Today" heading, a 4 bar and one line, "Client 3h 05m · Internal 1h 13m" with the figures
+in ink, and "Whole day ›" at its end (`DaySplitBar(compact: true)`); by project the rows, then
+"Whole day ›" at the right. Period's split is unchanged.
+
 ---
 
 ## 21. Employee Personal QR

@@ -373,7 +373,7 @@ void main() {
     await tap(tester, 'Start work');
 
     expect(find.text('P-1042 Office refurbishment'), findsOneWidget);
-    expect(find.text('Switch'), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
     expect(
       find.textContaining('of 8h 00m · + 42m travel · 36 km'),
       findsOneWidget,
@@ -381,7 +381,7 @@ void main() {
     );
     expect(find.text('Cooling towers'), findsNothing, reason: 'the moments of the day are in Period, behind "See the whole day"');
 
-    await tap(tester, 'Switch');
+    await tap(tester, 'P-1042 Office refurbishment');
     expect(find.text('What are you working on?'), findsOneWidget);
   });
 

@@ -104,7 +104,7 @@ void main() {
     expect(controller.showsCard, isFalse);
   });
 
-  testWidgets('the Home project row shows the project and what they do on it (Figma 1836:313)', (tester) async {
+  testWidgets('the Home project row shows the project, what they do on it and since when; the whole row switches (Figma 1901:254)', (tester) async {
     var switched = 0;
     await _show(
       tester,
@@ -117,25 +117,32 @@ void main() {
     );
 
     expect(find.text('P-1057 Cooling towers'), findsOneWidget);
-    expect(find.text('Client · On site'), findsOneWidget);
-    await tester.tap(find.text('Switch'));
+    final since = _since.toLocal();
+    final hhmm = '${since.hour.toString().padLeft(2, '0')}:${since.minute.toString().padLeft(2, '0')}';
+    expect(find.text('Client · On site · since $hhmm'), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz), findsOneWidget, reason: 'the switch sign, no white box');
+    expect(find.text('Switch'), findsNothing);
+    await tester.tap(find.text('P-1057 Cooling towers'));
     expect(switched, 1);
+    final sign = tester.widget<Container>(find.ancestor(of: find.byIcon(Icons.swap_horiz), matching: find.byType(Container)).first);
+    expect((sign.decoration! as BoxDecoration).color, JitanColors.inputFill);
   });
 
   group('the day’s work (Figma 1836:313)', () {
-    testWidgets('two kinds of work: one slim bar and the numbers, largest first; travel is not part of it', (tester) async {
+    testWidgets('two kinds of work: a thin bar and one line, the figures and "Whole day"; travel is not part of it (Figma 1901:254)', (tester) async {
       const breakdown = ActivityBreakdown(clientMinutes: 185, internalMinutes: 73, transportMinutes: 42, trips: 1);
       expect(HomeDaySplit.shows(breakdown), isTrue);
       await _show(tester, Scaffold(body: HomeDaySplit(breakdown: breakdown, onOpenDay: () {})));
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Today'), findsOneWidget);
-      expect(find.text('See the whole day'), findsOneWidget);
-      expect(find.text('Client work 3h 05m'), findsOneWidget);
-      expect(find.text('Internal work 1h 13m'), findsOneWidget);
-      expect(find.textContaining('Other work'), findsNothing, reason: 'no time in it');
-      expect(find.textContaining('42'), findsNothing, reason: 'travel stays in the line under the total and the timeline');
-      expect(tester.getTopLeft(find.text('Client work 3h 05m')).dx, lessThan(tester.getTopLeft(find.text('Internal work 1h 13m')).dx));
+      expect(find.text('Today'), findsNothing, reason: 'no heading');
+      expect(find.text('Whole day'), findsOneWidget);
+      final line = find.text('Client 3h 05m · Internal 1h 13m', findRichText: true);
+      expect(line, findsOneWidget);
+      expect(find.textContaining('Other', findRichText: true), findsNothing, reason: 'no time in it');
+      expect(find.textContaining('42', findRichText: true), findsNothing, reason: 'travel stays in the line under the total and the timeline');
+      expect(tester.getCenter(line).dy, closeTo(tester.getCenter(find.text('Whole day')).dy, 0.5), reason: 'one line');
+      expect(tester.getTopLeft(line).dx, lessThan(tester.getTopLeft(find.text('Whole day')).dx));
     });
 
     testWidgets('other work is the one part in amber', (tester) async {
@@ -145,10 +152,10 @@ void main() {
 
       final colors = [
         for (final box in tester.widgetList<Container>(find.byType(Container)))
-          if (box.decoration case BoxDecoration(:final color?) when box.constraints?.maxHeight == 6) color,
+          if (box.decoration case BoxDecoration(:final color?) when box.constraints?.maxHeight == 4) color,
       ];
       expect(colors, [JitanColors.ink, JitanColors.radioBorder, JitanColors.warning]);
-      expect(find.text('Other work 0h 50m'), findsOneWidget, reason: 'Home’s usual format');
+      expect(find.textContaining('Other 0h 50m', findRichText: true), findsOneWidget, reason: 'Home’s usual format');
     });
 
     testWidgets('one kind of work on two projects: the projects as rows, most time first (Figma 1836:313)', (tester) async {
@@ -203,7 +210,7 @@ void main() {
     await _show(tester, Scaffold(body: HomeProjectRow(activity: null, onSwitch: () {})));
 
     expect(find.text('No project'), findsOneWidget);
-    expect(find.text('Switch'), findsOneWidget);
+    expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
   });
 
   group('Switch (Figma 1848:2)', () {

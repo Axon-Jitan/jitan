@@ -201,6 +201,11 @@ abstract final class EmployeeTextKeys {
   static const todayToday = 'today.today';
   static const todaySeeWholeDay = 'today.seeWholeDay';
   static const todaySplitPart = 'today.splitPart';
+  static const todaySplitClient = 'today.split.client';
+  static const todaySplitInternal = 'today.split.internal';
+  static const todaySplitOther = 'today.split.other';
+  static const todayWholeDay = 'today.wholeDay';
+  static const homeProjectSince = 'home.project.since';
   static const todayWorkingTitleNamed = 'today.working.titleNamed';
   static const todayCompleteTitleNamed = 'today.complete.titleNamed';
   static const todaySincePlanned = 'today.sincePlanned';

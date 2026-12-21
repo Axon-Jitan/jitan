@@ -4,9 +4,11 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../activity/activity_text.dart';
 import '../l10n/employee_text_keys.dart';
+import '../widgets/phone_widgets.dart';
 
-/// Home's project (Figma `1836:313`): what they're on, plain on the page, and
-/// a small "Switch", the one thing here that is tapped.
+/// Home's project (Figma `1901:254`, 2026-12-21): one row that is tapped as a
+/// whole to switch: the project, what they do on it and since when, and the
+/// switch sign in ink on a soft round space. No box.
 /// Only what Jitan knows: without a project it says so, and work goes on.
 class HomeProjectRow extends StatelessWidget {
   const HomeProjectRow({super.key, required this.activity, required this.onSwitch});
@@ -18,39 +20,46 @@ class HomeProjectRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = activity;
     final project = current?.project;
-    return Row(
-        spacing: 12,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: [
-                Text(
-                  project?.name ?? context.t(EmployeeTextKeys.activityNoProject),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: project == null
-                      ? JitanMobileTextStyles.rowText.copyWith(color: JitanColors.inkMuted)
-                      : JitanMobileTextStyles.rowTitle,
-                ),
-                if (current != null && project != null) Text(ActivityText.kind(context, current.kind), style: JitanMobileTextStyles.detail),
-              ],
+    final since = current?.since.toLocal();
+    return Semantics(
+      button: true,
+      hint: context.t(EmployeeTextKeys.activitySwitchShort),
+      child: InkWell(
+        onTap: onSwitch,
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    project?.name ?? context.t(EmployeeTextKeys.activityNoProject),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: project == null
+                        ? JitanMobileTextStyles.rowText.copyWith(color: JitanColors.inkMuted)
+                        : JitanMobileTextStyles.rowTitle,
+                  ),
+                  if (current != null && project != null && since != null)
+                    Text(
+                      context.t(EmployeeTextKeys.homeProjectSince, args: {
+                        'kind': ActivityText.kind(context, current.kind),
+                        'time': '${since.hour.toString().padLeft(2, '0')}:${since.minute.toString().padLeft(2, '0')}',
+                      }),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: JitanMobileTextStyles.detail,
+                    ),
+                ],
+              ),
             ),
-          ),
-          FilledButton(
-            onPressed: onSwitch,
-            style: FilledButton.styleFrom(
-              backgroundColor: JitanColors.surface,
-              foregroundColor: JitanColors.ink,
-              minimumSize: const Size(0, 44),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              elevation: 0,
-            ),
-            child: Text(context.t(EmployeeTextKeys.activitySwitchShort), style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 14)),
-          ),
-        ],
+            const PhoneRowIcon(Icons.swap_horiz),
+          ],
+        ),
+      ),
     );
   }
 }
