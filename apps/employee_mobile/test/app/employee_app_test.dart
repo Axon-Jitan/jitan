@@ -65,6 +65,9 @@ void main() {
     expect(find.text('2 of 5'), findsOneWidget);
     await tapText(tester, 'Continue');
     expect(find.text('Allow what Jitan needs'), findsOneWidget);
+    // Plain rows with a line icon each (Figma 1891:30).
+    expect(find.byType(PhoneRowIcon), findsNWidgets(2));
+    expect(tester.widget<PhoneListCard>(find.byType(PhoneListCard)).plain, isTrue);
     expect(find.text('Location, always'), findsOneWidget, reason: 'Automatic is the default');
     await tapText(tester, 'Continue');
     expect(find.text('Choose your language'), findsOneWidget);

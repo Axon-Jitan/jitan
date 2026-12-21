@@ -666,7 +666,8 @@ Profile), the name and "company · code" under it, centred in the room, no box; 
 in ink.
 The registration method step (Figma `1889:35`): plain rows, each with a line icon in ink on a soft
 round space (`PhoneRowIcon`: location, QR code, phone), the lines between them starting where the
-words start. 8 under every page title, the large ones too.
+words start. The permissions step (Figma `1891:30`) follows: location and a bell, the note 24 under
+the rows. 8 under every page title, the large ones too.
 
 ---
 

@@ -202,22 +202,25 @@ class PermissionsScreen extends StatelessWidget {
     title: context.t(EmployeeTextKeys.permissionsTitle),
     subtitle: context.t(EmployeeTextKeys.permissionsText),
     action: _button(context.t(CommonTextKeys.continueAction), controller.requestPermissions, busy: controller.busy),
+    // Plain rows with a line icon each, the note 24 under them (Figma 1891:30).
     children: [
-      PhoneListCard(
-        padding: EdgeInsets.zero,
+      PhoneListCard.plain(
+        lineStart: PhoneRowIcon.wordsStart,
         children: [
           if (controller.method == RegistrationMethod.automatic)
             PhoneListRow(
+              leading: const PhoneRowIcon(Icons.location_on_outlined),
               title: context.t(EmployeeTextKeys.permissionsLocationTitle),
               detail: context.t(EmployeeTextKeys.permissionsLocationText),
             ),
           PhoneListRow(
+            leading: const PhoneRowIcon(Icons.notifications_none),
             title: context.t(EmployeeTextKeys.permissionsNotificationsTitle),
             detail: context.t(EmployeeTextKeys.permissionsNotificationsText),
           ),
         ],
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 24),
       Text(context.t(EmployeeTextKeys.permissionsNote), style: JitanMobileTextStyles.detail),
     ],
   );
