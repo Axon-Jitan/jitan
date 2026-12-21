@@ -141,9 +141,8 @@ abstract final class EmployeeTextKeys {
   static const todayAwayKeepText = 'today.away.keepText';
   static const todayWorkingTitle = 'today.working.title';
   static const todayWorkingRegistered = 'today.working.registered';
-  static const todayWorkingTravel = 'today.working.travel';
-  static const todayWorkingTravelKm = 'today.working.travelKm';
   static const activityKilometres = 'activity.kilometres';
+  static const activityTripMinutes = 'activity.tripMinutes';
   static const activityNoProject = 'activity.noProject';
   static const activitySwitchShort = 'activity.switchShort';
   static const activitySwitchTitle = 'activity.switchTitle';

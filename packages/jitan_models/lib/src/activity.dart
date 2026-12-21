@@ -162,9 +162,10 @@ class ActivityBreakdown {
   };
 }
 
-/// One line of today's list. A transport says where it arrives and how far.
+/// One line of today's list. A transport says where it arrives, how far and
+/// how long it took.
 class ActivityEntry {
-  const ActivityEntry({required this.timeLocal, required this.kind, this.projectName, this.placeName, this.metres});
+  const ActivityEntry({required this.timeLocal, required this.kind, this.projectName, this.placeName, this.metres, this.minutes});
 
   factory ActivityEntry.fromJson(Map<String, Object?> json) => ActivityEntry(
     timeLocal: json.readString('timeLocal'),
@@ -172,6 +173,7 @@ class ActivityEntry {
     projectName: json.readOptionalString('projectName'),
     placeName: json.readOptionalString('placeName'),
     metres: json.readOptionalInt('metres'),
+    minutes: json.readOptionalInt('minutes'),
   );
 
   /// Workplace-local `HH:mm`.
@@ -183,12 +185,16 @@ class ActivityEntry {
   /// `null` when the distance isn't known.
   final int? metres;
 
+  /// A trip's minutes, to the next activity; `null` while still on the way.
+  final int? minutes;
+
   Map<String, Object?> toJson() => {
     'timeLocal': timeLocal,
     'kind': kind.wireName,
     'projectName': projectName,
     'placeName': placeName,
     'metres': metres,
+    if (minutes != null) 'minutes': minutes,
   };
 }
 

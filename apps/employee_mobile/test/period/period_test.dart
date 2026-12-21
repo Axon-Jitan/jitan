@@ -183,8 +183,12 @@ void main() {
     completeTuesday();
     h.server.pastActivities['2026-10-20'] = const [
       ActivityEntry(timeLocal: '09:15', kind: ActivityKind.clientOnSite, projectName: 'P-1057 Cooling towers', placeName: 'Engis'),
-      ActivityEntry(timeLocal: '13:00', kind: ActivityKind.transport, metres: 36000),
+      ActivityEntry(timeLocal: '13:00', kind: ActivityKind.transport, metres: 36000, minutes: 45),
     ];
+    // A registration switched off doesn't count: not a moment of the day.
+    (h.server.pastDays['2026-10-20']!.$1['events']! as List).add(
+      {'atLocal': '12:10', 'boundary': 'finish', 'kind': 'registered', 'active': false, 'method': 'manual'},
+    );
     await startApp(tester);
     await tap(tester, 'Period');
     await view(tester, 'Week');
@@ -211,7 +215,8 @@ void main() {
     expect(find.text('Client · On site'), findsOneWidget);
     expect(find.text('P-1057 Cooling towers · Engis'), findsOneWidget);
     expect(find.text('Transport'), findsOneWidget);
-    expect(find.text('36 km'), findsOneWidget);
+    expect(find.text('45 min · 36 km'), findsOneWidget, reason: 'the trip’s time and distance, the same for everyone (Figma 1911:3)');
+    expect(find.text('12:10'), findsNothing, reason: 'a finish switched off is not shown');
     expect(find.text('Break · 30 min'), findsOneWidget);
     expect(find.text('Automatic, from your schedule'), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);

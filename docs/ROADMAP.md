@@ -737,7 +737,16 @@ Done with the project ≠ done with the day (product owner, 2026-12-21; Figma `1
 - **Back after the day is done:** the finished Home keeps the last project, "Last project · until
   12:41" with a chevron. It opens the project list (nothing is Now, no Transport or No project);
   the project chosen starts the day again, then switches (`SwitchActivityScreen(startFirst:)`). The
-  time between is time away (D34); no server change.
+  time between is time away (D34). The start already stores the last project (D38), so a switch
+  to what they are already on now changes nothing (it was saved twice), and of two activity lines
+  in the same minute only the later one shows.
+
+Travel as time and km, on its trip (product owner, 2026-12-21; Figma `1911:3`): white collar travel
+is paid as time, blue collar travel in km, and payroll decides (D46). With no change in IT's
+database, every trip shows both on its Transport line in Period, "45 min · 36 km" (time to the next
+activity, `ActivityEntry.minutes`; distance as before). Home shows only the worked total: the
+"+ 42m travel" beside it is gone. Period also no longer shows a registration that was switched off.
+Later, to ask IT: `tblGroup.groupTravelIsWork`, so Jitan itself knows which one counts per group.
 
 ---
 

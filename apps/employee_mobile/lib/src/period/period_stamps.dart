@@ -85,7 +85,9 @@ abstract final class PeriodStamps {
 
     final ranked = <(int, PeriodStamp)>[];
     for (final e in events) {
-      if (inGap.contains(e)) continue;
+      // A registration switched off doesn't count, so it isn't a moment of
+      // the day (a correction switched off is shown as rejected instead).
+      if (inGap.contains(e) || (e.kind == TimeRecordEventKind.registered && !e.active)) continue;
       ranked.add(_ofEvent(context, e, waiting));
     }
     for (final (away, back) in gaps) {
@@ -188,11 +190,18 @@ abstract final class PeriodStamps {
     }
   }
 
-  /// "P-1057 Cooling towers · Engis", or "36 km" for a trip.
+  /// "P-1057 Cooling towers · Engis", or "45 min · 36 km" for a trip: its
+  /// time and distance, the same for everyone; payroll counts the one that
+  /// applies to their group (2026-12-21, Figma `1911:3`).
   static String? _where(BuildContext context, ActivityEntry entry) {
     if (entry.kind == ActivityKind.transport) {
-      final metres = entry.metres;
-      return metres == null ? null : context.t(EmployeeTextKeys.activityKilometres, args: {'km': (metres / 1000).round()});
+      final minutes = entry.minutes, metres = entry.metres;
+      final parts = [
+        if (minutes != null)
+          minutes < 60 ? context.t(EmployeeTextKeys.activityTripMinutes, args: {'minutes': minutes}) : PeriodText.duration(context, minutes),
+        if (metres != null) context.t(EmployeeTextKeys.activityKilometres, args: {'km': (metres / 1000).round()}),
+      ];
+      return parts.isEmpty ? null : parts.join(' · ');
     }
     final project = entry.projectName, place = entry.placeName;
     final parts = [?project, if (place != project) ?place];

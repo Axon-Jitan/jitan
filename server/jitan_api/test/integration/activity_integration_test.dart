@@ -357,6 +357,39 @@ void main() {
     expect(rows.single.readInt('n'), 1);
   });
 
+  Future<int> activityRows(int user) async => (await db.query(
+    'SELECT COUNT(*) AS n FROM tblTimeReg r JOIN tblTimeRegType t ON t.timeRegTypeID = r.timeRegTypeID '
+    "WHERE r.userID = :u AND t.timeRegTypeName LIKE 'Activity%' AND r.timeRegActive = 1",
+    {'u': user},
+  )).single.readInt('n');
+
+  test('starting again from Home on the project the start already stored adds no second row (2026-12-21)', () async {
+    final user = await newUser();
+    final internal = await internalProject();
+    await usedEarlier(user, internal, ActivityKind.internal);
+    await start(user, moment(20));
+    final before = await activityRows(user);
+
+    await switchAt(user, SwitchActivityRequest(kind: ActivityKind.internal, at: moment(19), projectId: internal));
+
+    expect(await activityRows(user), before, reason: 'already on it: nothing changes');
+    expect((await activities.mine(user)).current?.project?.id, internal);
+  });
+
+  test('starting again on another project: one line at that minute, the one chosen (2026-12-21)', () async {
+    final user = await newUser();
+    final internal = await internalProject();
+    final client = await clientProject();
+    await usedEarlier(user, internal, ActivityKind.internal);
+    await start(user, moment(20));
+
+    final mine = await switchAt(user, SwitchActivityRequest(kind: ActivityKind.clientOnSite, at: moment(20), projectId: client));
+
+    final local = clock.wallClockOf(moment(20));
+    final at = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    expect([for (final e in mine.today) if (e.timeLocal == at) e.kind], [ActivityKind.clientOnSite]);
+  });
+
   test('checks: a day not running, no such project, a kind that doesn’t fit, the future', () async {
     final user = await newUser();
     final internal = await internalProject();
@@ -469,6 +502,7 @@ void main() {
       expect(mine.breakdown.tripsWithoutDistance, 0);
       final transport = mine.today.singleWhere((e) => e.kind == ActivityKind.transport);
       expect(transport.metres, 42500);
+      expect(transport.minutes, 45, reason: 'from leaving to arriving, in the minutes the timeline shows');
     });
 
     test('and back: a second trip, working on without a project', () async {

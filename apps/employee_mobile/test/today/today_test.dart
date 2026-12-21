@@ -447,7 +447,7 @@ void main() {
     expect(find.text('Registration method'), findsOneWidget);
   });
 
-  testWidgets('working: the project with Switch, and travel beside the total (Figma 1836:313)', (tester) async {
+  testWidgets('working: the project with Switch, and only the worked total under the clock (Figma 1908:79)', (tester) async {
     final since = DateTime(2026, 10, 22, 9).toUtc();
     const project = MyProject(id: 4, name: 'P-1042 Office refurbishment', isClient: true, placeName: 'Antwerp');
     h.server.activity = MyActivity(
@@ -467,10 +467,11 @@ void main() {
 
     expect(find.text('P-1042 Office refurbishment'), findsOneWidget);
     expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
+    expect(find.textContaining('of 8h 00m', findRichText: true), findsOneWidget);
     expect(
-      find.textContaining('of 8h 00m · + 42m travel · 36 km'),
-      findsOneWidget,
-      reason: 'travel beside the total, never in it (D46)',
+      find.textContaining('travel', findRichText: true),
+      findsNothing,
+      reason: 'travel is on its Transport line in Period, never in or beside the total (D46, 2026-12-21)',
     );
     expect(find.text('Cooling towers'), findsNothing, reason: 'the moments of the day are in Period, behind "See the whole day"');
 

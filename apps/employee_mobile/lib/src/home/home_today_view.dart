@@ -178,7 +178,8 @@ class HomeTodayView extends StatelessWidget {
     ],
   );
 
-  /// "**4h 18m** of 8h 00m · + 42m travel": the total, then what goes with it.
+  /// "**4h 18m** of 8h 00m · 30 min break": the total, then what goes with
+  /// it. Travel is never here: it is on its Transport line in Period (D46).
   static HomeClockLine _totalLine(String total, String? ofPlanned, List<String?> more) {
     final rest = [?ofPlanned, ...more.nonNulls];
     if (rest.isEmpty) return HomeClockLine(strong: total);
@@ -268,9 +269,7 @@ class HomeTodayView extends StatelessWidget {
       children: [
         _dayClock(
           day,
-          _totalLine(elapsed == null ? '--' : TodayText.duration(context, elapsed), _ofPlanned(context, day), [
-            HomeText.travelLine(context, activity.activity.breakdown),
-          ]),
+          _totalLine(elapsed == null ? '--' : TodayText.duration(context, elapsed), _ofPlanned(context, day), const []),
         ),
         if (activity.showsCard) ...[const SizedBox(height: 24), HomeProjectRow(activity: activity.activity.current, onSwitch: onSwitch)],
         ..._split(),

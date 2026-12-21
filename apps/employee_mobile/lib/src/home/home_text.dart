@@ -44,18 +44,6 @@ abstract final class HomeText {
     ].join(' · ');
   }
 
-  /// "+ 42m travel": travel next to the worked time, never in it (D46).
-  static String? travelLine(BuildContext context, ActivityBreakdown travel) =>
-      travel.transportMinutes > 0 ? _travel(context, travel) : null;
-
-  static String _travel(BuildContext context, ActivityBreakdown travel) {
-    final minutes = travel.transportMinutes;
-    final time = minutes < 60 ? context.t(EmployeeTextKeys.todayDurationMinutes, args: {'minutes': minutes}) : TodayText.duration(context, minutes);
-    return travel.distanceMetres > 0 && travel.tripsWithoutDistance == 0
-        ? context.t(EmployeeTextKeys.todayWorkingTravelKm, args: {'time': time, 'km': (travel.distanceMetres / 1000).round()})
-        : context.t(EmployeeTextKeys.todayWorkingTravel, args: {'time': time});
-  }
-
   /// "Planned 8h 00m · 30 min break" under a finished day's total. The
   /// planned time is today's schedule as HR set it, shown only.
   static String? plannedLine(BuildContext context, MyDay day) {

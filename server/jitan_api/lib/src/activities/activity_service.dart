@@ -82,8 +82,9 @@ class ActivityService {
   }
 
   /// 409 while the day isn't running; 400 for a project that isn't active or
-  /// an activity that doesn't fit it. The same switch again (a retry) changes
-  /// nothing.
+  /// an activity that doesn't fit it. A switch to what they are already on
+  /// changes nothing: a retry, or the project a start stored itself (D38)
+  /// chosen again when the day starts again from Home (2026-12-21).
   Future<MyActivity> switchTo(int userId, SwitchActivityRequest request) async {
     final at = _toSecond(request.at);
     if (at.isAfter(_now().toUtc().add(_allowedClockSkew))) {
@@ -107,7 +108,7 @@ class ActivityService {
       final typeId = await _typeOf(tx, request.kind);
       final (from, to) = _todayBounds();
       final latest = (await _activities.between(tx, userId, from, to)).lastOrNull;
-      if (latest != null && latest.at == at && latest.addressId == project?.id && latest.typeName == _typeNames[request.kind]) {
+      if (latest != null && latest.addressId == project?.id && latest.typeName == _typeNames[request.kind]) {
         return;
       }
       final id = await _activities.insert(tx, userId: userId, typeId: typeId, at: at, addressId: project?.id);

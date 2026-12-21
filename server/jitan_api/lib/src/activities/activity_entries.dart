@@ -121,7 +121,11 @@ class ActivityEntries {
     places: {for (final l in await _locations.all(_executor)) l.id: l.name},
   );
 
-  /// One day's rows as lines: transports in a row are one line. Without
+  /// One day's rows as lines: transports in a row are one line, with how
+  /// long the trip took (to the next activity, in the minutes the timeline
+  /// shows; none while still on the way). Of two activities in the same
+  /// minute only the later one is a line: the first was replaced at once
+  /// (the project a start stored, then the one chosen). Without
   /// [distances], a trip's line has no metres.
   Future<List<ActivityEntry>> _linesOf(
     List<ActivityRow> rows,
@@ -137,20 +141,38 @@ class ActivityEntries {
     final lines = <ActivityEntry>[];
     for (final (i, row) in rows.indexed) {
       if (!isTransport(i)) {
+        final line = ActivityEntry(
+          timeLocal: _time(row.at),
+          kind: _typeNames[row.typeName] ?? ActivityKind.work,
+          projectName: names.projects[row.addressId],
+          placeName: names.places[row.addressId],
+        );
+        final previous = lines.lastOrNull;
+        if (previous != null && previous.kind != ActivityKind.transport && previous.timeLocal == line.timeLocal) {
+          lines.removeLast();
+        }
+        lines.add(line);
+      } else if (i == 0 || !isTransport(i - 1)) {
+        final (trip: to, :metres) = trips[trip++];
+        final arrived = rows.skip(i + 1).where((r) => r.typeName != ActivityRepository.transportType).firstOrNull;
         lines.add(
           ActivityEntry(
             timeLocal: _time(row.at),
-            kind: _typeNames[row.typeName] ?? ActivityKind.work,
-            projectName: names.projects[row.addressId],
-            placeName: names.places[row.addressId],
+            kind: ActivityKind.transport,
+            placeName: names.places[to.to],
+            metres: metres,
+            minutes: arrived == null ? null : _minuteOf(arrived.at) - _minuteOf(row.at),
           ),
         );
-      } else if (i == 0 || !isTransport(i - 1)) {
-        final (trip: to, :metres) = trips[trip++];
-        lines.add(ActivityEntry(timeLocal: _time(row.at), kind: ActivityKind.transport, placeName: names.places[to.to], metres: metres));
       }
     }
     return lines;
+  }
+
+  /// Minutes since midnight on the workplace's clock, as the timeline shows it.
+  int _minuteOf(DateTime at) {
+    final local = _clock.wallClockOf(at);
+    return local.hour * 60 + local.minute;
   }
 
   String _time(DateTime at) {
