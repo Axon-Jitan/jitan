@@ -695,6 +695,12 @@ dot, 0.66 of the radius with a short tail. Only the clock ticks each second (`Ho
 time going from Home's refresh); with "reduce motion" on the phone it is left out and the clock keeps
 still. The Period and time-entry clocks have no seconds hand.
 
+Period → Day before anything is registered today (Figma `1900:214`, `1900:436`, seen live on the
+emulator): instead of "0h 00m" and one line over half an empty page, the quiet empty clock
+(`DayClock.nothing`) stands centred in the room with "Registered today", "Not started yet" and the
+day's plan under it (`PeriodNothingYet`); on a day off "Nothing planned today". No button: Home stays
+the place to start. On a small phone the clock shrinks, and is left out below 96.
+
 ---
 
 ## 21. Employee Personal QR

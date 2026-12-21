@@ -266,6 +266,9 @@ abstract final class EmployeeTextKeys {
   static const periodDayPrevious = 'period.day.previous';
   static const periodDayNext = 'period.day.next';
   static const periodDayPlanned = 'period.day.planned';
+  static const periodNotStartedYet = 'period.notStartedYet';
+  static const periodNothingPlannedToday = 'period.nothingPlannedToday';
+  static const periodNoWorkPlanned = 'period.noWorkPlanned';
   static const periodStatusComplete = 'period.status.complete';
   static const periodStatusCorrected = 'period.status.corrected';
   static const periodStatusWaiting = 'period.status.waiting';

@@ -15,6 +15,7 @@ import 'day_details_screen.dart';
 import 'day_total.dart';
 import 'period_controller.dart';
 import 'period_month.dart';
+import 'period_nothing_yet.dart';
 import 'period_stamps.dart';
 import 'period_text.dart';
 import 'period_widgets.dart';
@@ -106,6 +107,10 @@ class _PeriodScreenState extends State<PeriodScreen> {
         );
       }
       final (from, to) = _controller.range;
+      final nothingYet = switch (_controller.state) {
+        PeriodDayLoaded(:final today) when _nothingYet(today) => today,
+        _ => null,
+      };
       return HomePage(
         navBar: navBar,
         onRefresh: _controller.load,
@@ -115,10 +120,12 @@ class _PeriodScreenState extends State<PeriodScreen> {
           PeriodView.week => PeriodText.range(context, from, to),
           PeriodView.month => PeriodText.month(context, from),
         },
+        fill: nothingYet == null ? null : PeriodNothingYet(today: nothingYet),
         children: [
           PeriodViewSwitch(view: _controller.view, onSelected: _controller.select),
           const SizedBox(height: 24),
           ...switch (_controller.state) {
+            PeriodDayLoaded() when nothingYet != null => const <Widget>[],
             PeriodDayLoaded(:final today) => _day(context, today),
             PeriodRangeLoaded(:final period) => _controller.view == PeriodView.week ? _week(context, period) : _month(context, period),
             _ => const [PeriodSkeleton()],
@@ -127,6 +134,10 @@ class _PeriodScreenState extends State<PeriodScreen> {
       );
     },
   );
+
+  /// Nothing registered today and not working (Figma `1900:214`): the
+  /// empty clock fills the room instead of a 0h 00m and one line.
+  static bool _nothingYet(MyDay today) => today.day == null && TodayController.phaseOf(today) != TodayPhase.working;
 
   /// This day (Figma `1854:4`): the total on the page, how it splits, and
   /// today's timeline.

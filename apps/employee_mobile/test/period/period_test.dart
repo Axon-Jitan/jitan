@@ -2,6 +2,7 @@ import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/period/day_clock.dart';
 import 'package:employee_mobile/src/period/day_total.dart';
 import 'package:employee_mobile/src/period/period_month.dart';
+import 'package:employee_mobile/src/period/period_nothing_yet.dart';
 import 'package:employee_mobile/src/period/period_widgets.dart';
 import 'package:employee_mobile/src/today/entry_clock.dart';
 import 'package:employee_mobile/src/widgets/day_split_bar.dart';
@@ -128,6 +129,34 @@ void main() {
 
     await tap(tester, 'Home');
     expect(find.textContaining('You’re working'), findsOneWidget);
+  });
+
+  testWidgets('nothing yet today: the quiet clock in the middle of the room with "Not started yet" and the plan (Figma 1900:214)', (tester) async {
+    await startApp(tester);
+    await tap(tester, 'Period');
+    expect(find.byType(PeriodNothingYet), findsOneWidget);
+    expect(find.byType(DayClock), findsOneWidget);
+    expect(find.text('Registered today'), findsOneWidget);
+    expect(find.text('Not started yet'), findsOneWidget);
+    expect(find.text('Planned 08:00 – 16:30 · 30 min break'), findsOneWidget);
+    expect(find.text('0h 00m'), findsNothing, reason: 'no zero total on an empty day');
+    expect(find.text('Nothing registered yet today.'), findsNothing);
+    expect(find.byType(JitanMobileButton), findsNothing, reason: 'Home stays the place to start');
+    final clock = tester.getCenter(find.byType(DayClock));
+    expect(clock.dx, closeTo(195, 0.5));
+    expect(tester.getCenter(find.text('Not started yet')).dx, closeTo(195, 0.5));
+  });
+
+  testWidgets('nothing planned today: "Nothing planned today" under the quiet clock (Figma 1900:436)', (tester) async {
+    h.server
+      ..scheduledStart = null
+      ..scheduledFinish = null
+      ..breakMinutes = null;
+    await startApp(tester);
+    await tap(tester, 'Period');
+    expect(find.text('Nothing planned today'), findsOneWidget);
+    expect(find.text('No work is planned on this day.'), findsOneWidget);
+    expect(find.byType(DayClock), findsOneWidget);
   });
 
   testWidgets('a correction waiting for HR says so in the timeline; once approved it does not', (tester) async {
