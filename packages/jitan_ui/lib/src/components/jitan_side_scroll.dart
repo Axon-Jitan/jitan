@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
@@ -13,6 +14,23 @@ class JitanSideScrollController extends ChangeNotifier {
   double _content = 0;
   double _visible = 0;
   bool _notifyScheduled = false;
+  bool _hovered = false;
+  bool _moving = false;
+  Timer? _rest;
+
+  /// How long the bar stays after the columns stop sliding.
+  static const barLingers = Duration(seconds: 1);
+
+  /// The bar shows only while the pointer is over the table or the columns
+  /// slide, and fades out after (2026-12-21): the edge's fade already says
+  /// there is more.
+  bool get showsBar => scrolls && (_hovered || _moving);
+
+  void _hover(bool on) {
+    if (on == _hovered) return;
+    _hovered = on;
+    notifyListeners();
+  }
 
   double get offset => _offset;
 
@@ -31,7 +49,19 @@ class JitanSideScrollController extends ChangeNotifier {
     final clamped = offset.clamp(0.0, maxOffset);
     if (clamped == _offset) return;
     _offset = clamped;
+    _moving = true;
+    _rest?.cancel();
+    _rest = Timer(barLingers, () {
+      _moving = false;
+      notifyListeners();
+    });
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _rest?.cancel();
+    super.dispose();
   }
 
   /// A row measured during layout: what slides and its room. Listeners hear
@@ -166,7 +196,8 @@ class JitanSideScrollRow extends StatelessWidget {
 }
 
 /// Slides [controller]'s columns from [child]: a trackpad's sideways swipe,
-/// the mouse wheel with Shift, or a drag. Up and down stay the page's.
+/// the mouse wheel with Shift, or a drag. Up and down stay the page's. The
+/// pointer over [child] shows the bar.
 class JitanSideScrollGestures extends StatelessWidget {
   const JitanSideScrollGestures({super.key, required this.controller, required this.child});
 
@@ -182,32 +213,38 @@ class JitanSideScrollGestures extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Listener(
-    onPointerSignal: _signal,
-    onPointerPanZoomUpdate: (event) {
-      final pan = event.panDelta;
-      if (controller.scrolls && pan.dx.abs() > pan.dy.abs()) controller.scrollBy(-pan.dx);
-    },
-    child: ListenableBuilder(
-      listenable: controller,
-      builder: (context, child) => GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onHorizontalDragUpdate: controller.scrolls ? (details) => controller.scrollBy(-details.delta.dx) : null,
+  Widget build(BuildContext context) => MouseRegion(
+    onEnter: (_) => controller._hover(true),
+    onExit: (_) => controller._hover(false),
+    child: Listener(
+      onPointerSignal: _signal,
+      onPointerPanZoomUpdate: (event) {
+        final pan = event.panDelta;
+        if (controller.scrolls && pan.dx.abs() > pan.dy.abs()) controller.scrollBy(-pan.dx);
+      },
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, child) => GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragUpdate: controller.scrolls ? (details) => controller.scrollBy(-details.delta.dx) : null,
+          child: child,
+        ),
         child: child,
       ),
-      child: child,
     ),
   );
 }
 
-/// A thin bar saying how far the columns have slid, to drag them by; only
-/// while they slide. Laid over the bottom of the column names.
+/// A thin bar saying how far the columns have slid, to drag them by: no
+/// track, a light thumb, there only while the table is under the pointer or
+/// sliding ([JitanSideScrollController.showsBar]). Laid over the bottom of
+/// the column names.
 class JitanSideScrollBar extends StatelessWidget {
   const JitanSideScrollBar({super.key, required this.controller});
 
   final JitanSideScrollController controller;
 
-  static const thickness = 4.0;
+  static const thickness = 3.0;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -219,34 +256,30 @@ class JitanSideScrollBar extends StatelessWidget {
           final track = constraints.maxWidth;
           final thumb = math.max(40.0, track * controller.visible / controller.content);
           final left = (track - thumb) * controller.offset / controller.maxOffset;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onHorizontalDragUpdate: (d) => controller.scrollBy(d.delta.dx * controller.maxOffset / math.max(1, track - thumb)),
-            child: SizedBox(
-              height: thickness,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: JitanColors.ink.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(thickness),
+          return AnimatedOpacity(
+            opacity: controller.showsBar ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onHorizontalDragUpdate: (d) => controller.scrollBy(d.delta.dx * controller.maxOffset / math.max(1, track - thumb)),
+              child: SizedBox(
+                height: thickness,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: left,
+                      width: thumb,
+                      top: 0,
+                      bottom: 0,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: JitanColors.ink.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(thickness),
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned(
-                    left: left,
-                    width: thumb,
-                    top: 0,
-                    bottom: 0,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: JitanColors.ink.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(thickness),
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           );

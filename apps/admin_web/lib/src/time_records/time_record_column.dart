@@ -8,7 +8,7 @@ enum TimeRecordColumn {
   actual(150, 120),
   planned(130, 120),
   worked(170, 90),
-  overUnder(130, 110),
+  overUnder(150, 150), // "Over or under plan" whole (2026-12-21)
   lateOrEarly(170, 170),
   status(385, 230),
   method(130, 120),

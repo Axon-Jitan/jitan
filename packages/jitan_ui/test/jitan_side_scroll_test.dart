@@ -66,5 +66,31 @@ void main() {
     await tester.drag(find.byType(JitanSideScrollRow), const Offset(-1000, 0));
     await tester.pump();
     expect(side.offset, side.maxOffset);
+    await tester.pump(JitanSideScrollController.barLingers);
+  });
+
+  testWidgets('the bar shows only under the pointer or while sliding, then fades out (2026-12-21)', (tester) async {
+    final side = JitanSideScrollController();
+    addTearDown(side.dispose);
+    await tester.pumpWidget(table(side, 500));
+    await tester.pump();
+    double shown() => tester.widget<AnimatedOpacity>(find.descendant(of: find.byType(JitanSideScrollBar), matching: find.byType(AnimatedOpacity))).opacity;
+    expect(side.scrolls, isTrue);
+    expect(shown(), 0, reason: 'the fade at the edge already says there is more');
+
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(tester.getCenter(find.text('B'))));
+    await tester.pump();
+    expect(shown(), 1, reason: 'over the table');
+
+    await tester.sendEventToBinding(pointer.hover(const Offset(1, 1)));
+    await tester.pump();
+    expect(shown(), 0, reason: 'the pointer left');
+
+    side.scrollBy(80);
+    await tester.pump();
+    expect(shown(), 1, reason: 'while sliding');
+    await tester.pump(JitanSideScrollController.barLingers);
+    expect(shown(), 0, reason: 'a moment after it stopped');
   });
 }
