@@ -47,7 +47,6 @@ class _SignInScreenState extends State<SignInScreen> {
   Widget build(BuildContext context) => PhoneStepPage(
     title: context.t(EmployeeTextKeys.signInTitle),
     subtitle: context.t(EmployeeTextKeys.signInText),
-    contentGap: 28,
     action: _button(
       context.t(EmployeeTextKeys.signInAction),
       AuthController.canSubmit(_code.text, _password.text) ? _submit : null,
@@ -65,10 +64,12 @@ class _SignInScreenState extends State<SignInScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.username],
               onChanged: (_) => setState(() {}),
+              lined: true,
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             PasswordField(
               phone: true,
+              lined: true,
               controller: _password,
               label: context.t(EmployeeTextKeys.signInPasswordLabel),
               hint: context.t(EmployeeTextKeys.signInPasswordHint),

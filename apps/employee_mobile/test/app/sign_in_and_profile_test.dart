@@ -55,6 +55,14 @@ void main() {
     testWidgets('code + password opens Home directly with an authenticated device session', (tester) async {
       await startApp(tester);
       expect(find.text('Use your employee code and password.'), findsOneWidget);
+      // The code and the password stand on a thin line, not in a white box
+      // (Figma 1879:4).
+      final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+      expect(fields, hasLength(2));
+      for (final field in fields) {
+        expect(field.decoration!.filled, isFalse);
+        expect(field.decoration!.enabledBorder, isA<UnderlineInputBorder>());
+      }
 
       await signIn(tester);
 

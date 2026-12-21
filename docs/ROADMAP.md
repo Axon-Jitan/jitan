@@ -653,7 +653,8 @@ password follows (Figma `1877:2`): its three passwords stand on a thin line that
 where you type and red where something is wrong (`PasswordField.lined`); the setup, sign-in and
 recovery pages keep the white field until they are redrawn. The Sign out sheet (Figma `1878:4`)
 has its question and line at the margin and a dark button, not a red one: nothing is lost by
-signing out.
+signing out. Sign in (Figma `1879:2`, 2026-12-21) puts the employee code and the password on the
+same thin lines; its error pages are unchanged.
 
 ---
 

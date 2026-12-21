@@ -182,7 +182,8 @@ class _PasswordFieldState extends State<PasswordField> {
 }
 
 /// A labelled text field in the mobile form style (Figma "Field / Employee
-/// code"): white, 50 px, radius 14.
+/// code"): white, 50 px, radius 14. With [lined] it stands on a thin line
+/// instead, as [PasswordField.lined] (Figma `1879:2`, 2026-12-21).
 class LabeledTextField extends StatelessWidget {
   const LabeledTextField({
     super.key,
@@ -193,11 +194,13 @@ class LabeledTextField extends StatelessWidget {
     this.onSubmitted,
     this.autofillHints,
     this.onChanged,
+    this.lined = false,
   });
 
   final TextEditingController controller;
   final String label;
   final String hint;
+  final bool lined;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
@@ -209,13 +212,14 @@ class LabeledTextField extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: color),
     );
+    UnderlineInputBorder line(Color color) => UnderlineInputBorder(borderSide: BorderSide(color: color));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: JitanMobileTextStyles.label),
-        const SizedBox(height: 8),
+        SizedBox(height: lined ? 0 : 8),
         SizedBox(
-          height: 52,
+          height: lined ? 45 : 52,
           child: TextField(
             controller: controller,
             autocorrect: false,
@@ -229,11 +233,11 @@ class LabeledTextField extends StatelessWidget {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: JitanMobileTextStyles.rowText.copyWith(color: JitanColors.inkMuted),
-              filled: true,
+              filled: !lined,
               fillColor: JitanColors.surface,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              enabledBorder: border(JitanColors.inputBorder),
-              focusedBorder: border(JitanColors.ink),
+              contentPadding: lined ? const EdgeInsets.symmetric(vertical: 12) : const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              enabledBorder: lined ? line(JitanColors.inputBorder) : border(JitanColors.inputBorder),
+              focusedBorder: lined ? line(JitanColors.ink) : border(JitanColors.ink),
             ),
           ),
         ),
