@@ -1,5 +1,6 @@
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/widgets/mobile_widgets.dart';
+import 'package:employee_mobile/src/widgets/phone_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -83,6 +84,12 @@ void main() {
     expect(find.text('Almeco'), findsOneWidget);
     expect(find.text('Automatic'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
+    // The picture fills the room down to the summary, 24 above it; the
+    // summary is plain rows on the page (Figma 1882:22).
+    final picture = tester.getRect(find.byType(FillingIllustration));
+    expect(picture.height, greaterThan(250));
+    expect(tester.getTopLeft(find.text('Workplace')).dy - picture.bottom, greaterThanOrEqualTo(24));
+    expect(tester.widget<PhoneListCard>(find.byType(PhoneListCard)).plain, isTrue);
 
     await tapText(tester, 'Start Jitan');
     expect(h.server.requestsTo('/auth/sign-in'), isEmpty, reason: 'no second sign-in');
@@ -232,6 +239,9 @@ void main() {
     await settle(tester);
 
     expect(find.text('Join your workplace'), findsOneWidget);
+    // The picture fills the room down to 24 above the button (Figma 1882:4).
+    final picture = tester.getRect(find.byType(FillingIllustration));
+    expect(tester.getTopLeft(find.widgetWithText(FilledButton, 'Scan setup QR')).dy - picture.bottom, 24);
     expect(h.server.requestsTo('/onboarding/start'), isEmpty);
   });
 

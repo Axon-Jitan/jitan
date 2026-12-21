@@ -31,10 +31,10 @@ class WelcomeScreen extends StatelessWidget {
     subtitle: context.t(EmployeeTextKeys.welcomeText),
     action: _button(context.t(EmployeeTextKeys.welcomeAction), controller.getStarted),
     link: PhoneQuietLink(label: context.t(EmployeeTextKeys.welcomeSignIn), onPressed: onSignIn),
-    // The picture fills the room to the button, cropped around the person
-    // (Figma 1881:20); 8 + the page's 16 make 24 above the button.
+    // The picture fills the room to the button (Figma 1881:20); 8 + the
+    // page's 16 make 24 above the button.
     children: const [
-      Expanded(child: FillingIllustration(asset: 'assets/illustrations/welcome.png', focusX: 0.40)),
+      Expanded(child: FillingIllustration(asset: 'assets/illustrations/welcome.png')),
       SizedBox(height: 8),
     ],
   );
@@ -56,14 +56,11 @@ class JoinScreen extends StatelessWidget {
     title: context.t(EmployeeTextKeys.joinTitle),
     subtitle: context.t(EmployeeTextKeys.joinText),
     action: _button(context.t(EmployeeTextKeys.joinAction), onScan, busy: controller.busy),
+    fillsRoom: true,
+    // The picture fills the room to the button (Figma 1882:4).
     children: const [
-      OnboardingIllustration(
-        asset: 'assets/illustrations/join_workplace.png',
-        widthFactor: 1.0469,
-        heightFactor: 1.0837,
-        left: -0.0266,
-        top: -0.0359,
-      ),
+      Expanded(child: FillingIllustration(asset: 'assets/illustrations/join_workplace.png')),
+      SizedBox(height: 8),
     ],
   );
 }
@@ -379,16 +376,13 @@ class ReadyScreen extends StatelessWidget {
       title: context.t(EmployeeTextKeys.readyTitle),
       subtitle: context.t(EmployeeTextKeys.readyText),
       action: _button(context.t(EmployeeTextKeys.readyAction), onStart),
+      fillsRoom: true,
+      // The picture fills the room down to the summary, which stands on the
+      // page as plain rows (Figma 1882:22).
       children: [
-        const OnboardingIllustration(
-          asset: 'assets/illustrations/ready.png',
-          widthFactor: 1.0659,
-          heightFactor: 1.1022,
-          left: -0.0336,
-          top: -0.0489,
-        ),
-        const SizedBox(height: 16),
-        PhoneListCard(
+        const Expanded(child: FillingIllustration(asset: 'assets/illustrations/ready.png')),
+        const SizedBox(height: 24),
+        PhoneListCard.plain(
           children: [
             if (companies.isNotEmpty) _SummaryRow(label: context.t(EmployeeTextKeys.readyWorkplace), value: companies.join(', ')),
             _SummaryRow(label: context.t(EmployeeTextKeys.readyMethod), value: method),
@@ -402,6 +396,7 @@ class ReadyScreen extends StatelessWidget {
             style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.warning),
           ),
         ],
+        const SizedBox(height: 8),
       ],
     );
   }

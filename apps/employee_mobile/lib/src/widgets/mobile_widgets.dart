@@ -1,163 +1,47 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
-/// A picture that fills the room it is given (Figma `1881:20`, 2026-12-21):
-/// radius 24, the image covering it and cropped around [focusX], the share of
-/// the picture's width where the person stands. Measured, it asks for
-/// [OnboardingIllustration.height], so a small phone scrolls instead.
+/// A setup picture that fills the room it is given (Figma `1881:20`,
+/// `1882:2`, 2026-12-21): radius 24, the image covering it. The pictures are
+/// drawn tall (2 : 3) for this room, so little is cropped. Measured, it asks
+/// for [minHeight], so a small phone scrolls instead.
 class FillingIllustration extends StatelessWidget {
-  const FillingIllustration({super.key, required this.asset, required this.focusX});
+  const FillingIllustration({super.key, required this.asset});
 
+  /// `assets/illustrations/<name>.png` in this app.
   final String asset;
-  final double focusX;
+
+  static const minHeight = 210.0;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: ClipRRect(
       borderRadius: BorderRadius.circular(24),
-      child: _Cover(asset: asset, focusX: focusX),
+      // A single-child layout, not an Image alone: the page measures this
+      // picture's height when it fills the room, and an image would answer
+      // its full 1536.
+      child: CustomSingleChildLayout(
+        delegate: const _FillLayout(),
+        child: Image.asset(asset, fit: BoxFit.cover, filterQuality: FilterQuality.medium),
+      ),
     ),
   );
 }
 
-class _Cover extends StatefulWidget {
-  const _Cover({required this.asset, required this.focusX});
-
-  final String asset;
-  final double focusX;
-
-  @override
-  State<_Cover> createState() => _CoverState();
-}
-
-class _CoverState extends State<_Cover> {
-  ImageStream? _stream;
-  late final _listener = ImageStreamListener((info, _) {
-    if (mounted) setState(() => _ratio = info.image.width / info.image.height);
-  });
-  double? _ratio;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _stream?.removeListener(_listener);
-    _stream = AssetImage(widget.asset).resolve(createLocalImageConfiguration(context))..addListener(_listener);
-  }
-
-  @override
-  void dispose() {
-    _stream?.removeListener(_listener);
-    super.dispose();
-  }
-
-  // A single-child layout, not a LayoutBuilder: the page measures this
-  // picture's height when it fills the room, and it answers 210.
-  @override
-  Widget build(BuildContext context) => CustomSingleChildLayout(
-    delegate: _CoverLayout(ratio: _ratio ?? 1586 / 992, focusX: widget.focusX),
-    child: Image.asset(widget.asset, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
-  );
-}
-
-class _CoverLayout extends SingleChildLayoutDelegate {
-  _CoverLayout({required this.ratio, required this.focusX});
-
-  final double ratio;
-  final double focusX;
+class _FillLayout extends SingleChildLayoutDelegate {
+  const _FillLayout();
 
   @override
   Size getSize(BoxConstraints constraints) => Size(
     constraints.maxWidth,
-    constraints.hasBoundedHeight ? math.max(constraints.maxHeight, constraints.minHeight) : OnboardingIllustration.height,
+    constraints.hasBoundedHeight ? constraints.maxHeight : FillingIllustration.minHeight,
   );
 
-  // The picture files have a light margin all round; the Figma crops of
-  // the 210 px pictures trim it (welcome: 3.3% left, 4.3% top, 2.8% right,
-  // 5.3% bottom). Only the picture inside it may show.
-  static const _margin = (left: 0.033, top: 0.043, right: 0.028, bottom: 0.053);
-
-  Size _image(Size box) {
-    final innerShare = Size(1 - _margin.left - _margin.right, 1 - _margin.top - _margin.bottom);
-    final innerRatio = ratio * innerShare.width / innerShare.height;
-    final innerWidth = box.width / box.height > innerRatio ? box.width : box.height * innerRatio;
-    final width = innerWidth / innerShare.width;
-    return Size(width, width / ratio);
-  }
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints.tight(getSize(constraints));
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => BoxConstraints.tight(_image(getSize(constraints)));
-
-  // Cover the box; put the person (focusX of the picture) in the middle,
-  // without showing the margin.
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final left = -_margin.left * childSize.width;
-    final right = size.width - (1 - _margin.right) * childSize.width;
-    final top = -_margin.top * childSize.height;
-    final bottom = size.height - (1 - _margin.bottom) * childSize.height;
-    return Offset(
-      (size.width / 2 - focusX * childSize.width).clamp(right, left),
-      ((top + bottom) / 2).clamp(bottom, top),
-    );
-  }
-
-  @override
-  bool shouldRelayout(_CoverLayout old) => old.ratio != ratio || old.focusX != focusX;
-}
-
-/// A Figma illustration: 210 px high, radius 22, image scaled and offset the
-/// way the Figma frame crops it.
-class OnboardingIllustration extends StatelessWidget {
-  const OnboardingIllustration({
-    super.key,
-    required this.asset,
-    required this.widthFactor,
-    required this.heightFactor,
-    required this.left,
-    required this.top,
-  });
-
-  /// `assets/illustrations/<name>.png` in this app.
-  final String asset;
-
-  /// Image size relative to the frame, and its offset (fractions of the
-  /// frame, negative = outside), copied from Figma.
-  final double widthFactor;
-  final double heightFactor;
-  final double left;
-  final double top;
-
-  static const height = 210.0;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final w = constraints.maxWidth;
-            return Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                Positioned(
-                  left: left * w,
-                  top: top * height,
-                  width: widthFactor * w,
-                  height: heightFactor * height,
-                  child: Image.asset(asset, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    ),
-  );
+  bool shouldRelayout(_FillLayout old) => false;
 }
 
 /// A password field (Figma "Field / Password"): white, 50 px, radius 14,
