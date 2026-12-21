@@ -273,6 +273,33 @@ void main() {
       expect(find.text('Disan Ssebowa'), findsNothing);
     });
 
+    testWidgets('Registration method and Location access: a line icon per row, as setup (Figma 1896:2)', (tester) async {
+      await startApp(tester);
+      await signIn(tester);
+      await tap(tester, find.text('Profile'));
+
+      await tapText(tester, 'Registration method');
+      expect(find.byType(PhoneRowIcon), findsNWidgets(3));
+      for (final icon in [Icons.location_on_outlined, Icons.qr_code, Icons.smartphone_outlined]) {
+        expect(find.byIcon(icon), findsOneWidget);
+      }
+      expect(tester.widget<PhoneListCard>(find.byType(PhoneListCard)).lineStart, PhoneRowIcon.wordsStart);
+      await tester.pageBack();
+      await settle(tester);
+
+      await tapText(tester, 'Location access');
+      // The two settings stay plain value rows; each promise has its icon.
+      expect(find.byType(PhoneRowIcon), findsNWidgets(3));
+      for (final icon in [Icons.location_on_outlined, Icons.visibility_off_outlined, Icons.schedule]) {
+        expect(find.byIcon(icon), findsOneWidget);
+      }
+      expect(find.ancestor(of: find.text('Location'), matching: find.byType(PhoneListRow)), findsOneWidget);
+      expect(
+        find.descendant(of: find.ancestor(of: find.text('Location'), matching: find.byType(PhoneListRow)), matching: find.byType(PhoneRowIcon)),
+        findsNothing,
+      );
+    });
+
     testWidgets('Language: a tap saves it, and the check moves once the server confirmed (EMP-06)', (tester) async {
       await startApp(tester);
       await signIn(tester);

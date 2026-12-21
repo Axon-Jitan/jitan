@@ -7,7 +7,7 @@ import '../l10n/employee_text_keys.dart';
 import '../widgets/phone_step_page.dart';
 import '../widgets/phone_widgets.dart';
 
-/// Profile → Registration method (Figma `1589:68`, `1589:103`): how the
+/// Profile → Registration method (Figma `1589:68`, `1589:103`; icons as setup's, `1896:125`): how the
 /// employee's time is registered, the same list as onboarding with the
 /// current method marked. Stays on this phone (GAP-07). Automatic needs
 /// location, also with the app closed (D30): Save asks for it first.
@@ -72,6 +72,11 @@ class _RegistrationMethodScreenState extends State<RegistrationMethodScreen> {
   Widget _option(BuildContext context, RegistrationMethod method, String title, String text) {
     final selected = _selected == method;
     return PhoneListRow(
+      leading: PhoneRowIcon(switch (method) {
+        RegistrationMethod.automatic => Icons.location_on_outlined,
+        RegistrationMethod.qr => Icons.qr_code,
+        RegistrationMethod.manual => Icons.smartphone_outlined,
+      }),
       title: context.t(title),
       tag: _current == method ? context.t(EmployeeTextKeys.profileMethodCurrent) : null,
       detail: context.t(text),
@@ -96,6 +101,7 @@ class _RegistrationMethodScreenState extends State<RegistrationMethodScreen> {
     bottomBar: widget.bottomBar,
     children: [
       PhoneListCard.plain(
+        lineStart: PhoneRowIcon.wordsStart,
         children: [
           _option(context, RegistrationMethod.automatic, EmployeeTextKeys.methodAutomaticTitle, EmployeeTextKeys.methodAutomaticText),
           _option(context, RegistrationMethod.qr, EmployeeTextKeys.methodQrTitle, EmployeeTextKeys.methodQrText),

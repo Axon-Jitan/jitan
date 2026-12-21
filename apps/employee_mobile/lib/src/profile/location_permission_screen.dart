@@ -86,8 +86,13 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
     onTap: on == null ? null : onTap,
   );
 
-  Widget _use(BuildContext context, String title, String text) =>
-      PhoneListRow(title: context.t(title), titleStyle: JitanMobileTextStyles.rowText, detail: context.t(text));
+  /// A promise of "How Jitan uses it", with its line icon (Figma 1896:198).
+  Widget _use(BuildContext context, IconData icon, String title, String text) => PhoneListRow(
+    leading: PhoneRowIcon(icon),
+    title: context.t(title),
+    titleStyle: JitanMobileTextStyles.rowText,
+    detail: context.t(text),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -120,10 +125,11 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
         Text(context.t(EmployeeTextKeys.locationHowTitle), style: JitanMobileTextStyles.label),
         const SizedBox(height: 8),
         PhoneListCard.plain(
+          lineStart: PhoneRowIcon.wordsStart,
           children: [
-            _use(context, EmployeeTextKeys.locationUseEventsTitle, EmployeeTextKeys.locationUseEventsText),
-            _use(context, EmployeeTextKeys.locationUseNoTrackingTitle, EmployeeTextKeys.locationUseNoTrackingText),
-            _use(context, EmployeeTextKeys.locationUseWorkdayTitle, EmployeeTextKeys.locationUseWorkdayText),
+            _use(context, Icons.location_on_outlined, EmployeeTextKeys.locationUseEventsTitle, EmployeeTextKeys.locationUseEventsText),
+            _use(context, Icons.visibility_off_outlined, EmployeeTextKeys.locationUseNoTrackingTitle, EmployeeTextKeys.locationUseNoTrackingText),
+            _use(context, Icons.schedule, EmployeeTextKeys.locationUseWorkdayTitle, EmployeeTextKeys.locationUseWorkdayText),
           ],
         ),
       ],

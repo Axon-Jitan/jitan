@@ -677,6 +677,11 @@ stands centred in the room (`PhoneCentredMessage`): an 88 sign, 24, the title ce
 happened, 12, what to do; the button and link stay at the bottom. Brand colours only: vermilion on its
 light tint for a dead end, ink on warm grey for "wait" and "try again" (amber no longer used here).
 
+Profile → Registration method and Location access (Figma `1896:2`): as the setup steps, each method
+has its line icon in ink on a soft round space and the line between rows starts where the words start.
+On Location access the two settings stay plain value rows; each promise of "How Jitan uses it" has its
+icon (location pin, eye struck through, clock).
+
 ---
 
 ## 21. Employee Personal QR
