@@ -3,6 +3,7 @@ import 'package:jitan_models/jitan_models.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/admin_text_keys.dart';
+import 'sliver_clip_bottom.dart';
 import 'time_correction_flow.dart';
 import 'time_record_column.dart';
 import 'time_record_column_cells.dart';
@@ -177,27 +178,29 @@ class _TimeRecordsDaysState extends State<TimeRecordsDays> {
         return SliverMainAxisGroup(
           slivers: [
             for (final (i, day) in days.indexed)
-              SliverMainAxisGroup(
-                slivers: [
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: _DayHeader(
-                      key: day.date,
-                      headingHeight: _headingHeight(scaler, first: i == 0),
-                      heading: _heading(context, day.date, day.rows, first: i == 0),
-                      titles: day.folded ? null : _columns(context, phone),
-                      titlesAtRest: day.band,
+              SliverClipBottom(
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _DayHeader(
+                        key: day.date,
+                        headingHeight: _headingHeight(scaler, first: i == 0),
+                        heading: _heading(context, day.date, day.rows, first: i == 0),
+                        titles: day.folded ? null : _columns(context, phone),
+                        titlesAtRest: day.band,
+                      ),
                     ),
-                  ),
-                  SliverList.builder(
-                    itemCount: day.items.length,
-                    itemBuilder: (context, j) => switch (day.items[j]) {
-                      final _Row row => _row(context, row, phone),
-                      final _Fold fold => _fold(context, fold, phone),
-                      _ => const SizedBox.shrink(),
-                    },
-                  ),
-                ],
+                    SliverList.builder(
+                      itemCount: day.items.length,
+                      itemBuilder: (context, j) => switch (day.items[j]) {
+                        final _Row row => _row(context, row, phone),
+                        final _Fold fold => _fold(context, fold, phone),
+                        _ => const SizedBox.shrink(),
+                      },
+                    ),
+                  ],
+                ),
               ),
           ],
         );
