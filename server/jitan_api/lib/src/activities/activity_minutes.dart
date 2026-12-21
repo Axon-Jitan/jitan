@@ -55,6 +55,22 @@ abstract final class ActivityMinutes {
     return [(minuteOf(from), minuteOf(to))];
   }
 
+  /// What is left out of a day counted from [from] to [to]: the time away
+  /// when there was any (D34), else [breakTime] once the day is longer than
+  /// [BreakRule.dayLongerThan] without travel (D13a), else nothing.
+  static List<MinuteSpan> leftOut(
+    WorkplaceClock clock,
+    TimeRecordDay? day,
+    List<MinuteSpan> breakTime,
+    DateTime? from,
+    DateTime to,
+  ) {
+    if ((day?.awayMinutes ?? 0) > 0) return timeAway(day);
+    if (breakTime.isEmpty || from == null) return breakTime;
+    final minutes = between(clock, from, to, const []) - (day?.transportMinutes ?? 0);
+    return BreakRule.applies(minutes) ? breakTime : const [];
+  }
+
   /// `HH:mm` → minutes since midnight.
   static int minuteOf(String hhmm) => int.parse(hhmm.substring(0, 2)) * 60 + int.parse(hhmm.substring(3, 5));
 }

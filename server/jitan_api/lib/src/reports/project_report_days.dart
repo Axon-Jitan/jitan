@@ -54,7 +54,7 @@ abstract final class ProjectReportDays {
         final start = day.start!.rounded ?? day.start!.actual;
         final finish = running ? now : day.finish!.rounded!;
         final finishedAt = running ? now : day.finish!.actual;
-        final left = day.awayMinutes > 0 ? ActivityMinutes.timeAway(day) : ActivityMinutes.breakOf(plan);
+        final left = ActivityMinutes.leftOut(clock, day, ActivityMinutes.breakOf(plan), start, finish);
         rows.sort((a, b) => a.at.compareTo(b.at));
         bool isTransport(int i) => rows[i].typeName == ActivityRepository.transportType;
 

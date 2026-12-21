@@ -255,9 +255,13 @@ class ActivityService {
     // Time away replaces the break (D34); either is left out of every part,
     // so the parts add up to the day's total.
     final breakStart = today.breakStart, breakFinish = today.breakFinish;
-    final away = (day?.awayMinutes ?? 0) > 0
-        ? ActivityMinutes.timeAway(day)
-        : [if (breakStart != null && breakFinish != null) (ActivityMinutes.minuteOf(breakStart), ActivityMinutes.minuteOf(breakFinish))];
+    final away = ActivityMinutes.leftOut(
+      _clock,
+      day,
+      [if (breakStart != null && breakFinish != null) (ActivityMinutes.minuteOf(breakStart), ActivityMinutes.minuteOf(breakFinish))],
+      day?.start?.rounded ?? day?.start?.actual,
+      last,
+    );
     final split = ActivitySplit.of(
       _clock,
       rows,

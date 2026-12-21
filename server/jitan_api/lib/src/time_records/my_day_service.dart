@@ -102,10 +102,12 @@ class MyDayService {
     final finish = day.finish?.rounded ?? day.finish?.actual;
     final until = finish != null && finish.isBefore(now) ? finish : (isToday ? now : null);
     if (until == null) return null;
-    return activities.split(day.start?.rounded ?? day.start?.actual, day.start?.actual, until, day.awayMinutes > 0 ? ActivityMinutes.timeAway(day) : ActivityMinutes.breakOf(plan));
+    final from = day.start?.rounded ?? day.start?.actual;
+    return activities.split(from, day.start?.actual, until, ActivityMinutes.leftOut(_clock, day, ActivityMinutes.breakOf(plan), from, until));
   }
 
   /// Rounded finish − rounded start − break (D4, D13), never below zero;
+  /// the break only on a day of more than 4 hours without travel (D13a);
   /// `null` while the day has no finish, a time is not rounded, or a
   /// correction waits for HR (D31). Time away replaces the break, never both
   /// (D34). Travel is never part of it; it is shown next to it (D46).
@@ -113,9 +115,8 @@ class MyDayService {
     final start = day.start?.rounded;
     final finish = day.finish?.rounded;
     if (start == null || finish == null || day.pending.isNotEmpty) return null;
-    final worked = finish.difference(start).inMinutes -
-        (day.awayMinutes > 0 ? day.awayMinutes : breakMinutes) -
-        day.transportMinutes;
+    final dayMinutes = finish.difference(start).inMinutes - day.transportMinutes;
+    final worked = dayMinutes - (day.awayMinutes > 0 ? day.awayMinutes : (BreakRule.applies(dayMinutes) ? breakMinutes : 0));
     return worked < 0 ? 0 : worked;
   }
 
@@ -131,7 +132,7 @@ class MyDayService {
     if (start == null) return null;
     final end = day.travellingSince ?? now;
     if (!end.isAfter(start)) return 0;
-    final left = day.awayMinutes > 0 ? ActivityMinutes.timeAway(day) : ActivityMinutes.breakOf(plan);
+    final left = ActivityMinutes.leftOut(clock, day, ActivityMinutes.breakOf(plan), start, end);
     final worked = ActivityMinutes.between(clock, start, end, left) - day.transportMinutes;
     return worked < 0 ? 0 : worked;
   }

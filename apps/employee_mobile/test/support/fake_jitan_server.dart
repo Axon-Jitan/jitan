@@ -408,8 +408,9 @@ class FakeJitanServer {
         : 'missing_start';
     int? minutes;
     if (start != null && finish != null && pending.isEmpty) {
-      minutes = DateTime.parse(finish['rounded']! as String).difference(DateTime.parse(start['rounded']! as String)).inMinutes -
-          (breakMinutes ?? 0);
+      final whole = DateTime.parse(finish['rounded']! as String).difference(DateTime.parse(start['rounded']! as String)).inMinutes;
+      // The break only off a day of more than 4 hours (D13a).
+      minutes = whole - (BreakRule.applies(whole) ? breakMinutes ?? 0 : 0);
     }
     return _json({
       'date': '2026-10-22',

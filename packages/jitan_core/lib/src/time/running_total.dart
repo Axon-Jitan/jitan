@@ -2,7 +2,8 @@ import 'package:jitan_models/jitan_models.dart';
 
 /// "Registered today" while the employee is still working: the time since
 /// the start, minus the part of the break already passed (D13: the break is
-/// deducted automatically; D28 places it in the middle of the day).
+/// deducted automatically; D28 places it in the middle of the day), and only
+/// once the day is longer than [BreakRule.dayLongerThan] (D13a).
 ///
 /// Display only (CLAUDE.md, architecture rule 2): it is never stored or
 /// sent. Once the day is finished the server's registered time is shown
@@ -16,10 +17,10 @@ abstract final class RunningTotal {
     final record = day.day;
     if (record == null) return 0;
     final end = current?.kind == ActivityKind.transport ? current!.since : now;
-    final elapsed = record.awayMinutes > 0
-        ? end.difference(start).inMinutes - record.awayMinutes
-        : minutes(start: start, now: end, breakStart: day.breakStart, breakFinish: day.breakFinish);
-    return elapsed - record.transportMinutes;
+    if (record.awayMinutes > 0) return end.difference(start).inMinutes - record.awayMinutes - record.transportMinutes;
+    final whole = minutes(start: start, now: end) - record.transportMinutes;
+    if (!BreakRule.applies(whole)) return whole;
+    return minutes(start: start, now: end, breakStart: day.breakStart, breakFinish: day.breakFinish) - record.transportMinutes;
   }
 
   /// Whole minutes from [start] to [now], minus the overlap with the break

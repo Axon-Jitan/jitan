@@ -718,10 +718,10 @@ Fixes found on the emulator (2026-12-21):
 - **A finish before the start is refused** on the employee's own "Finished earlier?" too, as it
   already was for HR: the server answers on the time field, and the phone says "This is before
   your start at 11:19." at once and sends nothing.
-- A short day can show 0h 00m by the rules: the start is rounded up and the finish down (D11a), and
-  the planned break is taken off the finished day (D13). While the day runs, "worked so far" and the
-  split take off only the part of the break already passed, so on a day that ends before its break
-  the finished total and the split differ. Which one is meant waits for the product owner.
+- The break comes off only a day of more than 4 hours (D13a, product owner 2026-12-21). Before, a
+  short day lost the whole break when finished (11:30–12:00 showed 0h 00m beside a 30 min split);
+  now the total, the running total, the split and the project report all keep a short day whole
+  (`BreakRule`).
 
 Finish work asks first when it is early (Figma `1903:79`, product owner 2026-12-21; one tap ended a
 day at 12:14 by mistake). On a normal day Finish stays one tap. More than 30 minutes before the

@@ -57,5 +57,11 @@ void main() {
       final current = CurrentActivity(kind: ActivityKind.transport, since: since);
       expect(RunningTotal.ofToday(day(record()), start, current, DateTime(2026, 11, 1, 12)), 180);
     });
+
+    test('the break only off a day of more than 4 hours, as the server counts (D13a)', () {
+      final planned = MyDay(date: DateTime.utc(2026, 11, 1), firstDay: false, breakStart: '12:00', breakFinish: '12:30', day: record());
+      expect(RunningTotal.ofToday(planned, DateTime(2026, 11, 1, 9), null, DateTime(2026, 11, 1, 12, 20)), 200, reason: '3h 20m: no break');
+      expect(RunningTotal.ofToday(planned, start, null, DateTime(2026, 11, 1, 12, 20)), 4 * 60, reason: '4h 20m: the 20 minutes passed come off');
+    });
   });
 }

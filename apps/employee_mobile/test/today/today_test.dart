@@ -123,7 +123,7 @@ void main() {
     await tester.pump(const Duration(seconds: 31));
     await tap(tester, 'Finish work');
     expect(find.text('Finish work at 12:48?'), findsOneWidget);
-    expect(find.text('Your planned finish is 16:30.\nYou’ve worked 3h 18m so far.'), findsOneWidget);
+    expect(find.text('Your planned finish is 16:30.\nYou’ve worked 3h 48m so far.'), findsOneWidget);
     expect(h.server.registrations.where((r) => r['boundary'] == 'finish'), isEmpty, reason: 'nothing is sent before the answer');
 
     await tap(tester, 'Keep working');
@@ -148,17 +148,17 @@ void main() {
     expect(h.server.registrations.last['boundary'], 'finish');
   });
 
-  testWidgets('registered today deducts the break once it has passed, as the finished day does', (tester) async {
+  testWidgets('registered today deducts the break once the day is over 4 hours, as the finished day does (D13a)', (tester) async {
     await startApp(tester);
     await tap(tester, 'Start work');
 
     now = DateTime(2026, 10, 22, 12, 15);
     await tester.pump(const Duration(seconds: 31));
-    expect(find.text('3h 00m of 8h 00m'), findsOneWidget, reason: '09:00–12:15 minus the 15 min of the break passed so far');
+    expect(find.text('3h 15m of 8h 00m'), findsOneWidget, reason: '09:00–12:15 is not over 4 hours: no break yet');
 
-    now = DateTime(2026, 10, 22, 13);
+    now = DateTime(2026, 10, 22, 13, 30);
     await tester.pump(const Duration(seconds: 31));
-    expect(find.text('3h 30m of 8h 00m'), findsOneWidget, reason: 'the whole 30 min break');
+    expect(find.text('4h 00m of 8h 00m'), findsOneWidget, reason: '4h 30m: the whole 30 min break comes off');
   });
 
   testWidgets('back in the foreground, the day is loaded again (e.g. after HR approved)', (tester) async {
