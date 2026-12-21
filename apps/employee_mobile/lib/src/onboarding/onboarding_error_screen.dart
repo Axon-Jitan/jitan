@@ -112,10 +112,7 @@ class OnboardingErrorScreen extends StatelessWidget {
     return PhoneStepPage(
       showBack: true,
       onBack: busy ? null : back,
-      above: Padding(padding: const EdgeInsets.only(top: 14, bottom: 10), child: PhoneStatusIcon(tone: tone)),
-      title: context.t(title),
-      subtitle: context.t(text),
-      contentGap: 12,
+      fillsRoom: true,
       action: JitanMobileButton(
         label: context.t(actionKey),
         busy: busy,
@@ -123,7 +120,17 @@ class OnboardingErrorScreen extends StatelessWidget {
         size: JitanMobileButtonSize.phone,
       ),
       link: withBack ? PhoneQuietLink(label: context.t(CommonTextKeys.back), onPressed: busy ? null : back) : null,
-      children: [Text(context.t(help), style: JitanMobileTextStyles.detail)],
+      children: [
+        Expanded(
+          child: PhoneCentredMessage(
+            tone: tone,
+            title: context.t(title),
+            text: context.t(text),
+            help: context.t(help),
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

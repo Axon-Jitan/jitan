@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:employee_mobile/src/app/employee_app.dart';
+import 'package:employee_mobile/src/widgets/phone_step_page.dart';
 import 'package:employee_mobile/src/widgets/phone_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +79,14 @@ void main() {
 
       await signIn(tester, password: 'wrong password');
       expect(find.text('Couldn’t sign in'), findsOneWidget);
+      // The message stands centred in the room under an 88 sign, vermilion
+      // for a dead end (Figma 1894:4).
+      final sign = find.byType(PhoneStatusIcon);
+      expect(tester.getSize(sign), const Size(88, 88));
+      final title = tester.getCenter(find.text('Couldn’t sign in'));
+      expect(title.dx, closeTo(tester.getCenter(find.byType(Scaffold)).dx, 1));
+      expect(tester.getTopLeft(find.text('Couldn’t sign in')).dy - tester.getBottomLeft(sign).dy, 24);
+      expect(tester.widget<Icon>(find.descendant(of: sign, matching: find.byType(Icon))).color, JitanColors.error);
       expect(find.text('Jitan doesn’t say which one, to keep your account safe.'), findsOneWidget);
 
       await tapText(tester, 'Try again');
@@ -105,6 +114,9 @@ void main() {
 
       await signIn(tester);
       expect(find.text('Can’t reach Jitan'), findsOneWidget);
+      // "Try again" is ink on warm grey, a brand colour (Figma 1894:90).
+      final retry = find.descendant(of: find.byType(PhoneStatusIcon), matching: find.byType(Icon));
+      expect(tester.widget<Icon>(retry).color, JitanColors.ink);
       expect(find.text('Your password hasn’t changed.'), findsOneWidget);
       expect(h.server.password, _password);
 

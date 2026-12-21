@@ -12,7 +12,7 @@ import 'phone_widgets.dart';
 class PhoneStepPage extends StatelessWidget {
   const PhoneStepPage({
     super.key,
-    required this.title,
+    this.title,
     this.subtitle,
     this.onBack,
     this.showBack = false,
@@ -31,7 +31,8 @@ class PhoneStepPage extends StatelessWidget {
   /// Onboarding's steps after the scan: "Is this you?" … "Set a password".
   static const stepCount = 5;
 
-  final String title;
+  /// `null` on a page whose message stands in the room ([PhoneCentredMessage]).
+  final String? title;
   final String? subtitle;
 
   /// Shows the back chevron instead of the wordmark; `null` while busy.
@@ -105,22 +106,24 @@ class PhoneStepPage extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    if (above case final above?) ...[above, const SizedBox(height: 10)],
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: large
-                            ? JitanMobileTextStyles.pageTitle.copyWith(fontSize: 34, letterSpacing: -1, height: 40 / 34)
-                            : JitanMobileTextStyles.pageTitle,
+                    if (title case final title?) ...[
+                      const SizedBox(height: 22),
+                      if (above case final above?) ...[above, const SizedBox(height: 10)],
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          title,
+                          style: large
+                              ? JitanMobileTextStyles.pageTitle.copyWith(fontSize: 34, letterSpacing: -1, height: 40 / 34)
+                              : JitanMobileTextStyles.pageTitle,
+                        ),
                       ),
-                    ),
-                    if (subtitle case final subtitle?) ...[
-                      const SizedBox(height: 8),
-                      Text(subtitle, style: JitanMobileTextStyles.pageSubtitle),
+                      if (subtitle case final subtitle?) ...[
+                        const SizedBox(height: 8),
+                        Text(subtitle, style: JitanMobileTextStyles.pageSubtitle),
+                      ],
+                      SizedBox(height: contentGap),
                     ],
-                    SizedBox(height: contentGap),
                     ...children,
                     const SizedBox(height: 16),
                   ],
@@ -149,10 +152,53 @@ extension on PhoneStepPage {
       : column;
 }
 
-/// The round icon above an error's title: red for a dead end, amber for
-/// "do this instead", grey for "try again".
+/// An error page's message, centred in the room between the back arrow and
+/// the button (product owner, 2026-12-21; Figma 1894:4): the sign, 24, the
+/// title, 8, what happened, 12, what to do. Used with
+/// `PhoneStepPage(fillsRoom: true)` and no page title.
+class PhoneCentredMessage extends StatelessWidget {
+  const PhoneCentredMessage({
+    super.key,
+    required this.tone,
+    required this.title,
+    required this.text,
+    this.help,
+  });
+
+  final PhoneTone tone;
+  final String title;
+  final String text;
+  final String? help;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        PhoneStatusIcon(tone: tone),
+        const SizedBox(height: 24),
+        Semantics(
+          header: true,
+          child: Text(title, textAlign: TextAlign.center, style: JitanMobileTextStyles.pageTitle),
+        ),
+        const SizedBox(height: 8),
+        Text(text, textAlign: TextAlign.center, style: JitanMobileTextStyles.pageSubtitle),
+        if (help case final help?) ...[
+          const SizedBox(height: 12),
+          Text(help, textAlign: TextAlign.center, style: JitanMobileTextStyles.detail),
+        ],
+      ],
+    ),
+  );
+}
+
+/// The round sign of an error page, 88 across: vermilion on its light tint
+/// for a dead end; ink on warm grey for "wait" and "try again". Brand
+/// colours only (product owner, 2026-12-21).
 class PhoneStatusIcon extends StatelessWidget {
   const PhoneStatusIcon({super.key, required this.tone});
+
+  static const size = 88.0;
 
   final PhoneTone tone;
 
@@ -160,17 +206,14 @@ class PhoneStatusIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, color, icon) = switch (tone) {
       PhoneTone.error => (JitanColors.errorSurface, JitanColors.error, Icons.priority_high_rounded),
-      PhoneTone.warning => (JitanColors.warningSurface, JitanColors.warning, Icons.priority_high_rounded),
+      PhoneTone.warning => (JitanColors.inputFill, JitanColors.ink, Icons.priority_high_rounded),
       PhoneTone.retry => (JitanColors.inputFill, JitanColors.ink, Icons.refresh_rounded),
     };
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-        child: Icon(icon, size: 24, color: color),
-      ),
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: background, shape: BoxShape.circle),
+      child: Icon(icon, size: 36, color: color),
     );
   }
 }

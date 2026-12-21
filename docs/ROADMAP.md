@@ -672,6 +672,11 @@ The setup and recovery scans (Figma `1893:20`): one dark camera window, radius 2
 (`RoomFill`, at least 300 on a small phone), soft rounded corners around a 240 square in its middle and
 the hint 20 under it; the line under the window 16 below it. 8 under every page title, the large ones too.
 
+The error pages (Figma `1894:4`, `1894:48`, `1894:90`): only the back arrow at the top; the message
+stands centred in the room (`PhoneCentredMessage`): an 88 sign, 24, the title centred, 8, what
+happened, 12, what to do; the button and link stay at the bottom. Brand colours only: vermilion on its
+light tint for a dead end, ink on warm grey for "wait" and "try again" (amber no longer used here).
+
 ---
 
 ## 21. Employee Personal QR
