@@ -71,6 +71,8 @@ void main() {
     expect(find.text('Location, always'), findsOneWidget, reason: 'Automatic is the default');
     await tapText(tester, 'Continue');
     expect(find.text('Choose your language'), findsOneWidget);
+    // Plain rows, as Profile → Language (Figma 1892:39).
+    expect(tester.widget<PhoneListCard>(find.byType(PhoneListCard)).plain, isTrue);
     await tapText(tester, 'Continue');
     expect(find.text('Set a password'), findsOneWidget);
     expect(find.text('5 of 5'), findsOneWidget);

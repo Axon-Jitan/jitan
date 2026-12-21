@@ -242,9 +242,9 @@ class LanguageScreen extends StatelessWidget {
     title: context.t(EmployeeTextKeys.languageTitle),
     subtitle: context.t(EmployeeTextKeys.languageText),
     action: _button(context.t(CommonTextKeys.continueAction), controller.confirmLanguage),
+    // Plain rows, as Profile → Language (Figma 1892:39).
     children: [
-      PhoneListCard(
-        padding: EdgeInsets.zero,
+      PhoneListCard.plain(
         children: [
           for (final language in controller.languages)
             PhoneListRow(
