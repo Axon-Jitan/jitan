@@ -97,13 +97,20 @@ class MyDayService {
   /// nobody knows how long its last activity lasted (rule §10).
   ActivityBreakdown? _split(DayActivities? activities, TimeRecordDay? day, DayPlan? plan, {required bool isToday}) {
     if (activities == null || day == null) return null;
-    // The registered window, as for the day's total (D22, D47).
-    final now = _now().toUtc();
+    final window = splitWindow(day, _now().toUtc(), isToday: isToday);
+    if (window == null) return null;
+    final (:from, :until) = window;
+    return activities.split(from, day.start?.actual, until, ActivityMinutes.leftOut(_clock, day, ActivityMinutes.breakOf(plan), from, until));
+  }
+
+  /// The part of [day] its split counts, as for its total (D22, D47): from
+  /// the rounded start to the finish, or to [now] while today still runs;
+  /// `null` for a past day never finished. Also HR's day (2026-12-21).
+  static ({DateTime? from, DateTime until})? splitWindow(TimeRecordDay day, DateTime now, {required bool isToday}) {
     final finish = day.finish?.rounded ?? day.finish?.actual;
     final until = finish != null && finish.isBefore(now) ? finish : (isToday ? now : null);
     if (until == null) return null;
-    final from = day.start?.rounded ?? day.start?.actual;
-    return activities.split(from, day.start?.actual, until, ActivityMinutes.leftOut(_clock, day, ActivityMinutes.breakOf(plan), from, until));
+    return (from: day.start?.rounded ?? day.start?.actual, until: until);
   }
 
   /// Rounded finish − rounded start − break (D4, D13), never below zero;

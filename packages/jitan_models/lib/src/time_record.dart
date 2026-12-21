@@ -1,3 +1,4 @@
+import 'activity.dart';
 import 'json_reading.dart';
 import 'time_registration_write.dart';
 
@@ -301,6 +302,8 @@ class TimeRecordDay {
     this.leftEarlyMinutes,
     this.projectName,
     this.groups = const [],
+    this.workedSoFarMinutes,
+    this.breakdown,
   });
 
   factory TimeRecordDay.fromJson(Map<String, Object?> json) => TimeRecordDay(
@@ -334,6 +337,8 @@ class TimeRecordDay {
     leftEarlyMinutes: json.readOptionalInt('leftEarlyMinutes'),
     projectName: json.readOptionalString('projectName'),
     groups: json['groups'] == null ? const [] : json.readStringList('groups'),
+    workedSoFarMinutes: json.readOptionalInt('workedSoFarMinutes'),
+    breakdown: json['breakdown'] == null ? null : ActivityBreakdown.fromJson(json.readObject('breakdown')),
   );
 
   final int employeeId;
@@ -412,6 +417,17 @@ class TimeRecordDay {
   /// The employee's groups (`tblGroup`), in HR's Time records only.
   final List<String> groups;
 
+  /// Worked so far on a day still running, in HR's Time records only: what
+  /// the phone's Home shows (2026-12-21). `null` on any other day, where
+  /// [workedMinutes] counts.
+  final int? workedSoFarMinutes;
+
+  /// How the day's time splits over the kinds of work and the projects, in
+  /// HR's Time records only, as on the phone's Period (2026-12-21): up to the
+  /// finish, or up to now today. `null` without activities, and for a past
+  /// day never finished.
+  final ActivityBreakdown? breakdown;
+
   /// This day with [pending] and the trips replaced; everything else kept.
   TimeRecordDay copyWith({
     List<TimeRecordPending>? pending,
@@ -427,6 +443,8 @@ class TimeRecordDay {
     int? leftEarlyMinutes,
     String? projectName,
     List<String>? groups,
+    int? workedSoFarMinutes,
+    ActivityBreakdown? breakdown,
   }) => TimeRecordDay(
     employeeId: employeeId,
     employeeCode: employeeCode,
@@ -455,6 +473,8 @@ class TimeRecordDay {
     leftEarlyMinutes: leftEarlyMinutes ?? this.leftEarlyMinutes,
     projectName: projectName ?? this.projectName,
     groups: groups ?? this.groups,
+    workedSoFarMinutes: workedSoFarMinutes ?? this.workedSoFarMinutes,
+    breakdown: breakdown ?? this.breakdown,
   );
 
   Map<String, Object?> toJson() => {
@@ -485,6 +505,8 @@ class TimeRecordDay {
     'leftEarlyMinutes': ?leftEarlyMinutes,
     'projectName': ?projectName,
     if (groups.isNotEmpty) 'groups': groups,
+    'workedSoFarMinutes': ?workedSoFarMinutes,
+    if (breakdown case final b?) 'breakdown': b.toJson(),
   };
 
   /// A `yyyy-MM-dd` date as a UTC-flagged calendar day (no time zone meant).

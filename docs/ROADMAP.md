@@ -752,6 +752,13 @@ Period's split with three kinds of work (Figma `1912:115`, product owner 2026-12
 kind, name and time, as the split by project; spread across one line, every label was cut off on a
 phone. Two kinds stay spread across the line (Figma `1897:192`).
 
+HR's day panel, improved (Figma `1914:3`, product owner 2026-12-21): the worked time first and large
+("Counted", or "Counted so far" while the day runs, with "of 8h planned · started 07:58"), then
+the same split as the phone (`TimeRecordDay.breakdown`, kinds or projects, from `ActivitySplit` on
+the server), then one card with start, finish ("Still working" while open), time away and travel
+("1 trip · not in worked time", "6 min · 4 km"). A finish followed by a new start is one line, "Time
+away until 12:41 · 33 min"; a registration says "Started · QR" or "Finished · In the app".
+
 ---
 
 ## 21. Employee Personal QR

@@ -440,7 +440,7 @@ void main() {
     expect(find.text('Start'), findsOneWidget);
     expect(find.text('07:58'), findsOneWidget);
     expect(find.text('16:30'), findsOneWidget);
-    expect(find.text('Employee\nEntered afterwards: Forgot to tap'), findsOneWidget);
+    expect(find.text('In the app\nEntered afterwards: Forgot to tap'), findsOneWidget);
     expect(find.text('Rounded with the schedule’s rules. What was registered is always kept.'), findsOneWidget);
 
     await tester.tap(find.text('Close'));

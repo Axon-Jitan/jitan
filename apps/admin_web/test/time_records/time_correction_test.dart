@@ -243,8 +243,8 @@ void main() {
 
     await tester.tap(find.text('Show what happened'));
     await tester.pump();
-    expect(find.text('Start registered · QR'), findsOneWidget);
-    expect(find.text('Finish registered · QR'), findsOneWidget);
+    expect(find.text('Started · QR'), findsOneWidget);
+    expect(find.text('Finished · QR'), findsOneWidget);
     expect(_popupSize(tester), size, reason: 'what happened opens inside');
 
     await tester.tap(find.text('Correct time'));

@@ -289,7 +289,7 @@ Future<void> main() async {
     schedules: ScheduleRepository(db),
     rounding: RegistrationRounding(ScheduleRepository(db)),
     kilometres: tripKilometres,
-    projects: DayProjects(db, const ActivityRepository(), const ProjectRepository(), workplaceClock).latest,
+    projects: DayProjects(db, const ActivityRepository(), const ProjectRepository()).of,
   );
   final projectReports = ProjectReportService(
     days: timeRecordService,

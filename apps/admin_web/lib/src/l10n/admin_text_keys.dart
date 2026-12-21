@@ -299,6 +299,17 @@ abstract final class AdminTextKeys {
   static const timeRecordsNoMatchMessage = 'timeRecords.noMatch.message';
   static const timeRecordDaySubtitle = 'timeRecord.day.subtitle';
   static const timeRecordDayNotRegistered = 'timeRecord.day.notRegistered';
+  static const timeRecordDayStillWorking = 'timeRecord.day.stillWorking';
+  static const timeRecordDayCounted = 'timeRecord.day.counted';
+  static const timeRecordDayCountedSoFar = 'timeRecord.day.countedSoFar';
+  static const timeRecordDayOfPlanned = 'timeRecord.day.ofPlanned';
+  static const timeRecordDayStartedAt = 'timeRecord.day.startedAt';
+  static const timeRecordDayTripMinutes = 'timeRecord.day.tripMinutes';
+  static const timeRecordDayNotWorkedTime = 'timeRecord.day.notWorkedTime';
+  static const activityClientWork = 'activity.clientWork';
+  static const activityInternalWork = 'activity.kind.internal';
+  static const activityOtherWork = 'activity.otherWork';
+  static const activityOtherProjects = 'activity.otherProjects';
   static const timeRecordDayCorrected = 'timeRecord.day.corrected';
   static const timeRecordDayEnteredAfterwards = 'timeRecord.day.enteredAfterwards';
   static const timeRecordDayNote = 'timeRecord.day.note';
@@ -315,7 +326,10 @@ abstract final class AdminTextKeys {
   static const timeRecordDayOriginal = 'timeRecord.day.original';
   static const timeRecordDayPending = 'timeRecord.day.pending';
   static const timeRecordDayNonWork = 'timeRecord.day.nonWork';
-  static const timeRecordEventRegistered = 'timeRecord.event.registered';
+  static const timeRecordEventStarted = 'timeRecord.event.started';
+  static const timeRecordEventFinished = 'timeRecord.event.finished';
+  static const timeRecordEventAway = 'timeRecord.event.away';
+  static const timeRecordEventAwayDetail = 'timeRecord.event.awayDetail';
   static const timeRecordEventRequested = 'timeRecord.event.requested';
   static const timeRecordEventCorrected = 'timeRecord.event.corrected';
   static const timeRecordEventRejected = 'timeRecord.event.rejected';
@@ -688,7 +702,6 @@ abstract final class AdminTextKeys {
   static const groupRemoveConfirm = 'group.remove.confirm';
 
   static const timeRecordDayTransport = 'timeRecord.day.transport';
-  static const timeRecordDayTravelText = 'timeRecord.day.travelText';
   static const timeRecordDayTrips = 'timeRecord.day.trips';
   static const timeRecordDayAway = 'timeRecord.day.away';
   static const timeRecordDayAwayText = 'timeRecord.day.away.text';

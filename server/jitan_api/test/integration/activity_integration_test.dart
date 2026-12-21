@@ -5,6 +5,7 @@ import 'package:jitan_api/src/activities/activity_entries.dart';
 import 'package:jitan_api/src/activities/activity_repository.dart';
 import 'package:jitan_api/src/activities/activity_service.dart';
 import 'package:jitan_api/src/activities/trip_kilometres.dart';
+import 'package:jitan_api/src/time_records/day_projects.dart';
 import 'package:jitan_api/src/audit/audit_log_repository.dart';
 import 'package:jitan_api/src/companies/company_repository.dart';
 import 'package:jitan_api/src/database/database.dart';
@@ -46,6 +47,7 @@ void main() {
   late Database db;
   late ActivityService activities;
   late MyDayService myDayLines;
+  late TimeRecordService hrDays;
   late TimeRegistrationWriteService writes;
   late int company;
   late int otherCompany;
@@ -184,6 +186,16 @@ void main() {
       clock: clock,
       schedules: schedules,
       rounding: RegistrationRounding(schedules),
+      now: serverNow,
+    );
+    hrDays = TimeRecordService(
+      records: records,
+      employees: EmployeeRepository(db),
+      companies: CompanyRepository(db),
+      clock: clock,
+      schedules: schedules,
+      rounding: RegistrationRounding(schedules),
+      projects: DayProjects(db, const ActivityRepository(), const ProjectRepository()).of,
       now: serverNow,
     );
     activities = ActivityService(
@@ -472,6 +484,30 @@ void main() {
       (home.clientMinutes, home.internalMinutes, home.otherMinutes, home.transportMinutes, home.trips),
     );
     expect([for (final p in split.projects) (p.name, p.minutes)], [for (final p in home.projects) (p.name, p.minutes)]);
+  });
+
+  test('HR\'s day carries its split and the worked time so far, as the phone (2026-12-21)', () async {
+    final user = await newUser();
+    final internal = await internalProject();
+    final client = await clientProject();
+    await start(user, moment(120));
+    await switchAt(user, SwitchActivityRequest(kind: ActivityKind.internal, at: moment(120), projectId: internal));
+    await switchAt(user, SwitchActivityRequest(kind: ActivityKind.clientOnSite, at: moment(60), projectId: client));
+    final home = (await activities.mine(user)).breakdown;
+
+    final local = clock.wallClockOf(testNow);
+    String two(int n) => n.toString().padLeft(2, '0');
+    final date = '${local.year}-${two(local.month)}-${two(local.day)}';
+    final code = (await db.query('SELECT userCode FROM tblUser WHERE userID = :u', {'u': user})).single.readString('userCode');
+    final day = (await hrDays.records(companyId: company, search: code, from: date, to: date, mayView: (_) async => true)).days.single;
+
+    expect(day.status, TimeRecordStatus.working);
+    expect(day.workedSoFarMinutes, inInclusiveRange(118, 121));
+    final split = day.breakdown!;
+    expect(split.showsSplit, isTrue);
+    expect((split.clientMinutes, split.internalMinutes), (home.clientMinutes, home.internalMinutes), reason: 'the same numbers as Home');
+    expect(split.clientMinutes + split.internalMinutes, inInclusiveRange(day.workedSoFarMinutes! - 1, day.workedSoFarMinutes!));
+    expect(day.workedMinutes, isNull, reason: 'what the day counts comes once it is finished');
   });
 
   test('Period: a day without activities has no split', () async {

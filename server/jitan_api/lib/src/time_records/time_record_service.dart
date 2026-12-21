@@ -1,5 +1,9 @@
 import 'package:jitan_models/jitan_models.dart';
 
+import '../activities/activity_entries.dart';
+import '../activities/activity_minutes.dart';
+import '../activities/activity_repository.dart';
+import '../activities/activity_split.dart';
 import '../activities/trip_kilometres.dart';
 import '../companies/company_repository.dart';
 import '../employees/employee_repository.dart';
@@ -43,9 +47,9 @@ class TimeRecordService {
   /// Trip distances (D23); `null` on a database without the proposed tables.
   final TripKilometres? _kilometres;
 
-  /// Each day's most recent project (D44), by employee and local date, for
-  /// employees from a UTC moment up to another; `null` leaves it out.
-  final DayProjectsOf? _projects;
+  /// The employees' activities (D44), for each day's most recent project and
+  /// how its time splits; `null` leaves both out.
+  final DayActivitiesOf? _projects;
 
   final DateTime Function() _now;
 
@@ -98,12 +102,14 @@ class TimeRecordService {
     final local = _clock.wallClockOf(_now().toUtc());
     final today = DateTime.utc(local.year, local.month, local.day);
     final groups = {for (final e in employees) e.id: e.groups};
-    final projects = await _projects?.call(
-          [for (final e in employees) e.id],
-          _clock.utcOf(DateTime(first.year, first.month, first.day)),
-          _clock.utcOf(DateTime(last.year, last.month, last.day + 1)),
-        ) ??
-        const <(int, DateTime), String>{};
+    final found = await _projects?.call(
+      [for (final e in employees) e.id],
+      _clock.utcOf(DateTime(first.year, first.month, first.day)),
+      _clock.utcOf(DateTime(last.year, last.month, last.day + 1)),
+    );
+    final projects = found == null ? const <(int, DateTime), String>{} : DayProjects.latestOf(found.rows, found.names, _clock);
+    final activities = found == null ? const <(int, DateTime), List<ActivityRow>>{} : DayProjects.byDay(found.rows, _clock);
+    final now = _now().toUtc();
     final result = [
       for (final day in days)
         _withPlan(
@@ -111,6 +117,14 @@ class TimeRecordService {
           plans[day.employeeId]?[day.date.weekday],
           project: projects[(day.employeeId, day.date)],
           groups: groups[day.employeeId] ?? const [],
+          breakdown: _split(
+            day,
+            plans[day.employeeId]?[day.date.weekday],
+            activities[(day.employeeId, day.date)],
+            found?.names ?? const {},
+            now,
+            isToday: day.date == today,
+          ),
         ),
     ];
     if (today.isBefore(first) || today.isAfter(last)) return result;
@@ -150,9 +164,17 @@ class TimeRecordService {
   /// schedule plans (none on a day that isn't a work day), its most recent
   /// project from [projects] and the employee's [groups]: what HR may add as
   /// columns (Figma `1807:2`).
-  TimeRecordDay _withPlan(TimeRecordDay day, DayPlan? plan, {String? project, List<String> groups = const []}) {
+  TimeRecordDay _withPlan(
+    TimeRecordDay day,
+    DayPlan? plan, {
+    String? project,
+    List<String> groups = const [],
+    ActivityBreakdown? breakdown,
+  }) {
     final off = DayAttendances.minutes(day, plan, _clock);
     return day.copyWith(
+      workedSoFarMinutes: MyDayService.workedSoFar(day, plan, _now().toUtc(), _clock),
+      breakdown: breakdown,
       attendance: DayAttendances.of(day, plan, _clock),
       plannedStart: plan?.start,
       plannedFinish: plan?.finish,
@@ -162,6 +184,40 @@ class TimeRecordService {
       leftEarlyMinutes: off.leftEarly,
       projectName: project,
       groups: groups,
+    );
+  }
+
+  /// How [day]'s time splits over [rows], its activities, as on the phone's
+  /// Period (2026-12-21); `null` without activities or a window to count.
+  ActivityBreakdown? _split(
+    TimeRecordDay day,
+    DayPlan? plan,
+    List<ActivityRow>? rows,
+    Map<int, String> names,
+    DateTime now, {
+    required bool isToday,
+  }) {
+    if (rows == null || rows.isEmpty) return null;
+    final window = MyDayService.splitWindow(day, now, isToday: isToday);
+    if (window == null) return null;
+    final (:from, :until) = window;
+    final split = ActivitySplit.of(
+      _clock,
+      rows,
+      first: from,
+      opened: day.start?.actual,
+      last: until,
+      left: ActivityMinutes.leftOut(_clock, day, ActivityMinutes.breakOf(plan), from, until),
+      projectNames: names,
+      kindOf: ActivityEntries.kindOf,
+    );
+    return ActivityBreakdown(
+      clientMinutes: split.client,
+      internalMinutes: split.internal,
+      otherMinutes: split.other,
+      transportMinutes: split.transport,
+      trips: split.trips,
+      projects: split.projects,
     );
   }
 

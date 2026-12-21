@@ -56,7 +56,8 @@ abstract final class TimeRecordText {
       'method': event.method == null ? '' : method(context, event.method!),
     };
     return context.t(switch (event.kind) {
-      TimeRecordEventKind.registered => AdminTextKeys.timeRecordEventRegistered,
+      TimeRecordEventKind.registered =>
+        event.boundary == RegistrationBoundary.start ? AdminTextKeys.timeRecordEventStarted : AdminTextKeys.timeRecordEventFinished,
       TimeRecordEventKind.correctionRequested => AdminTextKeys.timeRecordEventRequested,
       TimeRecordEventKind.corrected => AdminTextKeys.timeRecordEventCorrected,
       TimeRecordEventKind.rejected => AdminTextKeys.timeRecordEventRejected,

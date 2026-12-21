@@ -37,8 +37,9 @@ class DaySplitBar extends StatelessWidget {
     (EmployeeTextKeys.activityOtherWork, b.otherMinutes, JitanColors.warning),
   ].where((p) => p.$2 > 0).toList();
 
-  /// Worth showing: two or more kinds of work, or two or more projects.
-  static bool shows(ActivityBreakdown b) => kindsOf(b).length > 1 || b.projects.length > 1;
+  /// Worth showing: two or more kinds of work, or two or more projects
+  /// (the rule HR's day uses too, [ActivityBreakdown.showsSplit]).
+  static bool shows(ActivityBreakdown b) => b.showsSplit;
 
   @override
   Widget build(BuildContext context) {

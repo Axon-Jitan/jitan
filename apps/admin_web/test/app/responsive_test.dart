@@ -1040,7 +1040,7 @@ void main() {
       await tester.ensureVisible(find.text('Show what happened'));
       await tester.tap(find.text('Show what happened'));
       await tester.pump();
-      expect(find.text('Start registered · QR'), findsOneWidget);
+      expect(find.text('Started · QR'), findsOneWidget);
       _fitsTheWindow(tester, width, 'Time record timeline');
 
       await tester.tap(find.widgetWithText(JitanPrimaryButton, 'Correct time'));

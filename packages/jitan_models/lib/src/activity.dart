@@ -107,6 +107,11 @@ class ProjectMinutes {
   Map<String, Object?> toJson() => {'name': name, 'minutes': minutes};
 }
 
+/// The kinds of work a day's split shows, in its order: client work (on site
+/// or in-house), internal work, and other work (on no project). Travel is
+/// never one (D46).
+enum WorkKind { client, internal, other }
+
 /// How today has gone so far (Figma "Today's breakdown"), in minutes.
 class ActivityBreakdown {
   const ActivityBreakdown({
@@ -146,6 +151,18 @@ class ActivityBreakdown {
   /// Work time per project today (transport left out), most first; the
   /// split of a day spent on one kind of work across several projects.
   final List<ProjectMinutes> projects;
+
+  /// The kinds of work with time in them, in [WorkKind] order.
+  List<(WorkKind, int)> get workKinds => [
+    (WorkKind.client, clientMinutes),
+    (WorkKind.internal, internalMinutes),
+    (WorkKind.other, otherMinutes),
+  ].where((k) => k.$2 > 0).toList();
+
+  /// Worth a split: two or more kinds of work (then one part per kind), or
+  /// one kind over two or more projects (then one per project). The same
+  /// rule on the phone and on HR's day (2026-12-21).
+  bool get showsSplit => workKinds.length > 1 || projects.length > 1;
 
   /// More than one kind of work: worth showing.
   bool get isMixed => [clientMinutes, internalMinutes, otherMinutes, transportMinutes].where((minutes) => minutes > 0).length > 1;

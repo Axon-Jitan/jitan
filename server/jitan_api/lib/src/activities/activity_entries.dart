@@ -43,6 +43,10 @@ class ActivityEntries {
     ActivityRepository.transportType: ActivityKind.transport,
   };
 
+  /// The kind of activity a `tblTimeReg` type name stands for; plain work
+  /// when it is none of them.
+  static ActivityKind kindOf(String typeName) => _typeNames[typeName] ?? ActivityKind.work;
+
   /// [userId]'s lines from [from] up to [to] (UTC), oldest first.
   Future<List<ActivityEntry>> between(int userId, DateTime from, DateTime to) async {
     final rows = await _activities.between(_executor, userId, from, to);
