@@ -660,7 +660,10 @@ Welcome, Join your workplace and You're ready (Figma `1881:20`, `1882:2`, 2026-1
 fills the room from the words down to 24 above the button, or above Ready's summary, which is plain
 rows on the page (`FillingIllustration`), so no page has an empty block; on a small phone it keeps
 210 and the page scrolls. The three pictures are drawn tall (2 : 3, 1024 × 1536) for this room, the
-same person in each; the tick on his phone on Ready is ink, as brand colours only. 8 under every page title, the large ones too.
+same person in each; the tick on his phone on Ready is ink, as brand colours only.
+"Is this you?" (Figma `1887:33`): the initials on a 120 white disc (`PhoneInitials`, shared with
+Profile), the name and "company · code" under it, centred in the room, no box; "Setup QR verified"
+in ink. 8 under every page title, the large ones too.
 
 ---
 

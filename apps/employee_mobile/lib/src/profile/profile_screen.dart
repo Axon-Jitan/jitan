@@ -123,7 +123,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return HomePage(
       navBar: widget.bottomBar,
       onRefresh: _load,
-      above: account == null ? null : _Initials(of: name.isEmpty ? account.code : name),
+      above: account == null ? null : PhoneInitials(of: name.isEmpty ? account.code : name),
       title: account == null ? context.t(EmployeeTextKeys.profileTitle) : (name.isEmpty ? account.code : name),
       subtitle: account == null ? null : [account.code, ...account.companies].join(' · '),
       note: _passwordChanged ? _Toast(text: context.t(EmployeeTextKeys.profilePasswordChanged)) : null,
@@ -182,34 +182,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// The first letters of the name on a white disc: the one white shape on
-/// the page, as Home's clock and My QR's face. The name itself is the title
-/// under it, so a screen reader skips it.
-class _Initials extends StatelessWidget {
-  const _Initials({required this.of});
-
-  /// The name, or the employee code when there is none.
-  final String of;
-
-  static const _size = 64.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final words = of.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    if (words.isEmpty) return const SizedBox.shrink();
-    final letters = words.length > 1 ? '${words.first.characters.first}${words.last.characters.first}' : words.first.characters.take(2).toString();
-    return ExcludeSemantics(
-      child: Container(
-        width: _size,
-        height: _size,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(color: JitanColors.surface, shape: BoxShape.circle),
-        child: Text(letters.toUpperCase(), style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 22)),
-      ),
     );
   }
 }

@@ -84,10 +84,11 @@ class ConfirmScreen extends StatelessWidget {
       above: Row(
         spacing: 6,
         children: [
-          const Icon(Icons.check, size: 16, color: JitanColors.success),
+          // Ink, as brand colours only (product owner, 2026-12-21).
+          const Icon(Icons.check, size: 16, color: JitanColors.ink),
           Text(
             context.t(EmployeeTextKeys.confirmVerified),
-            style: JitanMobileTextStyles.label.copyWith(color: JitanColors.success),
+            style: JitanMobileTextStyles.label.copyWith(color: JitanColors.ink, fontWeight: FontWeight.w500),
           ),
         ],
       ),
@@ -98,37 +99,31 @@ class ConfirmScreen extends StatelessWidget {
         label: '${context.t(EmployeeTextKeys.confirmNotYou)} ${context.t(EmployeeTextKeys.confirmGoBack)}',
         onPressed: controller.rejectAccount,
       ),
+      fillsRoom: true,
+      // The person, not a box: initials on a large white disc, the name and
+      // "company · code" under it, centred in the room (Figma 1887:33).
       children: [
-        PhoneListCard(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              child: Row(
-                spacing: 12,
-                children: [
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: JitanColors.ink,
-                    child: Text(
-                      displayName.isEmpty ? '' : displayName.characters.first.toUpperCase(),
-                      style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 17, color: JitanColors.surface),
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text(displayName, style: JitanMobileTextStyles.rowTitle.copyWith(fontSize: 17)),
-                        if (details.isNotEmpty) Text(details, style: JitanMobileTextStyles.detail),
-                      ],
-                    ),
-                  ),
+        Expanded(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PhoneInitials(of: displayName, size: 120, fontSize: 40),
+                const SizedBox(height: 20),
+                Text(
+                  displayName,
+                  textAlign: TextAlign.center,
+                  style: JitanMobileTextStyles.pageTitle.copyWith(fontSize: 24, height: 30 / 24, letterSpacing: -0.4),
+                ),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(details, textAlign: TextAlign.center, style: JitanMobileTextStyles.pageSubtitle),
                 ],
-              ),
+              ],
             ),
-          ],
+          ),
         ),
+        const SizedBox(height: 8),
       ],
     );
   }

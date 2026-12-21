@@ -3,6 +3,7 @@ import 'package:employee_mobile/src/widgets/mobile_widgets.dart';
 import 'package:employee_mobile/src/widgets/phone_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jitan_ui/jitan_ui.dart';
 
 import '../support/fake_jitan_server.dart';
 
@@ -43,6 +44,13 @@ void main() {
     await tapText(tester, 'Get started');
     await scanFromJoin(tester);
     expect(find.text('Setup QR verified'), findsOneWidget, reason: 'straight to the account, no separate screen');
+    // The person on a large white disc, centred in the room, no box; the
+    // verified line in ink (Figma 1887:33).
+    expect(find.text('DS'), findsOneWidget);
+    expect(tester.getSize(find.byType(PhoneInitials)).width, 120);
+    expect(tester.getCenter(find.text('Disan Ssebowa')).dx, tester.getCenter(find.byType(Scaffold)).dx);
+    expect(find.byType(PhoneListCard), findsNothing);
+    expect(tester.widget<Text>(find.text('Setup QR verified')).style!.color, JitanColors.ink);
     expect(find.text('Is this you?'), findsOneWidget);
     expect(find.text('Disan Ssebowa'), findsOneWidget);
     expect(find.text('1 of 5'), findsOneWidget);
