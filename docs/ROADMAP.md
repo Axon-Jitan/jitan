@@ -690,6 +690,11 @@ The scan window in a bright room (Figma `1898:29`, seen live on the emulator): a
 lies over the camera everywhere but the 240 square; the corners are warm white and the hint stands in
 warm white on a small ink pill, so both read on any picture. Brand colours only.
 
+Home's clock has a seconds hand (product owner, 2026-12-21): thin (1.8), vermilion like the centre
+dot, 0.66 of the radius with a short tail. Only the clock ticks each second (`HomeClock` keeps the
+time going from Home's refresh); with "reduce motion" on the phone it is left out and the clock keeps
+still. The Period and time-entry clocks have no seconds hand.
+
 ---
 
 ## 21. Employee Personal QR

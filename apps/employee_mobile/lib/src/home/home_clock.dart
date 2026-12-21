@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -5,8 +6,11 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 /// Home's clock (Figma `1836:2`): the hands show the time now, the rim the
 /// planned day on a 12-hour face, open where the break is. The same clock in
-/// every state of Home; what the day came to is the line under it.
-class HomeClock extends StatelessWidget {
+/// every state of Home; what the day came to is the line under it. A thin
+/// vermilion seconds hand goes round with the centre dot (product owner,
+/// 2026-12-21); it alone moves each second, and it is left out when the phone
+/// asks for less motion.
+class HomeClock extends StatefulWidget {
   const HomeClock({super.key, required this.now, this.plannedStart, this.plannedFinish, this.breakStart, this.breakFinish});
 
   /// The phone's time, for the hands.
@@ -40,26 +44,65 @@ class HomeClock extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: LayoutBuilder(
-      builder: (context, room) {
-        final side = math.min(size, room.maxWidth);
-        return SizedBox.square(
-          dimension: side,
-          child: CustomPaint(painter: ClockFacePainter(
-              hour: now.hour,
-              minute: now.minute,
-              planned: plannedArcs(
-                start: minutesOf(plannedStart),
-                finish: minutesOf(plannedFinish),
-                pause: minutesOf(breakStart),
-                resume: minutesOf(breakFinish),
-              ),
-            )),
-        );
-      },
-    ),
-  );
+  State<HomeClock> createState() => _HomeClockState();
+}
+
+/// Keeps the time going between Home's own refreshes: [HomeClock.now] plus
+/// the time since it was given, one tick a second.
+class _HomeClockState extends State<HomeClock> {
+  final _since = Stopwatch()..start();
+  Timer? _tick;
+
+  @override
+  void didUpdateWidget(HomeClock old) {
+    super.didUpdateWidget(old);
+    if (old.now != widget.now) _since.reset();
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  void _ticking(bool on) {
+    if (!on) {
+      _tick?.cancel();
+      _tick = null;
+    } else {
+      _tick ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.of(context).disableAnimations;
+    _ticking(!still);
+    final now = widget.now.add(_since.elapsed);
+    return ExcludeSemantics(
+      child: LayoutBuilder(
+        builder: (context, room) {
+          final side = math.min(HomeClock.size, room.maxWidth);
+          return SizedBox.square(
+            dimension: side,
+            child: CustomPaint(painter: ClockFacePainter(
+                hour: now.hour,
+                minute: now.minute,
+                second: still ? null : now.second,
+                planned: HomeClock.plannedArcs(
+                  start: HomeClock.minutesOf(widget.plannedStart),
+                  finish: HomeClock.minutesOf(widget.plannedFinish),
+                  pause: HomeClock.minutesOf(widget.breakStart),
+                  resume: HomeClock.minutesOf(widget.breakFinish),
+                ),
+              )),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// A dot on the rim of a clock face, with a soft halo around it.
@@ -72,6 +115,7 @@ class ClockFacePainter extends CustomPainter {
   const ClockFacePainter({
     this.hour,
     this.minute,
+    this.second,
     this.planned = const [],
     this.plannedOpacity = 1,
     this.faded = const [],
@@ -81,6 +125,9 @@ class ClockFacePainter extends CustomPainter {
   /// The time for the hands; without both there are no hands.
   final int? hour;
   final int? minute;
+
+  /// The thin vermilion seconds hand; only Home's clock has one.
+  final int? second;
 
   /// Stretches of the day in ink, in minutes of the day.
   final List<(double, double)> planned;
@@ -154,6 +201,17 @@ class ClockFacePainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     canvas.drawLine(centre, centre + _direction((hour % 12 + minute / 60) / 12) * radius * 0.38, hand..strokeWidth = 6.6 * scale);
     canvas.drawLine(centre, centre + _direction(minute / 60) * radius * 0.58, hand..strokeWidth = 4 * scale);
+    if (second case final second?) {
+      final direction = _direction(second / 60);
+      canvas.drawLine(
+        centre - direction * radius * 0.12,
+        centre + direction * radius * 0.66,
+        Paint()
+          ..color = JitanColors.vermilion
+          ..strokeWidth = 1.8 * scale
+          ..strokeCap = StrokeCap.round,
+      );
+    }
     canvas.drawCircle(centre, 6.6 * scale, Paint()..color = JitanColors.vermilion);
   }
 
@@ -166,6 +224,7 @@ class ClockFacePainter extends CustomPainter {
   bool shouldRepaint(ClockFacePainter old) =>
       old.hour != hour ||
       old.minute != minute ||
+      old.second != second ||
       old.plannedOpacity != plannedOpacity ||
       old.dot != dot ||
       !_same(old.planned, planned) ||
