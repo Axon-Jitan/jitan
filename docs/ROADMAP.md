@@ -682,6 +682,10 @@ has its line icon in ink on a soft round space and the line between rows starts 
 On Location access the two settings stay plain value rows; each promise of "How Jitan uses it" has its
 icon (location pin, eye struck through, clock).
 
+Brand colours only on the phone (Figma `1897:2`): Switch's "Now" is ink, not green; on a day's timeline
+Started keeps its vermilion dot and Finished and a time HR confirmed have a full ink dot (no green, no
+blue). Amber stays only where something waits for HR.
+
 ---
 
 ## 21. Employee Personal QR

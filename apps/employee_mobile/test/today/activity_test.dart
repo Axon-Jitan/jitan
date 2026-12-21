@@ -240,6 +240,7 @@ void main() {
       expect(find.text('P-1057 Cooling towers'), findsOneWidget);
       expect(find.text('Client site · Engis'), findsOneWidget);
       expect(find.text('Now'), findsOneWidget);
+      expect(tester.widget<Text>(find.text('Now')).style!.color, JitanColors.ink, reason: 'brand colours only (Figma 1897:42)');
       expect(find.text('P-1071 Roof repairs'), findsNothing, reason: 'not used lately: found by searching');
       expect(find.text('Something else'), findsOneWidget);
       expect(find.text('Transport'), findsOneWidget);

@@ -186,6 +186,19 @@ void main() {
     expect(find.text('Break · 30 min'), findsOneWidget);
     expect(find.text('Automatic, from your schedule'), findsOneWidget);
     expect(find.text('Finished'), findsOneWidget);
+    // Brand colours only (Figma 1897:192): Started vermilion, Finished a full
+    // ink dot; no green or blue left on the timeline.
+    final dots = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .where((d) => d.shape == BoxShape.circle)
+        .map((d) => d.color)
+        .toList();
+    expect(dots, contains(JitanColors.vermilion));
+    expect(dots, contains(JitanColors.ink));
+    expect(dots, isNot(contains(JitanColors.success)));
+    expect(dots, isNot(contains(JitanColors.info)));
     final order = ['08:00', '09:15', '12:00', '13:00', '16:00'].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
     expect(order, [...order]..sort(), reason: 'oldest first');
     expect(find.byType(DaySplitBar), findsNothing, reason: 'the server sent no split for this day');

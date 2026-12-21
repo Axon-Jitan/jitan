@@ -176,13 +176,15 @@ class PeriodTimeline extends StatelessWidget {
     ),
   );
 
+  /// Brand colours only (Figma 1897:192): Started vermilion, Finished and a
+  /// time HR confirmed a full ink dot; amber only while HR has to look.
   static Widget _dot(StampDot dot) {
     final (size, color) = switch (dot) {
       StampDot.start => (10.0, JitanColors.vermilion),
-      StampDot.finish => (10.0, JitanColors.success),
+      StampDot.finish => (10.0, JitanColors.ink),
       StampDot.activity => (8.0, JitanColors.ink),
       StampDot.waiting => (10.0, JitanColors.warning),
-      StampDot.confirmed => (10.0, JitanColors.info),
+      StampDot.confirmed => (10.0, JitanColors.ink),
       StampDot.quiet => (10.0, JitanColors.radioBorder),
       StampDot.pause => (10.0, JitanColors.warmWhite),
     };

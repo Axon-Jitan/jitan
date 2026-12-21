@@ -105,7 +105,8 @@ class SwitchRow extends StatelessWidget {
   );
 }
 
-/// "Now" (green) or "Saving…" at the end of a row.
+/// "Now" (ink, brand colours only; Figma 1897:42) or "Saving…" at the end
+/// of a row.
 class SwitchRowMark extends StatelessWidget {
   const SwitchRowMark.now(this.text, {super.key}) : _now = true;
   const SwitchRowMark.saving(this.text, {super.key}) : _now = false;
@@ -117,7 +118,7 @@ class SwitchRowMark extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: _now
-        ? JitanMobileTextStyles.rowTitle.copyWith(fontSize: 13, height: 18 / 13, color: JitanColors.success)
+        ? JitanMobileTextStyles.rowTitle.copyWith(fontSize: 13, height: 18 / 13, color: JitanColors.ink)
         : JitanMobileTextStyles.detail.copyWith(height: 18 / 13),
   );
 }
