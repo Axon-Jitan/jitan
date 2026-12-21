@@ -723,6 +723,12 @@ Fixes found on the emulator (2026-12-21):
   split take off only the part of the break already passed, so on a day that ends before its break
   the finished total and the split differ. Which one is meant waits for the product owner.
 
+Finish work asks first when it is early (Figma `1903:79`, product owner 2026-12-21; one tap ended a
+day at 12:14 by mistake). On a normal day Finish stays one tap. More than 30 minutes before the
+planned finish, or on a day with nothing planned, a small sheet like Sign out asks "Finish work at
+12:48?" with the planned finish and what is worked so far; "Keep working" sends nothing
+(`EarlyFinish`, `askToFinishEarly`). The same for "Finish work now" and "Finish in the app instead".
+
 ---
 
 ## 21. Employee Personal QR

@@ -11,6 +11,8 @@ import '../today/time_entry_screen.dart';
 import '../today/today_controller.dart';
 import '../today/today_text.dart';
 import '../widgets/phone_widgets.dart';
+import 'early_finish.dart';
+import 'finish_early_sheet.dart';
 import 'home_clock.dart';
 import 'home_day_split.dart';
 import 'home_mode.dart';
@@ -240,7 +242,21 @@ class HomeTodayView extends StatelessWidget {
   Widget _working(BuildContext context, MyDay day, HomeMode mode) {
     final start = shownTime(day.day, RegistrationBoundary.start);
     final elapsed = start.at == null ? null : RunningTotal.ofToday(day, start.at!, activity.activity.current, today.now());
-    void finishNow() => today.registerNow(RegistrationBoundary.finish);
+    // Well before the planned finish, the phone asks first (EarlyFinish).
+    Future<void> finishNow() async {
+      final now = today.now();
+      if (EarlyFinish.asks(day, now)) {
+        final sure = await askToFinishEarly(
+          context,
+          at: _clock(now),
+          plannedFinish: day.scheduledFinish,
+          worked: elapsed == null ? null : TodayText.duration(context, elapsed),
+        );
+        if (!sure) return;
+      }
+      await today.registerNow(RegistrationBoundary.finish);
+    }
+
     return _page(
       context,
       title: _named(context, EmployeeTextKeys.todayWorkingTitleNamed, EmployeeTextKeys.todayWorkingTitle),

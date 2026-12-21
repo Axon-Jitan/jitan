@@ -203,9 +203,17 @@ abstract final class EmployeeTextKeys {
   static const todaySplitPart = 'today.splitPart';
   static const todaySplitClient = 'today.split.client';
   static const todaySplitInternal = 'today.split.internal';
-  static const todaySplitOther = 'today.split.other';
+  static const todaySplitOther = 'today.split.otherWork';
   static const todayWholeDay = 'today.wholeDay';
   static const homeProjectSince = 'home.project.since';
+
+  /// "Finish work at 12:48?": Finish tapped well before the planned finish
+  /// (Figma `1903:79`).
+  static const homeFinishEarlyQuestion = 'home.finishEarly.question';
+  static const homeFinishEarlyPlanned = 'home.finishEarly.planned';
+  static const homeFinishEarlyNothingPlanned = 'home.finishEarly.nothingPlanned';
+  static const homeFinishEarlyWorked = 'home.finishEarly.worked';
+  static const homeFinishEarlyKeepWorking = 'home.finishEarly.keepWorking';
   static const todayWorkingTitleNamed = 'today.working.titleNamed';
   static const todayCompleteTitleNamed = 'today.complete.titleNamed';
   static const todaySincePlanned = 'today.sincePlanned';

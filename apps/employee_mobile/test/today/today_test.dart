@@ -115,6 +115,39 @@ void main() {
     expect(find.text('Finish work'), findsNothing);
   });
 
+  testWidgets('Finish well before the planned finish asks first; "Keep working" sends nothing (Figma 1903:79)', (tester) async {
+    await startApp(tester);
+    await tap(tester, 'Start work');
+
+    now = DateTime(2026, 10, 22, 12, 48);
+    await tester.pump(const Duration(seconds: 31));
+    await tap(tester, 'Finish work');
+    expect(find.text('Finish work at 12:48?'), findsOneWidget);
+    expect(find.text('Your planned finish is 16:30.\nYou’ve worked 3h 18m so far.'), findsOneWidget);
+    expect(h.server.registrations.where((r) => r['boundary'] == 'finish'), isEmpty, reason: 'nothing is sent before the answer');
+
+    await tap(tester, 'Keep working');
+    expect(find.text('Finish work at 12:48?'), findsNothing);
+    expect(h.server.registrations.where((r) => r['boundary'] == 'finish'), isEmpty);
+    expect(find.textContaining('You’re working'), findsOneWidget);
+
+    await tap(tester, 'Finish work');
+    await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text('Finish work')));
+    await settle(tester);
+    expect(h.server.registrations.last['boundary'], 'finish');
+    expect(find.textContaining('Your day is done'), findsOneWidget);
+  });
+
+  testWidgets('Finish from half an hour before the planned finish is one tap, as on a normal day', (tester) async {
+    await startApp(tester);
+    await tap(tester, 'Start work');
+
+    now = DateTime(2026, 10, 22, 16);
+    await tap(tester, 'Finish work');
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(h.server.registrations.last['boundary'], 'finish');
+  });
+
   testWidgets('registered today deducts the break once it has passed, as the finished day does', (tester) async {
     await startApp(tester);
     await tap(tester, 'Start work');
@@ -470,6 +503,7 @@ void main() {
       await tap(tester, 'Start in the app instead');
 
       expect(find.widgetWithText(JitanMobileButton, 'Show my QR'), findsOneWidget);
+      now = DateTime(2026, 10, 22, 16, 30);
       await tap(tester, 'Finish in the app instead');
       expect(h.server.registrations.last, containsPair('boundary', 'finish'));
       expect(find.textContaining('Your day is done'), findsOneWidget);
