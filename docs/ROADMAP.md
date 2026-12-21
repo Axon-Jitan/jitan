@@ -748,6 +748,10 @@ activity, `ActivityEntry.minutes`; distance as before). Home shows only the work
 "+ 42m travel" beside it is gone. Period also no longer shows a registration that was switched off.
 Later, to ask IT: `tblGroup.groupTravelIsWork`, so Jitan itself knows which one counts per group.
 
+Period's split with three kinds of work (Figma `1912:115`, product owner 2026-12-21): one row per
+kind, name and time, as the split by project; spread across one line, every label was cut off on a
+phone. Two kinds stay spread across the line (Figma `1897:192`).
+
 ---
 
 ## 21. Employee Personal QR

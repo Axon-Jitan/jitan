@@ -14,7 +14,9 @@ import '../today/today_text.dart';
 ///
 /// [compact] is Home's (Figma `1901:254`): a 4 bar, the kinds on one line
 /// ("Client 3h 05m · Internal 1h 13m") with [trailing] at its end; by
-/// project the rows, then [trailing] at the right.
+/// project the rows, then [trailing] at the right. On Period, two kinds are
+/// spread across one line; three are rows like the projects, so no time is
+/// cut off on a phone (Figma `1912:115`, 2026-12-21).
 class DaySplitBar extends StatelessWidget {
   const DaySplitBar({super.key, required this.breakdown, this.compact = false, this.trailing});
 
@@ -71,10 +73,12 @@ class DaySplitBar extends StatelessWidget {
         const SizedBox(height: 8),
         if (byKind && compact)
           _kindLine(context, kinds)
-        else if (byKind)
+        else if (byKind && kinds.length == 2)
           _kindColumns(context, kinds)
+        else if (byKind)
+          _rows(context, [for (final (key, minutes, _) in kinds) (context.t(key), minutes)])
         else
-          _projectRows(context),
+          _rows(context, _projectLines(context)),
         if (!byKind && trailing != null) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerRight, child: trailing)],
       ],
     );
@@ -153,11 +157,12 @@ class DaySplitBar extends StatelessWidget {
     return [for (final (i, minutes) in shown.indexed) (minutes, shades[i])];
   }
 
-  /// "P-0990 Clean the workshop · 3h 10m", in the bar's order.
-  Widget _projectRows(BuildContext context) => Column(
+  /// "P-0990 Clean the workshop · 3h 10m" or "Other work · 2h 12m", in the
+  /// bar's order.
+  Widget _rows(BuildContext context, List<(String, int)> lines) => Column(
     spacing: 4,
     children: [
-      for (final (name, minutes) in _projectLines(context))
+      for (final (name, minutes) in lines)
         Row(
           spacing: 12,
           children: [

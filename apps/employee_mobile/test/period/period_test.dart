@@ -256,6 +256,28 @@ void main() {
     );
   });
 
+  testWidgets('three kinds of work: one row each, name and time, nothing cut off (Figma 1912:115)', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    completeTuesday();
+    h.server.pastSplits['2026-10-20'] = const ActivityBreakdown(clientMinutes: 185, internalMinutes: 133, otherMinutes: 132);
+    await startApp(tester);
+    await tap(tester, 'Period');
+    await view(tester, 'Week');
+    await tap(tester, 'Tue 20');
+
+    for (final (name, time) in [('Client work', '3h 05m'), ('Internal work', '2h 13m'), ('Other work', '2h 12m')]) {
+      expect(find.text(name), findsOneWidget);
+      expect(find.text(time), findsOneWidget);
+      expect(tester.getTopLeft(find.text(name)).dy, tester.getTopLeft(find.text(time)).dy, reason: 'on one row');
+      final shown = tester.widget<Text>(find.text(name));
+      final painter = TextPainter(text: TextSpan(text: shown.data, style: shown.style), textDirection: TextDirection.ltr, maxLines: 1)
+        ..layout(maxWidth: tester.getSize(find.text(name)).width);
+      expect(painter.didExceedMaxLines, isFalse, reason: '$name fits');
+    }
+  });
+
   testWidgets('the moving clocks stand still when the phone asks for less motion', (tester) async {
     missingFinishYesterday();
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
