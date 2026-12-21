@@ -42,6 +42,12 @@ abstract final class ActivityMinutes {
     return minutes < 0 ? 0 : minutes;
   }
 
+  /// [t] on the grid of whole minutes from [anchor] (the day's counted
+  /// start): parts of a day counted between such moments add up to the
+  /// whole minutes of the day, never losing a switch's seconds once per part
+  /// (2026-12-21).
+  static DateTime onGrid(DateTime anchor, DateTime t) => anchor.add(Duration(minutes: t.difference(anchor).inMinutes));
+
   /// The schedule's break, as a stretch of the day; none without one.
   static List<MinuteSpan> breakOf(DayPlan? plan) {
     final from = plan?.breakStart, to = plan?.breakFinish;

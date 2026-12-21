@@ -61,9 +61,12 @@ abstract final class ProjectReportDays {
         for (final (i, row) in rows.indexed) {
           final projectId = row.addressId;
           if (isTransport(i) || projectId == null || !projects.containsKey(projectId)) continue;
-          final from = _later(row.at, start);
+          // The day's first activity counts from the rounded start, as on
+          // Home and Period; all on one minute grid from it (2026-12-21).
+          final openedByStart = i == 0 && !row.at.isAfter(day.start!.actual);
+          final from = ActivityMinutes.onGrid(start, openedByStart ? start : _later(row.at, start));
           final next = i + 1 < rows.length ? rows[i + 1].at : finish;
-          final to = next.isBefore(finish) ? next : finish;
+          final to = ActivityMinutes.onGrid(start, next.isBefore(finish) ? next : finish);
           if (!to.isAfter(from)) continue;
           final minutes = ActivityMinutes.between(clock, from, to, left);
           if (minutes == 0) continue;

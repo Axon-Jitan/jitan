@@ -248,7 +248,8 @@ class ActivityService {
     final rows = await _activities.between(_executor, userId, from, to);
     final today = await _myDay.today(userId);
     final day = today.day;
-    final finish = day?.finish?.actual;
+    // The registered window, as for the day's total (D22, D47).
+    final finish = day?.finish?.rounded ?? day?.finish?.actual;
     final now = _now().toUtc();
     final last = finish != null && finish.isBefore(now) ? finish : now;
     // Time away replaces the break (D34); either is left out of every part,
@@ -260,6 +261,8 @@ class ActivityService {
     final split = ActivitySplit.of(
       _clock,
       rows,
+      first: day?.start?.rounded ?? day?.start?.actual,
+      opened: day?.start?.actual,
       last: last,
       left: away,
       projectNames: {for (final p in await _projects.list(_executor)) p.id: p.fullName},

@@ -708,6 +708,21 @@ split: no "Today" heading, a 4 bar and one line, "Client 3h 05m · Internal 1h 1
 in ink, and "Whole day ›" at its end (`DaySplitBar(compact: true)`); by project the rows, then
 "Whole day ›" at the right. Period's split is unchanged.
 
+Fixes found on the emulator (2026-12-21):
+- **The split counts the same window as the total** (D22, D47). Home, Period and the project report
+  count each activity from the rounded start up to the rounded finish (or now), on one minute grid
+  from the start, so the parts add up to the total and no seconds are lost per part. Before, the
+  first activity counted from the actual start (11:19 instead of 11:30). Only an activity opened by
+  the start reaches back to the rounded start; a day started on nothing does not give that time to
+  its first activity (`ActivitySplit.of(first:, opened:)`, `ActivityMinutes.onGrid`).
+- **A finish before the start is refused** on the employee's own "Finished earlier?" too, as it
+  already was for HR: the server answers on the time field, and the phone says "This is before
+  your start at 11:19." at once and sends nothing.
+- A short day can show 0h 00m by the rules: the start is rounded up and the finish down (D11a), and
+  the planned break is taken off the finished day (D13). While the day runs, "worked so far" and the
+  split take off only the part of the break already passed, so on a day that ends before its break
+  the finished total and the split differ. Which one is meant waits for the product owner.
+
 ---
 
 ## 21. Employee Personal QR

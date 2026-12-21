@@ -450,6 +450,25 @@ void main() {
       );
     });
 
+    test('the employee’s own "Finished earlier?" before the start is refused, as HR’s (2026-12-21)', () async {
+      final day = DateTime.utc(2026, 10, 19);
+      final started = day.add(const Duration(hours: 9, minutes: 19));
+      await at(RegistrationBoundary.start, started);
+
+      await expectLater(
+        at(RegistrationBoundary.finish, day.add(const Duration(hours: 9)), reason: '[DEV-TEST] finished earlier'),
+        throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('before the start'))),
+      );
+      final requests = await db.query(
+        'SELECT COUNT(*) AS n FROM tblTimeReg WHERE userID = :u AND timeRegTimestamp >= :from AND timeRegTimestamp < :to',
+        {'u': userId, 'from': '2026-10-19 00:00:00', 'to': '2026-10-20 00:00:00'},
+      );
+      expect(requests.single.readInt('n'), 2, reason: 'only the start and its rounded row; nothing waits for HR');
+
+      // After the start it is a request for HR, as before.
+      await at(RegistrationBoundary.finish, day.add(const Duration(hours: 9, minutes: 40)), reason: '[DEV-TEST] finished earlier');
+    });
+
     test('an unrelated HR correction leaves the employee’s request waiting', () async {
       final day = DateTime.utc(2026, 10, 16);
       await dayWithGap(day);

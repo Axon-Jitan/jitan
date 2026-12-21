@@ -8,20 +8,38 @@ import 'activity_repository.dart';
 /// D46): each activity counts until the next one or [last], without the
 /// minutes in [left] (the break, or time away). Pure; shared by Today's
 /// breakdown and the days of Period.
+///
+/// Only the day's registered window counts, as for its total (D22, D47):
+/// from [first], the rounded start, to [last], the rounded finish or now.
+/// The activity the start opened (at [opened], the actual start) counts from
+/// [first] even when the rounding moved the start before it; a day started
+/// on nothing keeps that time on nothing. Time before [first] or after
+/// [last] counts for nothing,
+/// so the parts add up to the total (2026-12-21). Every moment is counted on
+/// one grid of whole minutes from the window's start, so the seconds of a
+/// switch are never lost once per part.
 abstract final class ActivitySplit {
   static ({int client, int internal, int other, int transport, int trips, List<ProjectMinutes> projects}) of(
     WorkplaceClock clock,
     List<ActivityRow> rows, {
+    DateTime? first,
+    DateTime? opened,
     required DateTime last,
     required List<MinuteSpan> left,
     required Map<int, String> projectNames,
     required ActivityKind Function(String typeName) kindOf,
   }) {
     final perProject = <String, int>{};
+    final anchor = first ?? (rows.isEmpty ? last : rows.first.at);
+    DateTime onGrid(DateTime t) => ActivityMinutes.onGrid(anchor, t);
     var client = 0, internal = 0, other = 0, transport = 0, trips = 0;
     for (final (i, row) in rows.indexed) {
-      final end = i + 1 < rows.length ? rows[i + 1].at : last;
-      final minutes = end.isAfter(row.at) ? ActivityMinutes.between(clock, row.at, end, left) : 0;
+      final next = i + 1 < rows.length ? rows[i + 1].at : last;
+      final end = next.isAfter(last) ? last : next;
+      final openedByStart = i == 0 && opened != null && !row.at.isAfter(opened);
+      final from = onGrid(first == null || (!openedByStart && row.at.isAfter(first)) ? row.at : first);
+      final until = onGrid(end);
+      final minutes = until.isAfter(from) ? ActivityMinutes.between(clock, from, until, left) : 0;
       final kind = kindOf(row.typeName);
       final project = projectNames[row.addressId];
       if (project != null && kind != ActivityKind.transport) {

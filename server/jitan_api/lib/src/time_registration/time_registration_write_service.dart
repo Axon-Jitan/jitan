@@ -228,6 +228,10 @@ class TimeRegistrationWriteService {
       }
     }
 
+    if (existing == null && pending && request.boundary == RegistrationBoundary.finish) {
+      await _requireStartBefore(tx, userId, at, local);
+    }
+
     if (existing == null && geofence && request.boundary == RegistrationBoundary.start) {
       final running = await _runningStart(tx, userId, at, local);
       if (running != null) {
@@ -299,6 +303,26 @@ class TimeRegistrationWriteService {
       ),
       created: true,
     );
+  }
+
+  /// A finish the employee enters afterwards ("Finished earlier?") must come
+  /// after a start of its day, as HR's corrections (2026-12-21): a day with a
+  /// start but none before [at] refuses it. A day with no start at all keeps
+  /// it: the missing start is HR's to fix.
+  Future<void> _requireStartBefore(SqlExecutor tx, int userId, DateTime at, DateTime local) async {
+    final starts = [
+      for (final method in TimeRegistrationMethod.values) ?await _repository.typeId(tx, TimeRegTypeNames.actual(RegistrationBoundary.start, method)),
+      ?await _repository.typeId(tx, TimeRegTypeNames.corrected(RegistrationBoundary.start)),
+    ];
+    if (starts.isEmpty) return;
+    final midnight = _clock.utcOf(DateTime(local.year, local.month, local.day));
+    final nextMidnight = _clock.utcOf(DateTime(local.year, local.month, local.day + 1));
+    final before = await _repository.latestOfTypes(tx, userId, starts, midnight, at.subtract(const Duration(seconds: 1)));
+    if (before != null) return;
+    final any = await _repository.latestOfTypes(tx, userId, starts, midnight, nextMidnight);
+    if (any != null) {
+      throw const ApiException.validation(RegisterTimeRequest.fieldAt, 'A finish can’t be before the start.');
+    }
   }
 
   /// The active location of a geofence registration; 400 otherwise.

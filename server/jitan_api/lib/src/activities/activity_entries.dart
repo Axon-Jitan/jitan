@@ -12,7 +12,7 @@ import 'trip_kilometres.dart';
 /// One day of Period: its lines, and how its time splits up to a moment,
 /// without the minutes left out (the break, or time away). The split has no
 /// driving distances: Period shows a trip's distance on its own line.
-typedef DayActivities = ({List<ActivityEntry> lines, ActivityBreakdown Function(DateTime until, List<MinuteSpan> left) split});
+typedef DayActivities = ({List<ActivityEntry> lines, ActivityBreakdown Function(DateTime? from, DateTime? opened, DateTime until, List<MinuteSpan> left) split});
 
 /// The lines of a day's activities as the phone shows them (Home's timeline
 /// and Period's, 2026-11-13): each activity with its project or place, and
@@ -70,10 +70,12 @@ class ActivityEntries {
       for (final MapEntry(:key, :value) in byDate.entries)
         key: (
           lines: await _linesOf(value, names, places[(userId, key)] ?? TripKilometres.noPlaces),
-          split: (DateTime until, List<MinuteSpan> left) {
+          split: (DateTime? from, DateTime? opened, DateTime until, List<MinuteSpan> left) {
             final split = ActivitySplit.of(
               _clock,
               value,
+              first: from,
+              opened: opened,
               last: until,
               left: left,
               projectNames: names.projects,
