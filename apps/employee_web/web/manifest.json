@@ -3,9 +3,9 @@
     "short_name": "Jitan",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FAF9F6",
+    "theme_color": "#18201F",
+    "description": "Jitan: your registered time.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
