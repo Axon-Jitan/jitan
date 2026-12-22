@@ -216,9 +216,12 @@ phone. Nothing to ask IT now; a device table comes back only if a later version 
    valid until it expires (default 30 days).
 
 ## GAP-06: Short-exit threshold
-**Status:** `RESOLVED` without a schema change (product owner, 2026-11-09): the threshold is
-**2 hours**, one product constant for everyone, defined once in the server's configuration.
-`geofenceCorrectionInMin` is not this threshold (CLARIFY-04). Nothing to ask IT.
+**Status:** `RESOLVED` without a schema change (product owner, 2026-11-09): one product
+constant for everyone. `geofenceCorrectionInMin` is not this threshold (CLARIFY-04). Nothing
+to ask IT. **The threshold is 1 hour** (D32; product owner, 2026-12-22, replacing the 2 hours
+noted here on 2026-11-09), defined once as `GeofenceEventHandler.questionAfter` in the phone,
+which sets the "What happened?" notification itself so it needs no connection. The 5 minutes
+inside before an arrival counts (D33) is defined once beside it (`arrivalDelay`).
 
 1. **Requirement** (§14, §19): after leaving a geofence, the employee is "temporarily
    away" until a threshold expires. Only then does Jitan ask "Finished work?".
