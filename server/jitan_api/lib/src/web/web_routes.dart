@@ -3,17 +3,21 @@ import 'dart:io';
 
 import 'package:shelf/shelf.dart';
 
-/// Serves the HR website's files from the executable (DEPLOYMENT_CONFIGURATION:
-/// one executable, the website and the API on the same address).
+/// Serves the websites' files from the executable (DEPLOYMENT_CONFIGURATION:
+/// one executable, the websites and the API on the same address): the HR
+/// website at `/`, the employee website at `/employee/` (its files under
+/// `employee/`).
 ///
-/// Only `GET` and `HEAD` of a file the website has, and `/` for its page.
-/// Anything else answers 404, so the request goes on to the API: the
-/// website's files (`index.html`, `main.dart.js`, `assets/…`, `canvaskit/…`)
-/// share no path with the API's endpoints. The website routes with `#`, so
-/// its own pages never reach the server.
+/// Only `GET` and `HEAD` of a file a website has, and a folder (`/`,
+/// `/employee/`) for its page; `/employee` without the slash goes to
+/// `/employee/`, so the page's relative links resolve. Anything else answers
+/// 404, so the request goes on to the API: the websites' files
+/// (`index.html`, `main.dart.js`, `assets/…`, `canvaskit/…`, `employee/…`)
+/// share no path with the API's endpoints. The websites route with `#`, so
+/// their own pages never reach the server.
 ///
 /// Every file goes out with the Content-Security-Policy agreed with IT, so
-/// only Jitan's own scripts run on the page that keeps HR's session.
+/// only Jitan's own scripts run on the pages that keep a session.
 class WebRoutes {
   /// [assets]: path → gzip-compressed, base64-encoded bytes
   /// ([embeddedWebAssets]).
@@ -50,7 +54,11 @@ class WebRoutes {
 
   Response call(Request request) {
     if (request.method != 'GET' && request.method != 'HEAD') return Response.notFound(null);
-    final path = request.url.path.isEmpty ? 'index.html' : request.url.path;
+    final asked = request.url.path;
+    if (asked.isNotEmpty && !asked.endsWith('/') && _assets.containsKey('$asked/index.html')) {
+      return Response.found('/$asked/');
+    }
+    final path = asked.isEmpty || asked.endsWith('/') ? '${asked}index.html' : asked;
     final encoded = _assets[path];
     if (encoded == null) return Response.notFound(null);
 

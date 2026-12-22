@@ -6,7 +6,7 @@ import 'package:jitan_api/src/web/web_routes.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
-/// The HR website built into the executable: its files on the API's address,
+/// The websites built into the executable: their files on the API's address,
 /// everything else on to the API.
 void main() {
   String packed(String text) => base64.encode(gzip.encode(utf8.encode(text)));
@@ -15,6 +15,8 @@ void main() {
     'index.html': packed('<html>Jitan HR</html>'),
     'main.dart.js': packed('main();'),
     'canvaskit/canvaskit.wasm': packed('wasm'),
+    'employee/index.html': packed('<html>Jitan</html>'),
+    'employee/main.dart.js': packed('employee();'),
   });
 
   /// The website first, then a stand-in for the API.
@@ -41,6 +43,18 @@ void main() {
     expect(await wasm.readAsString(), 'wasm');
   });
 
+  test('the employee website at "/employee/"; without the slash, sent there', () async {
+    final page = await app(get('employee/'));
+    expect(page.statusCode, 200);
+    expect(await page.readAsString(), '<html>Jitan</html>');
+    expect(page.headers['content-security-policy'], WebRoutes.contentSecurityPolicy);
+    expect(await (await app(get('employee/main.dart.js'))).readAsString(), 'employee();');
+
+    final bare = await app(get('employee'));
+    expect(bare.statusCode, 302);
+    expect(bare.headers['location'], '/employee/');
+  });
+
   test('compressed when the browser accepts it, plain otherwise', () async {
     final zipped = await app(get('main.dart.js', acceptEncoding: 'gzip, deflate, br'));
     expect(zipped.headers['content-encoding'], 'gzip');
@@ -60,6 +74,8 @@ void main() {
   test('everything else goes on to the API: other paths, other methods', () async {
     expect(await (await app(get('me'))).readAsString(), 'api GET /me');
     expect(await (await app(get('companies/1/employees'))).readAsString(), 'api GET /companies/1/employees');
+    expect(await (await app(get('employees'))).readAsString(), 'api GET /employees');
+    expect(await (await app(get('employee/nothing.js'))).readAsString(), 'api GET /employee/nothing.js');
     expect(await (await app(get('index.html', method: 'POST'))).readAsString(), 'api POST /index.html');
   });
 

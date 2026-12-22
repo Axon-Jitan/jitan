@@ -34,7 +34,7 @@ final _log = Logger('http.requests');
 /// Assembles the request pipeline:
 ///
 /// ```text
-/// request log → CORS → error mapping → the HR website's files, when built in (public)
+/// request log → CORS → error mapping → the websites' files, when built in (public)
 ///                                    → /health*, /languages, /translations, /onboarding/*, /recovery/*, /auth/sign-in (public)
 ///                                    → identity → API routes             (authenticated)
 /// ```
