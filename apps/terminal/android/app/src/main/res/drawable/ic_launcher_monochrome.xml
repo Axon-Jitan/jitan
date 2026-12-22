@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Jitan stopwatch (Figma 1924:2), the same geometry as dev/brand/app_icons.py,
+     inside the 66 dp safe circle of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M35.05,57.81 a18.95,18.95 0 1,0 37.90,0 a18.95,18.95 0 1,0 -37.90,0"
+        android:strokeColor="#000000"
+        android:strokeWidth="4.16" />
+    <path
+        android:pathData="M53.54,31.25 A26.57,26.57 0 0,1 72.45,38.70"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.16" />
+    <path
+        android:pathData="M54.00,57.81 L62.77,49.04"
+        android:strokeColor="#000000"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.16" />
+</vector>
