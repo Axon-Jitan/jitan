@@ -15,8 +15,9 @@ import '../today/today_text.dart';
 /// [compact] is Home's (Figma `1901:254`): a 4 bar, the kinds on one line
 /// ("Client 3h 05m · Internal 1h 13m") with [trailing] at its end; by
 /// project the rows, then [trailing] at the right. On Period, two kinds are
-/// spread across one line; three are rows like the projects, so no time is
-/// cut off on a phone (Figma `1912:115`, 2026-12-21).
+/// spread across one line. Three kinds are rows like the projects, so no time
+/// is cut off on a phone: on Period (Figma `1912:115`, 2026-12-21) and on
+/// Home, [trailing] under them (Figma `1921:3`, 2026-12-22).
 class DaySplitBar extends StatelessWidget {
   const DaySplitBar({super.key, required this.breakdown, this.compact = false, this.trailing});
 
@@ -45,6 +46,8 @@ class DaySplitBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final kinds = kindsOf(breakdown);
     final byKind = kinds.length > 1;
+    // Two kinds fit one line; three, or projects, are rows.
+    final asRows = !byKind || kinds.length > 2;
     final segments = byKind ? [for (final (_, minutes, color) in kinds) (minutes, color)] : _projectSegments();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,15 +75,15 @@ class DaySplitBar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        if (byKind && compact)
+        if (!asRows && compact)
           _kindLine(context, kinds)
-        else if (byKind && kinds.length == 2)
+        else if (!asRows)
           _kindColumns(context, kinds)
         else if (byKind)
           _rows(context, [for (final (key, minutes, _) in kinds) (context.t(key), minutes)])
         else
           _rows(context, _projectLines(context)),
-        if (!byKind && trailing != null) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerRight, child: trailing)],
+        if (asRows && trailing != null) ...[const SizedBox(height: 8), Align(alignment: Alignment.centerRight, child: trailing)],
       ],
     );
   }

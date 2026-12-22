@@ -145,8 +145,26 @@ void main() {
       expect(tester.getTopLeft(line).dx, lessThan(tester.getTopLeft(find.text('Whole day')).dx));
     });
 
+    testWidgets('three kinds of work: one row per kind, name and time, and "Whole day" under them at the right (Figma 1921:3)', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const breakdown = ActivityBreakdown(clientMinutes: 185, internalMinutes: 133, otherMinutes: 132);
+      await _show(tester, Scaffold(body: HomeDaySplit(breakdown: breakdown, onOpenDay: () {})));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      for (final (name, time) in [('Client work', '3h 05m'), ('Internal work', '2h 13m'), ('Other work', '2h 12m')]) {
+        expect(find.text(name), findsOneWidget);
+        expect(find.text(time), findsOneWidget);
+        expect(tester.getCenter(find.text(time)).dy, closeTo(tester.getCenter(find.text(name)).dy, 0.5), reason: 'one row');
+      }
+      expect(find.textContaining('·', findRichText: true), findsNothing, reason: 'not one line');
+      expect(tester.getTopLeft(find.text('Whole day')).dy, greaterThan(tester.getBottomLeft(find.text('Other work')).dy));
+      expect(tester.getTopRight(find.text('Whole day')).dx, greaterThan(300), reason: 'at the right');
+    });
+
     testWidgets('other work is the one part in amber', (tester) async {
-      const breakdown = ActivityBreakdown(clientMinutes: 300, internalMinutes: 118, otherMinutes: 50);
+      const breakdown = ActivityBreakdown(clientMinutes: 300, otherMinutes: 50);
       await _show(tester, Scaffold(body: HomeDaySplit(breakdown: breakdown, onOpenDay: () {})));
       await tester.pump(const Duration(milliseconds: 400));
 
@@ -154,7 +172,7 @@ void main() {
         for (final box in tester.widgetList<Container>(find.byType(Container)))
           if (box.decoration case BoxDecoration(:final color?) when box.constraints?.maxHeight == 4) color,
       ];
-      expect(colors, [JitanColors.ink, JitanColors.radioBorder, JitanColors.warning]);
+      expect(colors, [JitanColors.ink, JitanColors.warning]);
       expect(find.textContaining('Other 0h 50m', findRichText: true), findsOneWidget, reason: 'Home’s usual format');
     });
 

@@ -757,7 +757,9 @@ Later, to ask IT: `tblGroup.groupTravelIsWork`, so Jitan itself knows which one 
 
 Period's split with three kinds of work (Figma `1912:115`, product owner 2026-12-21): one row per
 kind, name and time, as the split by project; spread across one line, every label was cut off on a
-phone. Two kinds stay spread across the line (Figma `1897:192`).
+phone. Two kinds stay spread across the line (Figma `1897:192`). Home does the same (Figma `1921:3`,
+product owner 2026-12-22): three kinds are rows, with "Whole day ›" under them at the right; two
+kinds stay on one line.
 
 HR's day panel, improved (Figma `1914:3`, product owner 2026-12-21): the worked time first and large
 ("Counted", or "Counted so far" while the day runs, with "of 8h planned · started 07:58"), then
