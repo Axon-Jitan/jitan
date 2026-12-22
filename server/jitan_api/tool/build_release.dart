@@ -84,6 +84,7 @@ Future<void> _build(List<String> args) async {
     '--release',
     '--dart-define=JITAN_API_BASE_URL=$apiUrl',
     '--build-name=$jitanVersion',
+    '--build-number=${_buildNumber(jitanVersion)}',
     if (pin != null) '--dart-define=JITAN_API_CERT_SHA256=$pin',
   ], mobile);
   File('${mobile.path}/build/app/outputs/flutter-apk/app-release.apk').copySync('${out.path}/jitan-employee.apk');
@@ -102,6 +103,13 @@ Future<void> _build(List<String> args) async {
   final tar = Platform.isWindows ? '${Platform.environment['SystemRoot'] ?? r'C:\Windows'}\\System32\\tar.exe' : 'tar';
   await _run(tar, ['-a', '-cf', 'jitan-$jitanVersion.zip', for (final name in contents) if (File('${out.path}/$name').existsSync()) name], out);
   stdout.writeln('Done: ${zip.path} (release $jitanVersion)\n${sums.join('\n')}');
+}
+
+/// Android installs a new APK over the old one only when its build number is
+/// higher: 0.0.2 → 2, 0.1.0 → 100, 1.0.0 → 10000.
+int _buildNumber(String version) {
+  final [major, minor, patch] = [for (final part in version.split('.')) int.parse(part)];
+  return major * 10000 + minor * 100 + patch;
 }
 
 String? _option(List<String> args, String name) {
