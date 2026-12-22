@@ -1,6 +1,5 @@
 import 'package:http/http.dart' as http;
-
-import 'certificate_pin.dart';
+import 'package:jitan_api_client/certificate_pin.dart';
 
 /// Build-time configuration, passed with `--dart-define`.
 class EmployeeConfig {

@@ -28,7 +28,7 @@ void main() {
   }
 
   String? token;
-  final transport = ApiTransport(baseUri: config.apiBaseUri, accessToken: () => token);
+  final transport = ApiTransport(baseUri: config.apiBaseUri, httpClient: config.httpClient(), accessToken: () => token);
   final languagesApi = LanguagesApi(transport);
   runApp(
     TerminalApp(

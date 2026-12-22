@@ -1,7 +1,7 @@
 import 'package:crypto/crypto.dart';
-import 'package:employee_mobile/src/config/certificate_pin.dart';
 import 'package:employee_mobile/src/config/employee_config.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jitan_api_client/certificate_pin.dart';
 
 /// The API server's self-signed certificate (IT's `agapp05`): accepted only for
 /// the API's address and port, and only with the pinned fingerprint.

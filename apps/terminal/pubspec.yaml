@@ -1,7 +1,7 @@
 name: terminal
 description: Jitan Terminal, the shared tablet where employees scan in and out.
 publish_to: none
-version: 0.1.0+1
+version: 0.0.3+3
 resolution: workspace
 
 environment:
@@ -14,6 +14,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  http: ^1.6.0
   jitan_api_client:
     path: ../../packages/jitan_api_client
   jitan_core:
