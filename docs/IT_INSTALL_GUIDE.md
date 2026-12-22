@@ -1,13 +1,13 @@
-# Jitan 0.0.2: installing the update
+# Jitan 0.0.3: installing the update
 
 Hi Chef Kevin,
 
-Here is Jitan 0.0.2, the update for `agapp05`. Everything you need is in this guide. It
+Here is Jitan 0.0.3, the update for `agapp05`. Everything you need is in this guide. It
 should take about ten minutes, and you don't have to change any settings.
 
 ## 1. What this is
 
-Jitan 0.0.2 replaces 0.0.1 on `agapp05` (`https://10.1.101.65:8080`), connected to the
+Jitan 0.0.3 replaces 0.0.1 on `agapp05` (`https://10.1.101.65:8080`), connected to the
 development database `jitandev`. **Nothing changes on your side:** no new settings in
 `/etc/jitan/app.env`, no change to the database structure, and the certificates stay as
 they are.
@@ -16,9 +16,10 @@ they are.
 
 | File | What it is |
 |---|---|
-| `jitan-server` | The API with the HR website built in (Linux x64). |
+| `jitan-server` | The API with both websites built in, for HR and for employees (Linux x64). |
 | `jitan-first-hr` | Sets up the first HR person (Linux x64). |
-| `jitan-employee.apk` | The employee app for the tablet. |
+| `jitan-employee.apk` | The employee app, for phones and tablets. |
+| `jitan-terminal.apk` | The terminal app, for the shared tablet employees scan in and out on. |
 | `install.sh` | Installs the two programs into your existing `jitan` service. |
 | `SHA256SUMS` | Checksums of the files above. |
 | `IT_INSTALL_GUIDE.md` | This guide. |
@@ -51,9 +52,16 @@ curl -k https://10.1.101.65:8080/health/ready
 # {"status":"ok","database":"reachable"}
 ```
 
-Then open `https://10.1.101.65:8080/` in a browser and sign in. The browser warns about
-the certificate until it is trusted on that computer (the certificate is your own,
-self-signed).
+Then open the websites in a browser:
+
+| Address | Website |
+|---|---|
+| `https://10.1.101.65:8080/` | HR website |
+| `https://10.1.101.65:8080/employee/` | Employee website, where employees see and register their time |
+
+The browser warns about the certificate until it is trusted on that computer (the
+certificate is your own, self-signed). Both websites are in `jitan-server`; there is
+nothing else to install for them.
 
 ## 5. The first HR person (only if not done yet)
 
@@ -72,13 +80,25 @@ log, and never overwrites an account that already has a password.
 
 After that, the HR person signs in on the website and sets up everyone else from there.
 
-## 6. The tablet
+## 6. The apps
 
-Install `jitan-employee.apk` over the old app. It keeps the tablet's sign-in.
+- **Employee app (`jitan-employee.apk`):** install it over the old app on the tablet. It
+  keeps the tablet's sign-in. The same app runs on employees' phones.
+- **Terminal app (`jitan-terminal.apk`):** new. Install it on the shared tablet, then
+  connect it:
+  1. On the HR website, open **Terminals** and choose **Add terminal**. For a terminal
+     that already exists, choose **Connect**.
+  2. The website shows a code under **Connect the tablet**. It works once, for 10
+     minutes.
+  3. Open the terminal app on the tablet, allow it to use the camera, and hold it up to
+     the code.
 
-The app accepts only your `agapp05` certificate, and only from `10.1.101.65`. **If you
-replace that certificate, tell us first**, or the app will refuse the server until we
-send a new one.
+  The tablet then stays connected; employees scan their own QR code on it to start and
+  finish their day.
+
+Both apps accept only your `agapp05` certificate, and only from `10.1.101.65`. **If you
+replace that certificate, tell us first**, or the apps will refuse the server until we
+send new ones.
 
 ## 7. What's new
 
@@ -87,18 +107,20 @@ send a new one.
   - Time records, with each day's detail and corrections;
   - Reports, with kilometres;
   - Projects, Locations with a map, and Terminals.
+- **Employee website** (new, at `/employee/`): employees sign in with their employee code
+  and password, see their time and register it.
 - **Terminals** use your tables `tblDevice`, `tblDeviceType` and `tblUserDevice`. A
   terminal is a `tblDevice` row, and its tablet signs in as a kiosk user
   (`userKioskMode = 1`) that belongs to no company.
+- **Terminal app** (new): the shared tablet where employees scan in and out.
 - **Employee app:** redesigned, and on a tablet it uses the whole screen.
+- **Jitan's own icon** on the apps and the websites, instead of Flutter's.
 
 ## 8. Known limits
 
 - Automatic registration (the phone notices arriving at a place) and trips still need
   testing on a real Android phone. Registering in the app, on the website and at
   terminals works.
-- The app still shows the standard Flutter icon and start screen. Jitan's own will come
-  in the next version.
 
 ## 9. What Jitan writes in `jitandev`
 
@@ -129,7 +151,7 @@ It never changes the database structure and never deletes rows.
   sudo systemctl start jitan
   ```
 
-  Use the folder name `install.sh` printed. The data written by 0.0.2 stays in the
+  Use the folder name `install.sh` printed. The data written by 0.0.3 stays in the
   database.
 - **`/health/ready` says the database isn't reachable.** The database's certificate or
   password has probably changed. Nothing in this update touches them.
