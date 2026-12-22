@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:jitan_api/src/audit/audit_event.dart';
 import 'package:jitan_models/jitan_models.dart';
 import 'package:test/test.dart';
 
@@ -131,6 +132,43 @@ void main() {
     await app.post(_path, _body(at: '2026-10-21T06:00:00Z'));
 
     expect((await app.post(_path, _body())).statusCode, 201);
+  });
+
+  group('a location the phone says may be faked (2026-12-22)', () {
+    test('is stored as usual, with one more audit event on the same registration', () async {
+      final app = await _app();
+      final body = jsonDecode(_body()) as Map<String, Object?>;
+
+      final response = await app.post(_path, jsonEncode({...body, 'locationFaked': true}));
+
+      expect(response.statusCode, 201);
+      expect(app.timeRegistrationWrites.rows, hasLength(2));
+      expect(app.audit.events.map((e) => e.type), [AuditEventType.timeRegistered, AuditEventType.timeLocationMayBeFaked]);
+      final faked = app.audit.events.last;
+      expect(faked.references[EventLogReference.timeReg], app.audit.events.first.references[EventLogReference.timeReg]);
+      expect(faked.references[EventLogReference.address], 1);
+    });
+
+    test('without the flag, or on a manual tap, nothing more is written', () async {
+      final app = await _app()
+        ..now = DateTime.utc(2026, 10, 22, 14);
+      await app.post(_path, _body());
+      final manual = jsonDecode(_body(method: 'manual', boundary: 'finish', at: '2026-10-22T14:00:00Z', addressId: null)) as Map<String, Object?>;
+      final response = await app.post(_path, jsonEncode({...manual, 'locationFaked': true}));
+
+      expect(response.statusCode, 201, reason: await response.readAsString());
+
+      expect(app.audit.events.map((e) => e.type), [AuditEventType.timeRegistered, AuditEventType.timeRegistered]);
+    });
+
+    test('a retry adds no second event', () async {
+      final app = await _app();
+      final body = jsonEncode({...jsonDecode(_body()) as Map<String, Object?>, 'locationFaked': true});
+      await app.post(_path, body);
+
+      expect((await app.post(_path, body)).statusCode, 200);
+      expect(app.audit.events.where((e) => e.type == AuditEventType.timeLocationMayBeFaked), hasLength(1));
+    });
   });
 
   test('the same event sent twice is stored once', () async {

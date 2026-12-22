@@ -148,6 +148,7 @@ class _TimeRecordDialogState extends State<TimeRecordDialog> {
     return TimeRecordCardRow(
       label: label,
       detail: detail.isEmpty ? null : detail,
+      warning: time.locationMayBeFaked ? context.t(AdminTextKeys.timeRecordLocationMayBeFaked) : null,
       values: [TimeRecordCard.value(time.actualLocal), TimeRecordCard.value(time.roundedLocal ?? '—', strong: true)],
     );
   }

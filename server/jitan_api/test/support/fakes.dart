@@ -853,6 +853,12 @@ class FakeTimeRecordRepository implements TimeRecordRepository {
     return first;
   }
 
+  /// Registrations the phone said came from a faked location.
+  Set<int> faked = {};
+
+  @override
+  Future<Set<int>> locationMayBeFaked(List<int> timeRegIds) async => {...timeRegIds.where(faked.contains)};
+
   int get nextId => rows.isEmpty ? 1000 : rows.map((r) => r.id).reduce((a, b) => a > b ? a : b) + 1;
 }
 

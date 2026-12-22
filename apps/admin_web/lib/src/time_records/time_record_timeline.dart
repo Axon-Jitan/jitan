@@ -63,6 +63,7 @@ class TimeRecordTimeline extends StatelessWidget {
         AdminTextKeys.timeRecordEventAwayDetail,
         args: {'method': finish.method == null ? '' : TimeRecordText.method(context, finish.method!)},
       ),
+      warning: _faked(context, start),
     );
   }
 
@@ -79,10 +80,21 @@ class TimeRecordTimeline extends StatelessWidget {
       title: TimeRecordText.event(context, event),
       detail: reason == null || reason.isEmpty ? null : reason,
       replaced: replaced ? context.t(AdminTextKeys.timeRecordEventReplaced) : null,
+      warning: _faked(context, event),
     );
   }
 
-  Widget _line({required String time, required Color color, required String title, String? detail, String? replaced}) {
+  static String? _faked(BuildContext context, TimeRecordEvent event) =>
+      event.locationMayBeFaked ? context.t(AdminTextKeys.timeRecordLocationMayBeFaked) : null;
+
+  Widget _line({
+    required String time,
+    required Color color,
+    required String title,
+    String? detail,
+    String? replaced,
+    String? warning,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -101,6 +113,10 @@ class TimeRecordTimeline extends StatelessWidget {
                 if (detail != null) ...[
                   const SizedBox(height: 2),
                   Text(detail, style: JitanTextStyles.stateMessage.copyWith(fontSize: 12)),
+                ],
+                if (warning != null) ...[
+                  const SizedBox(height: 2),
+                  Text(warning, style: JitanTextStyles.stateMessage.copyWith(fontSize: 12, color: JitanColors.warning)),
                 ],
               ],
             ),

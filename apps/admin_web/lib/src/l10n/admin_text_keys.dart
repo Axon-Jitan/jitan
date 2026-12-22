@@ -335,6 +335,10 @@ abstract final class AdminTextKeys {
   static const timeRecordEventRejected = 'timeRecord.event.rejected';
   static const timeRecordEventNonWork = 'timeRecord.event.nonWork';
   static const timeRecordEventReplaced = 'timeRecord.event.replaced';
+
+  /// Under an automatic start or finish whose location the phone said came
+  /// from an app that fakes it (2026-12-22).
+  static const timeRecordLocationMayBeFaked = 'timeRecord.locationMayBeFaked';
   static const timeRecordBoundaryStart = 'timeRecord.boundary.start';
   static const timeRecordBoundaryFinish = 'timeRecord.boundary.finish';
   static const timeCorrectTitle = 'timeCorrect.title';

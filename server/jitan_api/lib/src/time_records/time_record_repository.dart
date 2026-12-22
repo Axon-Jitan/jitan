@@ -1,4 +1,5 @@
 import '../database/sql_executor.dart';
+import '../audit/audit_event.dart';
 import '../database/sql_in_list.dart';
 
 /// One `tblTimeReg` row with its type name, as Time records reads it.
@@ -88,6 +89,22 @@ class TimeRecordRepository {
       users.params,
     );
     return {for (final row in rows) row.readInt('userID'): row.readUtcDateTime('firstAt')};
+  }
+
+  /// Which of [timeRegIds] the phone said came from a faked location (the
+  /// `time.location_may_be_faked` audit event on them).
+  Future<Set<int>> locationMayBeFaked(List<int> timeRegIds) async {
+    if (timeRegIds.isEmpty) return const {};
+    final ids = SqlInList('r', timeRegIds);
+    final rows = await _db.query(
+      'SELECT DISTINCT e.timeRegID FROM tblEventLog e '
+      'JOIN tblEventLogEventType et ON et.eventLogID = e.eventLogID '
+      'AND et.eventLogEventTypeActive = 1 AND et.eventLogEventTypeMFD = 0 '
+      'JOIN tblEventType t ON t.eventTypeID = et.eventTypeID AND t.eventTypeName = :name '
+      'WHERE e.timeRegID IN (${ids.placeholders})',
+      {...ids.params, 'name': AuditEventType.timeLocationMayBeFaked.typeName},
+    );
+    return {for (final row in rows) row.readInt('timeRegID')};
   }
 
   /// [time] in UTC as MySQL `DATETIME` text, to the second.

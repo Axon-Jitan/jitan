@@ -87,6 +87,29 @@ void main() {
     ], reason: 'the timeline: every start and finish of the day');
   });
 
+  test('an automatic start the phone said may be faked says so, on the start and in what happened', () async {
+    final app = _app();
+    final start = _row(2, 'Start – actual – Geofence', DateTime.utc(2026, 10, 22, 9, 19));
+    final manual = _row(1, 'Start – actual – Manual', DateTime.utc(2026, 10, 22, 6, 2));
+    app.timeRecords.rows = [
+      start,
+      _row(2, 'Start – rounded', DateTime.utc(2026, 10, 22, 9, 30)),
+      manual,
+      _row(1, 'Start – rounded', DateTime.utc(2026, 10, 22, 6, 15)),
+    ];
+    // Only an automatic registration can carry it.
+    app.timeRecords.faked = {start.id, manual.id};
+
+    final days = await _days(app, 'companyId=7&from=2026-10-22&to=2026-10-22');
+
+    final kevin = days.singleWhere((d) => d.employeeId == 2);
+    expect(kevin.start!.locationMayBeFaked, isTrue);
+    expect(kevin.events.single.locationMayBeFaked, isTrue);
+    final disan = days.singleWhere((d) => d.employeeId == 1);
+    expect(disan.start!.locationMayBeFaked, isFalse);
+    expect(disan.events.single.locationMayBeFaked, isFalse);
+  });
+
   test('only a start: working today, missing finish on an earlier day; only a finish: missing start', () async {
     final app = _app();
     app.timeRecords.rows = [

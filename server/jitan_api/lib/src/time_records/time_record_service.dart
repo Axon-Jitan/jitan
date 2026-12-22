@@ -11,6 +11,7 @@ import '../http/api_exception.dart';
 import '../schedules/schedule_names.dart';
 import '../schedules/schedule_repository.dart';
 import '../time_registration/registration_rounding.dart';
+import '../time_registration/time_reg_type_names.dart';
 import '../time_registration/rounding/rounding_calculator.dart';
 import '../time_registration/rounding/rounding_policy.dart';
 import '../time_registration/workplace_clock.dart';
@@ -52,6 +53,12 @@ class TimeRecordService {
   final DayActivitiesOf? _projects;
 
   final DateTime Function() _now;
+
+  /// The registration types of an automatic start or finish: only they can
+  /// say "Location may be faked".
+  static final _automatic = {
+    for (final boundary in RegistrationBoundary.values) TimeRegTypeNames.actual(boundary, TimeRegistrationMethod.geofence),
+  };
 
   static final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
@@ -237,6 +244,7 @@ class TimeRecordService {
       today: DateTime.utc(local.year, local.month, local.day),
       scheduledWeekdays: await _workWeekdays(ids),
       firstRegistrations: await _records.firstRegistrations(ids),
+      locationMayBeFaked: await _records.locationMayBeFaked([for (final r in rows) if (_automatic.contains(r.typeName)) r.id]),
       from: first,
       to: last,
     );

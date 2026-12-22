@@ -298,6 +298,21 @@ class TimeRegistrationWriteService {
         },
       ),
     );
+    if (geofence && request.locationFaked) {
+      await _audit.record(
+        tx,
+        AuditEvent(
+          type: AuditEventType.timeLocationMayBeFaked,
+          actorUserId: userId,
+          references: {
+            EventLogReference.user: userId,
+            EventLogReference.timeReg: actualId,
+            EventLogReference.timeRegType: actualType,
+            EventLogReference.address: ?addressId,
+          },
+        ),
+      );
+    }
     if (request.boundary == RegistrationBoundary.start) await _onDayStart?.call(tx, userId, at, addressId);
     return (
       registered: RegisteredTime(

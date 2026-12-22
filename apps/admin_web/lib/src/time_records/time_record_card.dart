@@ -4,7 +4,15 @@ import 'package:jitan_ui/jitan_ui.dart';
 /// One line of a [TimeRecordCard]: what it is ("Start"), an optional small
 /// line under it ("Automatic", "Not registered"), and its values.
 class TimeRecordCardRow {
-  const TimeRecordCardRow({required this.label, required this.values, this.detail, this.detailColor, this.leading, this.onTap});
+  const TimeRecordCardRow({
+    required this.label,
+    required this.values,
+    this.detail,
+    this.detailColor,
+    this.warning,
+    this.leading,
+    this.onTap,
+  });
 
   final String label;
 
@@ -13,6 +21,9 @@ class TimeRecordCardRow {
   final Widget? leading;
   final String? detail;
   final Color? detailColor;
+
+  /// An amber line under [detail], for something HR should look at.
+  final String? warning;
   final List<Widget> values;
 
   /// Where a tap on the row leads; a plain row when `null`.
@@ -129,6 +140,10 @@ class TimeRecordCard extends StatelessWidget {
           detail,
           style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: row.detailColor ?? JitanColors.inkMuted),
         ),
+      ],
+      if (row.warning case final warning?) ...[
+        const SizedBox(height: 2),
+        Text(warning, style: JitanTextStyles.tableCell.copyWith(fontSize: 12, color: JitanColors.warning)),
       ],
     ],
   );

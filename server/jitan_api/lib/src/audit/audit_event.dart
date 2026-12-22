@@ -19,6 +19,12 @@ enum AuditEventType {
   /// row is written in the same transaction).
   timeRegistered('time.registered'),
 
+  /// The phone said the location behind an automatic start or finish came
+  /// from an app that fakes it. Written with [timeRegistered], on the same
+  /// registration; HR sees "Location may be faked" (product owner,
+  /// 2026-12-22). Nothing is refused.
+  timeLocationMayBeFaked('time.location_may_be_faked'),
+
   /// The employee corrected a time; it waits for HR (D31).
   timeCorrectionRequested('time.correction.requested'),
 

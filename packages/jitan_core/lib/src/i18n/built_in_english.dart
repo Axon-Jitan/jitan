@@ -381,6 +381,7 @@ const builtInEnglish = <String, String>{
   'timeRecord.event.rejected': '{boundary} correction rejected',
   'timeRecord.event.nonWork': '{boundary} switched off: non-work',
   'timeRecord.event.replaced': 'Replaced',
+  'timeRecord.locationMayBeFaked': 'Location may be faked',
   'timeRecord.boundary.start': 'Start',
   'timeRecord.boundary.finish': 'Finish',
   'timeCorrect.title': 'Correct time',

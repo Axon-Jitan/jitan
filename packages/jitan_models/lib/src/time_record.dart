@@ -100,6 +100,7 @@ class TimeRecordTime {
     this.reason,
     this.correctedBy,
     this.originalLocal,
+    this.locationMayBeFaked = false,
   });
 
   factory TimeRecordTime.fromJson(Map<String, Object?> json) => TimeRecordTime(
@@ -113,6 +114,7 @@ class TimeRecordTime {
     reason: json.readOptionalString('reason'),
     correctedBy: TimeCorrectionBy.fromWire(json.readOptionalString('correctedBy')),
     originalLocal: json.readOptionalString('originalLocal'),
+    locationMayBeFaked: json.readOptionalBool('locationMayBeFaked') ?? false,
   );
 
   /// `tblTimeReg.timeRegID` of the row that counts (actual or corrected).
@@ -144,6 +146,10 @@ class TimeRecordTime {
   /// For a corrected time: the registration it replaced (`HH:mm`), if any.
   final String? originalLocal;
 
+  /// The phone said the location of this automatic registration came from an
+  /// app that fakes it: HR sees "Location may be faked".
+  final bool locationMayBeFaked;
+
   Map<String, Object?> toJson() => {
     'actualId': actualId,
     'actual': actual.toUtc().toIso8601String(),
@@ -155,6 +161,7 @@ class TimeRecordTime {
     'reason': reason,
     'correctedBy': correctedBy?.wireName,
     'originalLocal': originalLocal,
+    if (locationMayBeFaked) 'locationMayBeFaked': true,
   };
 }
 
@@ -240,6 +247,7 @@ class TimeRecordEvent {
     required this.active,
     this.method,
     this.reason,
+    this.locationMayBeFaked = false,
   });
 
   factory TimeRecordEvent.fromJson(Map<String, Object?> json) => TimeRecordEvent(
@@ -249,6 +257,7 @@ class TimeRecordEvent {
     active: json.readBool('active'),
     method: json['method'] == null ? null : TimeRecordMethod.fromWire(json.readString('method')),
     reason: json.readOptionalString('reason'),
+    locationMayBeFaked: json.readOptionalBool('locationMayBeFaked') ?? false,
   );
 
   final String atLocal;
@@ -260,6 +269,9 @@ class TimeRecordEvent {
   final TimeRecordMethod? method;
   final String? reason;
 
+  /// As [TimeRecordTime.locationMayBeFaked], for this registration.
+  final bool locationMayBeFaked;
+
   Map<String, Object?> toJson() => {
     'atLocal': atLocal,
     'boundary': boundary.wireName,
@@ -267,6 +279,7 @@ class TimeRecordEvent {
     'active': active,
     'method': method?.wireName,
     'reason': reason,
+    if (locationMayBeFaked) 'locationMayBeFaked': true,
   };
 }
 

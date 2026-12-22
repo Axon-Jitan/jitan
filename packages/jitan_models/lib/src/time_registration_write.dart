@@ -71,6 +71,7 @@ class RegisterTimeRequest {
     required this.at,
     this.reason,
     this.addressId,
+    this.locationFaked = false,
   });
 
   factory RegisterTimeRequest.fromJson(Map<String, Object?> json) {
@@ -86,6 +87,7 @@ class RegisterTimeRequest {
       at: DateTime.parse(at).toUtc(),
       reason: json.readOptionalString(fieldReason),
       addressId: json.readOptionalInt(fieldAddressId),
+      locationFaked: json.readOptionalBool(fieldLocationFaked) ?? false,
     );
   }
 
@@ -104,6 +106,11 @@ class RegisterTimeRequest {
   /// The location of a geofence registration (`tblTimeReg.addressID`).
   final int? addressId;
 
+  /// The phone said the location behind a geofence arrival came from an app
+  /// that fakes it (Android's mock locations). Nothing is refused: HR sees
+  /// "Location may be faked" and decides (product owner, 2026-12-22).
+  final bool locationFaked;
+
   static const maxReasonLength = 500;
 
   /// How old a time detected by the phone (arriving, leaving, a trip) may be
@@ -118,6 +125,7 @@ class RegisterTimeRequest {
   static const fieldAt = 'at';
   static const fieldReason = 'reason';
   static const fieldAddressId = 'addressId';
+  static const fieldLocationFaked = 'locationFaked';
 
   Map<String, Object?> toJson() => {
         fieldBoundary: boundary.wireName,
@@ -126,6 +134,7 @@ class RegisterTimeRequest {
         fieldAt: at.toUtc().toIso8601String(),
         fieldReason: reason,
         fieldAddressId: ?addressId,
+        if (locationFaked) fieldLocationFaked: true,
       };
 }
 

@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import 'package:jitan_api/src/audit/audit_event.dart';
+import 'package:jitan_api/src/audit/audit_log_repository.dart';
 import 'package:jitan_api/src/database/database.dart';
 import 'package:jitan_api/src/http/api_exception.dart';
 import 'package:jitan_api/src/time_records/my_day_service.dart';
@@ -486,5 +488,45 @@ void main() {
       final approved = await corrections.approve(hrId, companyId, userId, request);
       expect(approved!.pending, isEmpty);
     });
+  });
+
+  test('a registration the phone said may be faked is read back from its audit event (2026-12-22)', () async {
+    const name = 'time.location_may_be_faked';
+    expect(AuditEventType.timeLocationMayBeFaked.typeName, name);
+    final existing = await db.query('SELECT eventTypeID FROM tblEventType WHERE eventTypeName = :n', {'n': name});
+    final addedType = existing.isEmpty
+        ? (await db.execute('INSERT INTO tblEventType (eventTypeName) VALUES (:n)', {'n': name})).lastInsertId
+        : null;
+    try {
+      final (:registered, created: _) = await registerNow(
+        RegisterTimeRequest(
+          boundary: RegistrationBoundary.start,
+          method: TimeRegistrationMethod.manual,
+          entry: RegistrationEntry.now,
+          at: DateTime.utc(2026, 10, 23, 6, 2),
+        ),
+      );
+      final other = registered.roundedId!;
+      await db.transaction((tx) => const AuditLogRepository().record(
+        tx,
+        AuditEvent(
+          type: AuditEventType.timeLocationMayBeFaked,
+          actorUserId: userId,
+          references: {EventLogReference.user: userId, EventLogReference.timeReg: registered.actualId},
+        ),
+      ));
+
+      expect(await TimeRecordRepository(db).locationMayBeFaked([registered.actualId, other]), {registered.actualId});
+      expect(await TimeRecordRepository(db).locationMayBeFaked(const []), isEmpty);
+    } finally {
+      if (addedType != null) {
+        await db.execute(
+          'DELETE et FROM tblEventLogEventType et JOIN tblEventLog e ON e.eventLogID = et.eventLogID '
+          'WHERE et.eventTypeID = :t AND e.userIDTarget = :u',
+          {'t': addedType, 'u': userId},
+        );
+        await db.execute('DELETE FROM tblEventType WHERE eventTypeID = :t', {'t': addedType});
+      }
+    }
   });
 }

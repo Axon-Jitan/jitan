@@ -36,6 +36,7 @@ abstract final class TimeRecordDays {
     required DateTime today,
     Map<int, Set<int>> scheduledWeekdays = const {},
     Map<int, DateTime> firstRegistrations = const {},
+    Set<int> locationMayBeFaked = const {},
     DateTime? from,
     DateTime? to,
   }) {
@@ -62,6 +63,7 @@ abstract final class TimeRecordDays {
           clock,
           today,
           activities[(employee.id, date)] ?? const [],
+          locationMayBeFaked,
         );
         if (day != null) days.add(day);
       }
@@ -96,6 +98,7 @@ abstract final class TimeRecordDays {
     WorkplaceClock clock,
     DateTime today,
     List<RegistrationRow> activities,
+    Set<int> faked,
   ) {
     final byId = [...rows]..sort((a, b) => a.id.compareTo(b.id));
     final kinds = {for (final r in byId) r.id: _kind(r)};
@@ -165,6 +168,7 @@ abstract final class TimeRecordDays {
         actualLocal: local(registration.at),
         roundedLocal: rounded == null ? null : local(rounded.at),
         reason: registration.comment,
+        locationMayBeFaked: faked.contains(registration.id),
       );
     }
 
@@ -203,6 +207,7 @@ abstract final class TimeRecordDays {
             active: r.active,
             method: actual.method,
             reason: r.comment,
+            locationMayBeFaked: faked.contains(r.id),
           )
         else if (kinds[r.id] case final _Corrected corrected)
           TimeRecordEvent(
