@@ -14,6 +14,7 @@ import 'src/device/session_manager.dart';
 import 'src/geofencing/automatic_registration.dart';
 import 'src/geofencing/away_reminder.dart';
 import 'src/geofencing/geofence_event_handler.dart';
+import 'src/geofencing/location_trust.dart';
 import 'src/geofencing/location_watcher.dart';
 import 'src/geofencing/place_watcher.dart';
 import 'src/geofencing/workplace_presence.dart';
@@ -58,7 +59,7 @@ void main() {
           watcher: const NativeLocationWatcher(store),
           presence: presence,
           reminder: reminder,
-          events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: presence, reminder: reminder),
+          events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: presence, reminder: reminder, trust: const NativeLocationTrust()),
         ),
         translationService: TranslationService(languagesApi),
         session: session,

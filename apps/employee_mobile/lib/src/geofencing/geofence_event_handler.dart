@@ -4,6 +4,7 @@ import 'package:logging/logging.dart';
 
 import '../today/today_controller.dart';
 import 'away_reminder.dart';
+import 'location_trust.dart';
 import 'workplace_presence.dart';
 
 final _log = Logger('geofencing');
@@ -36,6 +37,7 @@ class GeofenceEventHandler {
     required this._activities,
     required this._presence,
     required this._reminder,
+    required this._trust,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -43,6 +45,7 @@ class GeofenceEventHandler {
   final ActivityApi _activities;
   final WorkplacePresence _presence;
   final AwayReminder _reminder;
+  final LocationTrust _trust;
   final DateTime Function() _clock;
 
   /// How long inside before an arrival counts (D33).
@@ -61,7 +64,11 @@ class GeofenceEventHandler {
   Future<void> _entered(int addressId) async {
     final now = _clock();
     // Told twice (geofences registered again): the first moment counts.
-    if (await _presence.enteredAt(addressId) == null) await _presence.entered(addressId, now);
+    if (await _presence.enteredAt(addressId) == null) {
+      await _presence.entered(addressId, now);
+      // Read where it happened: HR sees "Location may be faked" (2026-12-22).
+      if (await _trust.lastLocationFaked()) await _presence.enteredFaked(addressId);
+    }
     await _presence.nowInside(addressId);
     final away = await _presence.away();
     if (away == null) return;
@@ -87,6 +94,7 @@ class GeofenceEventHandler {
 
   Future<void> _stayed(int addressId) async {
     final at = await _presence.enteredAt(addressId);
+    final faked = await _presence.wasFaked(addressId);
     await _presence.clearEntered(addressId);
     if (at == null) {
       _log.info('Stayed at a location without having seen the arrival: nothing registered.');
@@ -99,6 +107,7 @@ class GeofenceEventHandler {
         entry: RegistrationEntry.now,
         at: at.toUtc(),
         addressId: addressId,
+        locationFaked: faked,
       ),
     );
     // The day runs from this arrival, even before the server has it.

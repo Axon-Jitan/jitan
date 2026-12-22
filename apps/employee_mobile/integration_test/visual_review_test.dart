@@ -71,7 +71,7 @@ void main() {
             watcher: const NoLocationWatcher(),
             presence: WorkplacePresence(store),
             reminder: FakeAwayReminder(),
-            events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: FakeAwayReminder()),
+            events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: FakeAwayReminder(), trust: const NeverFakedLocation()),
           ),
           translationService: TranslationService(languages),
           session: session,

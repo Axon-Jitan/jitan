@@ -36,6 +36,10 @@ class WorkplacePresence {
   /// Arrivals waiting for the server, each under its own key like trips.
   static const _arrivalPrefix = 'presence.arrival.';
 
+  /// A location entered while the phone's location was faked, kept with its
+  /// moment of entering (2026-12-22).
+  static const _fakedPrefix = 'presence.faked.';
+
   /// The local date of a day the phone last saw running ("yyyy-mm-dd").
   static const _workingKey = 'presence.workingOn';
 
@@ -69,7 +73,7 @@ class WorkplacePresence {
       for (final key in [_oldEnteredKey, _awayKey, _insideKey, _tripOriginKey, _oldTripKey, _oldTripsKey, _workingKey]) {
         await _store.delete(key);
       }
-      for (final prefix in [_tripPrefix, _enteredPrefix, _arrivalPrefix]) {
+      for (final prefix in [_tripPrefix, _enteredPrefix, _arrivalPrefix, _fakedPrefix]) {
         for (final key in await _store.keysStartingWith(prefix)) {
           await _store.delete(key);
         }
@@ -128,7 +132,15 @@ class WorkplacePresence {
     return DateTime.tryParse(await _store.read('$_enteredPrefix$addressId') ?? '');
   }
 
-  Future<void> clearEntered(int addressId) => _store.delete('$_enteredPrefix$addressId');
+  Future<void> clearEntered(int addressId) async {
+    await _store.delete('$_enteredPrefix$addressId');
+    await _store.delete('$_fakedPrefix$addressId');
+  }
+
+  /// The phone's location was faked when it entered [addressId].
+  Future<void> enteredFaked(int addressId) => _store.write('$_fakedPrefix$addressId', '1');
+
+  Future<bool> wasFaked(int addressId) async => await _store.read('$_fakedPrefix$addressId') != null;
 
   Future<void> _moveOldEntered() async {
     final stored = await _store.read(_oldEnteredKey);

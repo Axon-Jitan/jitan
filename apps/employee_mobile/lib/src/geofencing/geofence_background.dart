@@ -8,6 +8,7 @@ import '../device/secure_store.dart';
 import '../device/session_manager.dart';
 import 'away_reminder.dart';
 import 'geofence_event_handler.dart';
+import 'location_trust.dart';
 import 'location_watcher.dart';
 import 'place_watcher.dart';
 import 'workplace_presence.dart';
@@ -30,6 +31,7 @@ Future<void> onGeofenceEvent(GeofenceCallbackParams params) async {
     activities: ActivityApi(transport),
     presence: presence,
     reminder: LocalAwayReminder(),
+    trust: const NativeLocationTrust(),
   );
   final change = switch (params.event) {
     GeofenceEvent.enter => GeofenceChange.entered,

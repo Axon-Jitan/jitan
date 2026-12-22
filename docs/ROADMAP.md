@@ -440,6 +440,16 @@ watches the nearest places it can and reloads them every few hours, also in the 
 second Start or Finish sent as it happened adds nothing on the server. Open: arrivals on an
 iPhone (PRODUCT-CLARIFY-IOS-ARRIVAL).
 
+**A faked location (product owner, 2026-12-22).** When the phone enters a place it asks whether
+its location came from an app that fakes it (Android's mock locations; iPhones from iOS 15 tell
+too, older ones never). The answer is kept with the moment of entering and sent with the
+arrival (`RegisterTimeRequest.locationFaked`). Nothing is refused: the server stores the start
+as usual and adds the audit event `time.location_may_be_faked` on the same registration (a
+fixed audit name Jitan completes itself, D48; no schema change). HR's day panel shows "Location
+may be faked" in amber under the Start or Finish and in what happened (Figma `1922:2`); HR
+decides, with Correct time if needed. Until the audit name exists in `tblEventType` (the first
+HR visit after a start adds it) such an event has no type and shows nothing.
+
 ```text
 Employee enters geofence
 → dwell/accuracy validation

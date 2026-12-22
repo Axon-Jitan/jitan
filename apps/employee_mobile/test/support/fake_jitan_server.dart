@@ -8,6 +8,7 @@ import 'package:employee_mobile/src/device/session_manager.dart';
 import 'package:employee_mobile/src/geofencing/automatic_registration.dart';
 import 'package:employee_mobile/src/geofencing/away_reminder.dart';
 import 'package:employee_mobile/src/geofencing/geofence_event_handler.dart';
+import 'package:employee_mobile/src/geofencing/location_trust.dart';
 import 'package:employee_mobile/src/geofencing/place_watcher.dart';
 import 'package:employee_mobile/src/geofencing/location_watcher.dart';
 import 'package:employee_mobile/src/geofencing/workplace_presence.dart';
@@ -487,6 +488,22 @@ class MemorySecureStore implements SecureStore {
   ];
 }
 
+/// A phone whose location is never faked.
+class NeverFakedLocation implements LocationTrust {
+  const NeverFakedLocation();
+
+  @override
+  Future<bool> lastLocationFaked() async => false;
+}
+
+/// A phone whose location is faked while [faked] says so.
+class FakedLocation implements LocationTrust {
+  bool faked = true;
+
+  @override
+  Future<bool> lastLocationFaked() async => faked;
+}
+
 class FakeAwayReminder implements AwayReminder {
   DateTime? scheduled;
 
@@ -576,7 +593,7 @@ class TestHarness {
         watcher: const NoLocationWatcher(),
         presence: WorkplacePresence(store),
         reminder: reminder,
-        events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: reminder),
+        events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: reminder, trust: const NeverFakedLocation()),
       ),
       // 09:00 on Thursday 22 October 2026 unless a test says otherwise.
       clock: clock ?? () => DateTime(2026, 10, 22, 9),

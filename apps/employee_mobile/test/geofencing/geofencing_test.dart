@@ -43,6 +43,7 @@ void main() {
   late DateTime now;
   late WorkplacePresence presence;
   late GeofenceEventHandler handler;
+  late FakedLocation location;
 
   setUp(() async {
     now = DateTime(2026, 10, 22, 8);
@@ -54,11 +55,13 @@ void main() {
     await h.session.restore();
     h.server.firstDay = false;
     presence = WorkplacePresence(h.store);
+    location = FakedLocation()..faked = false;
     handler = GeofenceEventHandler(
       api: h.services.timeRegistrationsApi,
       activities: h.services.activityApi,
       presence: presence,
       reminder: h.reminder,
+      trust: location,
       clock: () => now,
     );
   });
@@ -689,6 +692,41 @@ void main() {
       await presence.belongTo('KDV');
 
       expect(await presence.lastEntered(), isNotNull);
+    });
+  });
+
+  group('a faked location (2026-12-22)', () {
+    test('entered while faked: the arrival says so; nothing is refused', () async {
+      location.faked = true;
+      await handler.handle(GeofenceChange.entered, 7);
+      location.faked = false;
+      now = now.add(const Duration(minutes: 5));
+      await handler.handle(GeofenceChange.stayed, 7);
+
+      final sent = h.server.registrations.single;
+      expect((sent['boundary'], sent['method'], sent['locationFaked']), ('start', 'geofence', true));
+    });
+
+    test('entered as usual: no flag, even if the location is faked later', () async {
+      await handler.handle(GeofenceChange.entered, 7);
+      location.faked = true;
+      now = now.add(const Duration(minutes: 5));
+      await handler.handle(GeofenceChange.stayed, 7);
+
+      expect(h.server.registrations.single.containsKey('locationFaked'), isFalse);
+    });
+
+    test('kept with the arrival while it waits to be sent, and gone after leaving', () async {
+      location.faked = true;
+      await handler.handle(GeofenceChange.entered, 7);
+      h.server.dropNext.add('/me/time-registrations');
+      now = now.add(const Duration(minutes: 5));
+      await handler.handle(GeofenceChange.stayed, 7);
+      expect(h.server.registrations, isEmpty);
+      expect(await presence.wasFaked(7), isFalse, reason: 'cleared with the moment of entering');
+
+      await handler.catchUp();
+      expect(h.server.registrations.single['locationFaked'], true);
     });
   });
 

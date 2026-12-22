@@ -31,7 +31,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:jitan_api_client/jitan_api_client.dart';
 import 'package:jitan_core/jitan_core.dart';
 
-import '../test/support/fake_jitan_server.dart' show FakeAwayReminder, NoLocationWatcher;
+import '../test/support/fake_jitan_server.dart' show FakeAwayReminder, NeverFakedLocation, NoLocationWatcher;
 
 // Seed fixtures (dev/local-db/seed.sql): permanent Terminal QRs. They must
 // never onboard or recover an account.
@@ -95,7 +95,7 @@ void main() {
         watcher: const NoLocationWatcher(),
         presence: WorkplacePresence(store),
         reminder: FakeAwayReminder(),
-        events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: FakeAwayReminder()),
+        events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: FakeAwayReminder(), trust: const NeverFakedLocation()),
       ),
       translationService: TranslationService(languages),
       session: session,
