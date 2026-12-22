@@ -20,11 +20,11 @@ class LocationsApi {
     }
   }
 
-  /// The places the signed-in employee's phone watches.
-  Future<List<Location>> recognised() async {
+  /// The places the signed-in employee's phone watches: name, pin and area.
+  Future<List<WatchedPlace>> recognised() async {
     final json = await _transport.getJson('me/locations');
     try {
-      return LocationListResponse.fromJson(json).locations;
+      return WatchedPlaceListResponse.fromJson(json).places;
     } on FormatException catch (e) {
       throw ApiClientException.invalidResponse(200, 'Locations: ${e.message}');
     }

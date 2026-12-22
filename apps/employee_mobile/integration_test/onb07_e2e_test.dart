@@ -22,6 +22,7 @@ import 'package:employee_mobile/src/device/secure_store.dart';
 import 'package:employee_mobile/src/device/session_manager.dart';
 import 'package:employee_mobile/src/geofencing/automatic_registration.dart';
 import 'package:employee_mobile/src/geofencing/geofence_event_handler.dart';
+import 'package:employee_mobile/src/geofencing/place_watcher.dart';
 import 'package:employee_mobile/src/geofencing/workplace_presence.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,9 +91,10 @@ void main() {
       automaticRegistration: AutomaticRegistration(
         settings: DeviceSettings(store),
         permissions: _GrantAll(),
-        locations: LocationsApi(transport),
+        places: PlaceWatcher(locations: LocationsApi(transport), watcher: const NoLocationWatcher(), presence: WorkplacePresence(store)),
         watcher: const NoLocationWatcher(),
         presence: WorkplacePresence(store),
+        reminder: FakeAwayReminder(),
         events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: FakeAwayReminder()),
       ),
       translationService: TranslationService(languages),

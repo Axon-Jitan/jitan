@@ -348,12 +348,17 @@ class HomeTodayView extends StatelessWidget {
       trailing: const PhoneChevron(),
       onTap: today.busy ? null : onTap,
     );
+    // Not answered the day before: it says so (geofencing review, 2026-12-22).
+    final yesterday = !TodayController.isSameDay(away.leftAt, today.now());
     return _page(
       context,
       title: context.t(EmployeeTextKeys.todayAnswerTitle),
-      subtitle: away.name == null
-          ? context.t(EmployeeTextKeys.todayAnswerTextNoName, args: {'time': time})
-          : context.t(EmployeeTextKeys.todayAnswerText, args: {'place': away.name!, 'time': time}),
+      subtitle: switch ((away.name, yesterday)) {
+        (null, false) => context.t(EmployeeTextKeys.todayAnswerTextNoName, args: {'time': time}),
+        (null, true) => context.t(EmployeeTextKeys.todayAnswerTextNoNameYesterday, args: {'time': time}),
+        (final name?, false) => context.t(EmployeeTextKeys.todayAnswerText, args: {'place': name, 'time': time}),
+        (final name?, true) => context.t(EmployeeTextKeys.todayAnswerTextYesterday, args: {'place': name, 'time': time}),
+      },
       children: [
         PhoneListCard(
           padding: EdgeInsets.zero,

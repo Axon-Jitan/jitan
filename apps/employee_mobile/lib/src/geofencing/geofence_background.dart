@@ -9,6 +9,7 @@ import '../device/session_manager.dart';
 import 'away_reminder.dart';
 import 'geofence_event_handler.dart';
 import 'location_watcher.dart';
+import 'place_watcher.dart';
 import 'workplace_presence.dart';
 
 /// Called by the system on a geofence event, also when the app is closed, in
@@ -23,10 +24,11 @@ Future<void> onGeofenceEvent(GeofenceCallbackParams params) async {
   final session = SessionManager(store);
   if (!await session.restore()) return;
   final transport = ApiTransport(baseUri: config.apiBaseUri, httpClient: config.httpClient(), accessToken: () => session.accessToken);
+  const presence = WorkplacePresence(store);
   final handler = GeofenceEventHandler(
     api: TimeRegistrationsApi(transport),
     activities: ActivityApi(transport),
-    presence: const WorkplacePresence(store),
+    presence: presence,
     reminder: LocalAwayReminder(),
   );
   final change = switch (params.event) {
@@ -42,4 +44,7 @@ Future<void> onGeofenceEvent(GeofenceCallbackParams params) async {
     }
     await handler.handle(change, addressId);
   }
+  // A place HR added or moved is watched without the app being opened
+  // (geofencing review, 2026-12-22); at most every few hours.
+  await PlaceWatcher(locations: LocationsApi(transport), watcher: const NativeLocationWatcher(store), presence: presence).refreshIfDue();
 }

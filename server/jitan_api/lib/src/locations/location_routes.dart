@@ -44,7 +44,9 @@ class LocationRoutes {
 
   Future<Response> _recognised(Request request) async {
     request.identity; // 401 without a signed-in employee.
-    return jsonResponse(LocationListResponse(locations: await _locations.recognised()).toJson());
+    // Only what the phone needs: no street or city (WatchedPlace).
+    final places = [for (final location in await _locations.recognised()) WatchedPlace.of(location)];
+    return jsonResponse(WatchedPlaceListResponse(places: places).toJson());
   }
 
   Future<Response> _create(Request request) async {

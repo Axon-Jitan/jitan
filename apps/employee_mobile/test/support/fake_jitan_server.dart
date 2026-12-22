@@ -8,6 +8,7 @@ import 'package:employee_mobile/src/device/session_manager.dart';
 import 'package:employee_mobile/src/geofencing/automatic_registration.dart';
 import 'package:employee_mobile/src/geofencing/away_reminder.dart';
 import 'package:employee_mobile/src/geofencing/geofence_event_handler.dart';
+import 'package:employee_mobile/src/geofencing/place_watcher.dart';
 import 'package:employee_mobile/src/geofencing/location_watcher.dart';
 import 'package:employee_mobile/src/geofencing/workplace_presence.dart';
 import 'package:flutter/material.dart';
@@ -110,7 +111,7 @@ class FakeJitanServer {
       '/me/period' => _period(request),
       '/me/locations' => !_authorized(request)
           ? _error(401, 'unauthenticated')
-          : _json(LocationListResponse(locations: locations).toJson()),
+          : _json(WatchedPlaceListResponse(places: [for (final l in locations) if (l.point != null) WatchedPlace.of(l)]).toJson()),
       '/me/terminal-qr' => !_authorized(request)
           ? _error(401, 'unauthenticated')
           : myTerminalQr == null
@@ -501,7 +502,10 @@ class NoLocationWatcher implements LocationWatcher {
   const NoLocationWatcher();
 
   @override
-  Future<bool> watch(List<Location> locations) async => true;
+  Future<bool> watch(List<WatchedPlace> places) async => true;
+
+  @override
+  int get maxPlaces => 100;
 
   @override
   Future<void> stop() async {}
@@ -568,9 +572,10 @@ class TestHarness {
       automaticRegistration: AutomaticRegistration(
         settings: DeviceSettings(store),
         permissions: permissions,
-        locations: LocationsApi(transport),
+        places: PlaceWatcher(locations: LocationsApi(transport), watcher: const NoLocationWatcher(), presence: WorkplacePresence(store)),
         watcher: const NoLocationWatcher(),
         presence: WorkplacePresence(store),
+        reminder: reminder,
         events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: WorkplacePresence(store), reminder: reminder),
       ),
       // 09:00 on Thursday 22 October 2026 unless a test says otherwise.

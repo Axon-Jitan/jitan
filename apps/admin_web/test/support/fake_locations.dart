@@ -33,7 +33,10 @@ class FakeLocationsApi implements LocationsApi {
   }
 
   @override
-  Future<List<Location>> recognised() async => [...locations.where((l) => l.isActive)];
+  Future<List<WatchedPlace>> recognised() async => [
+    for (final l in locations)
+      if (l.isActive && l.point != null) WatchedPlace.of(l),
+  ];
 
   Future<Location> _write(String call, Location Function() change) async {
     calls.add(call);

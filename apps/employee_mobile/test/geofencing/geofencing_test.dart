@@ -4,10 +4,12 @@ import 'package:employee_mobile/src/device/device_settings.dart';
 import 'package:employee_mobile/src/geofencing/automatic_registration.dart';
 import 'package:employee_mobile/src/geofencing/geofence_event_handler.dart';
 import 'package:employee_mobile/src/geofencing/location_watcher.dart';
+import 'package:employee_mobile/src/geofencing/place_watcher.dart';
 import 'package:employee_mobile/src/geofencing/workplace_presence.dart';
 import 'package:employee_mobile/src/app/employee_app.dart';
 import 'package:employee_mobile/src/profile/location_permission_screen.dart';
 import 'package:employee_mobile/src/profile/registration_method_screen.dart';
+import 'package:employee_mobile/src/today/today_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jitan_core/jitan_core.dart';
@@ -17,14 +19,17 @@ import 'package:jitan_ui/jitan_ui.dart';
 import '../support/fake_jitan_server.dart';
 
 class _FakeWatcher implements LocationWatcher {
-  List<Location>? watched;
+  List<WatchedPlace>? watched;
   bool stopped = false;
 
   bool accept = true;
 
   @override
-  Future<bool> watch(List<Location> locations) async {
-    watched = locations;
+  int maxPlaces = 100;
+
+  @override
+  Future<bool> watch(List<WatchedPlace> places) async {
+    watched = places;
     return accept;
   }
 
@@ -240,7 +245,7 @@ void main() {
     });
 
     test('leaving during the day is remembered, not registered (D32)', () async {
-      await presence.saveNames([_almeco]);
+      await presence.savePlaces([WatchedPlace.of(_almeco)]);
       await handler.handle(GeofenceChange.entered, 7);
       now = now.add(const Duration(minutes: 5));
       await handler.handle(GeofenceChange.stayed, 7);
@@ -283,9 +288,10 @@ void main() {
       automatic = AutomaticRegistration(
         settings: h.services.settings,
         permissions: h.permissions,
-        locations: h.services.locationsApi,
+        places: PlaceWatcher(locations: h.services.locationsApi, watcher: watcher, presence: presence, clock: () => now),
         watcher: watcher,
         presence: presence,
+        reminder: h.reminder,
         events: handler,
       );
     });
@@ -333,7 +339,7 @@ void main() {
 
       await automatic.start();
 
-      expect(watcher.watched, isNull);
+      expect((watcher.watched, watcher.stopped), (null, true), reason: 'taken away later: nothing keeps watching');
     });
   });
 
@@ -421,7 +427,7 @@ void main() {
 
     Future<void> leftAnHourAgo(WidgetTester tester) async {
       h.server.registrations.add({'boundary': 'start', 'entry': 'now', 'at': DateTime(2026, 10, 22, 8).toUtc().toIso8601String()});
-      await presence.saveNames([_almeco]);
+      await presence.savePlaces([WatchedPlace.of(_almeco)]);
       await presence.left(7, DateTime(2026, 10, 22, 12, 3));
       now = DateTime(2026, 10, 22, 13, 3);
       tester.view.physicalSize = const Size(1170, 2532);
@@ -596,7 +602,7 @@ void main() {
 
     testWidgets('while the day runs: how long, since when, and no action needed', (tester) async {
       h.server.registrations.add({'boundary': 'start', 'entry': 'now', 'at': DateTime(2026, 10, 22, 8).toUtc().toIso8601String()});
-      await presence.saveNames([_almeco]);
+      await presence.savePlaces([WatchedPlace.of(_almeco)]);
       await presence.left(7, DateTime(2026, 10, 22, 12, 3));
       now = DateTime(2026, 10, 22, 12, 21);
 
@@ -683,6 +689,184 @@ void main() {
       await presence.belongTo('KDV');
 
       expect(await presence.lastEntered(), isNotNull);
+    });
+  });
+
+  group('geofencing review, 2026-12-22', () {
+    test('two overlapping locations: entering the second keeps the first one\'s moment', () async {
+      await handler.handle(GeofenceChange.entered, 7);
+      now = now.add(const Duration(minutes: 1));
+      await handler.handle(GeofenceChange.entered, 8);
+      now = now.add(const Duration(minutes: 5));
+
+      await handler.handle(GeofenceChange.stayed, 7);
+
+      expect(h.server.registrations.single['at'], DateTime(2026, 10, 22, 8).toUtc().toIso8601String());
+      expect(await presence.enteredAt(8), isNotNull, reason: 'the second one still counts on its own');
+    });
+
+    test('stayed without having seen the arrival: nothing is registered, no time is guessed', () async {
+      await handler.handle(GeofenceChange.stayed, 7);
+
+      expect(h.server.registrations, isEmpty);
+    });
+
+    test('an arrival with no signal is kept, and sent when the app opens', () async {
+      await handler.handle(GeofenceChange.entered, 7);
+      now = now.add(const Duration(minutes: 5));
+      h.server.dropNext.add('/me/time-registrations');
+
+      await handler.handle(GeofenceChange.stayed, 7);
+      expect(h.server.registrations, isEmpty);
+      expect(await presence.heldArrivals(), hasLength(1));
+
+      await handler.catchUp();
+
+      expect(h.server.registrations.single['at'], DateTime(2026, 10, 22, 8).toUtc().toIso8601String());
+      expect(await presence.heldArrivals(), isEmpty);
+    });
+
+    test('an arrival while the session has expired is kept for when they sign in again', () async {
+      await handler.handle(GeofenceChange.entered, 7);
+      now = now.add(const Duration(minutes: 5));
+      h.server.issuedTokens.clear();
+
+      await handler.handle(GeofenceChange.stayed, 7);
+      expect(await presence.heldArrivals(), hasLength(1));
+
+      h.server.issuedTokens.add('stored-token');
+      await handler.catchUp();
+      expect(h.server.registrations, hasLength(1));
+    });
+
+    test('leaving with no signal: "What happened?" only for a day the phone saw running', () async {
+      h.server.dropNext.add('/me/today');
+      await handler.handle(GeofenceChange.left, 7);
+      expect(h.reminder.scheduled, isNull, reason: 'no day seen running');
+
+      await presence.setWorkingOn(now, running: true);
+      now = DateTime(2026, 10, 22, 12, 3);
+      h.server.dropNext.add('/me/today');
+      await handler.handle(GeofenceChange.left, 7);
+      expect(h.reminder.scheduled, DateTime(2026, 10, 22, 13, 3));
+    });
+
+    test('an unanswered leaving from the day before is still asked about while that day is open', () async {
+      h.server.registrations.add({'boundary': 'start', 'entry': 'now', 'at': DateTime(2026, 10, 22, 8).toUtc().toIso8601String()});
+      await presence.left(7, DateTime(2026, 10, 22, 17));
+      now = DateTime(2026, 10, 23, 8);
+      final today = TodayController(h.services.timeRegistrationsApi, presence: presence, reminder: h.reminder, onSessionEnded: () {}, clock: () => now);
+
+      await today.load();
+
+      expect(today.away?.leftAt.toLocal(), DateTime(2026, 10, 22, 17));
+    });
+
+    test('the day before finished since: the leaving is forgotten', () async {
+      h.server.registrations
+        ..add({'boundary': 'start', 'entry': 'now', 'at': DateTime(2026, 10, 22, 8).toUtc().toIso8601String()})
+        ..add({'boundary': 'finish', 'entry': 'now', 'at': DateTime(2026, 10, 22, 17).toUtc().toIso8601String()});
+      await presence.left(7, DateTime(2026, 10, 22, 17));
+      now = DateTime(2026, 10, 23, 8);
+      final today = TodayController(h.services.timeRegistrationsApi, presence: presence, reminder: h.reminder, onSessionEnded: () {}, clock: () => now);
+
+      await today.load();
+
+      expect((today.away, await presence.away()), (null, null));
+    });
+
+    test('more than 24 hours: the leaving is forgotten, the server would refuse the answer', () async {
+      h.server.registrations.add({'boundary': 'start', 'entry': 'now', 'at': DateTime(2026, 10, 22, 8).toUtc().toIso8601String()});
+      await presence.left(7, DateTime(2026, 10, 22, 7));
+      now = DateTime(2026, 10, 23, 8);
+      final today = TodayController(h.services.timeRegistrationsApi, presence: presence, reminder: h.reminder, onSessionEnded: () {}, clock: () => now);
+
+      await today.load();
+
+      expect(today.away, isNull);
+    });
+
+    test('arriving the next morning keeps the question about the day before, and is no trip', () async {
+      await presence.left(7, DateTime(2026, 10, 21, 17));
+
+      await handler.handle(GeofenceChange.entered, 8);
+
+      expect((await presence.away())?.addressId, 7);
+      expect(await presence.tripOrigin(), isNull);
+    });
+
+    testWidgets('the question says it was yesterday', (tester) async {
+      h.server.registrations.add({'boundary': 'start', 'entry': 'now', 'at': DateTime(2026, 10, 22, 8).toUtc().toIso8601String()});
+      await presence.savePlaces([WatchedPlace.of(_almeco)]);
+      await presence.left(7, DateTime(2026, 10, 22, 17));
+      now = DateTime(2026, 10, 23, 8);
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(EmployeeApp(services: h.services));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text('You left Almeco office yesterday at 17:00 and haven’t reached another work location.'), findsOneWidget);
+    });
+
+    test('signing out stops watching and takes back the question', () async {
+      final watcher = _FakeWatcher();
+      final automatic = AutomaticRegistration(
+        settings: h.services.settings,
+        permissions: h.permissions,
+        places: PlaceWatcher(locations: h.services.locationsApi, watcher: watcher, presence: presence),
+        watcher: watcher,
+        presence: presence,
+        reminder: h.reminder,
+        events: handler,
+      );
+      await presence.nowInside(7);
+      h.reminder.scheduled = now;
+
+      await automatic.stop();
+
+      expect((watcher.stopped, await presence.inside(), h.reminder.scheduled), (true, null, null));
+    });
+
+    group('which places the phone watches', () {
+      WatchedPlace place(int id, double lat) =>
+          WatchedPlace(id: id, name: 'P$id', point: GeoPoint(latitude: lat, longitude: 3), radiusMeters: 50);
+
+      test('more than the phone takes: the nearest to where it was last seen', () {
+        final places = [place(1, 51), place(2, 50.71), place(3, 50.0), place(4, 50.7)];
+
+        final chosen = PlaceWatcher.nearestFirst(places, const GeoPoint(latitude: 50.7, longitude: 3), 2);
+
+        expect(chosen.map((p) => p.id), [4, 2]);
+      });
+
+      test('within the limit, or nowhere seen yet: as the server sent them', () {
+        final places = [place(1, 51), place(2, 50.71), place(3, 50.0)];
+
+        expect(PlaceWatcher.nearestFirst(places, const GeoPoint(latitude: 50.7, longitude: 3), 5).map((p) => p.id), [1, 2, 3]);
+        expect(PlaceWatcher.nearestFirst(places, null, 2).map((p) => p.id), [1, 2]);
+      });
+
+      test('the background loads them again only every few hours', () async {
+        final watcher = _FakeWatcher();
+        h.server.locations = [_almeco];
+        final places = PlaceWatcher(locations: h.services.locationsApi, watcher: watcher, presence: presence, clock: () => now);
+
+        await places.refreshIfDue();
+        expect(watcher.watched?.single.id, 7);
+
+        watcher.watched = null;
+        now = now.add(const Duration(hours: 1));
+        await places.refreshIfDue();
+        expect(watcher.watched, isNull, reason: 'loaded an hour ago');
+
+        now = now.add(PlaceWatcher.refreshEvery);
+        await places.refreshIfDue();
+        expect(watcher.watched, isNotNull);
+      });
     });
   });
 }

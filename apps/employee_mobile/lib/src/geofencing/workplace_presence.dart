@@ -27,7 +27,20 @@ class WorkplacePresence {
 
   final SecureStore _store;
 
-  static const _enteredKey = 'presence.entered';
+  /// Each location entered has its own key, so entering a second, overlapping
+  /// location never overwrites the first one's moment (geofencing review,
+  /// 2026-12-22). `presence.entered` alone is the one stored before.
+  static const _enteredPrefix = 'presence.entered.';
+  static const _oldEnteredKey = 'presence.entered';
+
+  /// Arrivals waiting for the server, each under its own key like trips.
+  static const _arrivalPrefix = 'presence.arrival.';
+
+  /// The local date of a day the phone last saw running ("yyyy-mm-dd").
+  static const _workingKey = 'presence.workingOn';
+
+  /// When the places to watch were last loaded.
+  static const _placesAtKey = 'presence.placesLoadedAt';
   static const _awayKey = 'presence.away';
   static const _insideKey = 'presence.inside';
   static const _namesKey = 'presence.names';
@@ -53,44 +66,107 @@ class WorkplacePresence {
   /// dropped too. The same employee signing in again keeps theirs.
   Future<void> belongTo(String code) async {
     if (await _store.read(_ownerKey) != code) {
-      for (final key in [_enteredKey, _awayKey, _insideKey, _tripOriginKey, _oldTripKey, _oldTripsKey]) {
+      for (final key in [_oldEnteredKey, _awayKey, _insideKey, _tripOriginKey, _oldTripKey, _oldTripsKey, _workingKey]) {
         await _store.delete(key);
       }
-      for (final key in await _store.keysStartingWith(_tripPrefix)) {
-        await _store.delete(key);
+      for (final prefix in [_tripPrefix, _enteredPrefix, _arrivalPrefix]) {
+        for (final key in await _store.keysStartingWith(prefix)) {
+          await _store.delete(key);
+        }
       }
     }
     await _store.write(_ownerKey, code);
   }
 
-  /// The locations the phone watches, for their names.
-  Future<void> saveNames(List<Location> locations) =>
-      _store.write(_namesKey, jsonEncode({for (final l in locations) '${l.id}': l.name}));
+  /// The places the phone watches, for their names and pins.
+  Future<void> savePlaces(List<WatchedPlace> places) => _store.write(
+    _namesKey,
+    jsonEncode({
+      for (final p in places) '${p.id}': {'name': p.name, 'lat': p.point.latitude, 'lng': p.point.longitude},
+    }),
+  );
 
-  Future<String?> nameOf(int addressId) async {
+  Future<Map<String, Object?>?> _place(int addressId) async {
     final stored = await _store.read(_namesKey);
     if (stored == null) return null;
-    return (jsonDecode(stored) as Map<String, Object?>)['$addressId'] as String?;
+    final place = (jsonDecode(stored) as Map<String, Object?>)['$addressId'];
+    // Stored before pins were kept: the name alone.
+    return place is String ? {'name': place} : place as Map<String, Object?>?;
   }
+
+  /// Where [addressId] is, if the phone knows.
+  Future<GeoPoint?> pointOf(int addressId) async {
+    final place = await _place(addressId);
+    final lat = place?['lat'], lng = place?['lng'];
+    return lat is num && lng is num ? GeoPoint(latitude: lat.toDouble(), longitude: lng.toDouble()) : null;
+  }
+
+  Future<String?> nameOf(int addressId) async => (await _place(addressId))?['name'] as String?;
 
   Future<void> entered(int addressId, DateTime at) =>
-      _store.write(_enteredKey, jsonEncode({'addressId': addressId, 'at': at.toUtc().toIso8601String()}));
+      _store.write('$_enteredPrefix$addressId', at.toUtc().toIso8601String());
 
-  /// The location entered and not yet registered or left, and when.
-  Future<({int addressId, DateTime at})?> lastEntered() async {
-    final stored = await _store.read(_enteredKey);
-    if (stored == null) return null;
-    final json = jsonDecode(stored) as Map<String, Object?>;
-    return (addressId: json['addressId']! as int, at: DateTime.parse(json['at']! as String));
+  /// The locations entered and not yet registered or left, and when, the
+  /// latest last.
+  Future<List<({int addressId, DateTime at})>> allEntered() async {
+    await _moveOldEntered();
+    final entered = <({int addressId, DateTime at})>[];
+    for (final key in await _store.keysStartingWith(_enteredPrefix)) {
+      final id = int.tryParse(key.substring(_enteredPrefix.length));
+      final at = DateTime.tryParse(await _store.read(key) ?? '');
+      if (id != null && at != null) entered.add((addressId: id, at: at));
+    }
+    return entered..sort((a, b) => a.at.compareTo(b.at));
   }
+
+  /// The location entered last and not yet registered or left, and when.
+  Future<({int addressId, DateTime at})?> lastEntered() async => (await allEntered()).lastOrNull;
 
   /// When the phone entered [addressId]; `null` if it did not see it.
   Future<DateTime?> enteredAt(int addressId) async {
-    final entered = await lastEntered();
-    return entered?.addressId == addressId ? entered!.at : null;
+    await _moveOldEntered();
+    return DateTime.tryParse(await _store.read('$_enteredPrefix$addressId') ?? '');
   }
 
-  Future<void> clearEntered() => _store.delete(_enteredKey);
+  Future<void> clearEntered(int addressId) => _store.delete('$_enteredPrefix$addressId');
+
+  Future<void> _moveOldEntered() async {
+    final stored = await _store.read(_oldEnteredKey);
+    if (stored == null) return;
+    final json = jsonDecode(stored) as Map<String, Object?>;
+    await entered(json['addressId']! as int, DateTime.parse(json['at']! as String));
+    await _store.delete(_oldEnteredKey);
+  }
+
+  /// An arrival the server hasn't confirmed yet, kept like a trip: the
+  /// moment of entering is a fact, and sending it again changes nothing on
+  /// the server (geofencing review, 2026-12-22).
+  Future<void> holdArrival(RegisterTimeRequest arrival) => _store.write(
+    '$_arrivalPrefix${arrival.at.millisecondsSinceEpoch.toString().padLeft(15, '0')}.${arrival.addressId}',
+    jsonEncode(arrival.toJson()),
+  );
+
+  /// The arrivals waiting, oldest first, each with its key.
+  Future<List<({String key, RegisterTimeRequest arrival})>> heldArrivals() async {
+    final keys = (await _store.keysStartingWith(_arrivalPrefix))..sort();
+    return [
+      for (final key in keys)
+        if (await _store.read(key) case final stored?)
+          (key: key, arrival: RegisterTimeRequest.fromJson(jsonDecode(stored) as Map<String, Object?>)),
+    ];
+  }
+
+  Future<void> clearHeldArrival(String key) => _store.delete(key);
+
+  /// The day of [date] runs ([running]) or not, as the phone last saw it.
+  Future<void> setWorkingOn(DateTime date, {required bool running}) =>
+      running ? _store.write(_workingKey, _dateKey(date)) : _store.delete(_workingKey);
+
+  /// Whether the phone last saw the day of [date] running.
+  Future<bool> workingOn(DateTime date) async => await _store.read(_workingKey) == _dateKey(date);
+
+  static String _dateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   /// The location the phone is in now: kept from entering until leaving, so
   /// a switch to a client project knows whether it is at one of our own
@@ -176,6 +252,10 @@ class WorkplacePresence {
     await _store.delete(_oldTripKey);
     await _store.delete(_oldTripsKey);
   }
+
+  Future<DateTime?> placesLoadedAt() async => DateTime.tryParse(await _store.read(_placesAtKey) ?? '');
+
+  Future<void> setPlacesLoadedAt(DateTime at) => _store.write(_placesAtKey, at.toUtc().toIso8601String());
 
   /// The phone refused the geofences (Google Location Accuracy off, …).
   Future<bool> geofencesRefused() async => await _store.read(_refusedKey) != null;

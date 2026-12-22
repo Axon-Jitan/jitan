@@ -126,6 +126,9 @@ abstract final class EmployeeTextKeys {
   static const todayAnswerTitle = 'today.answer.title';
   static const todayAnswerText = 'today.answer.text';
   static const todayAnswerTextNoName = 'today.answer.textNoName';
+  static const todayAnswerTextYesterday = 'today.answer.textYesterday';
+  static const todayAnswerTextNoNameYesterday = 'today.answer.textNoNameYesterday';
+  static const notificationsWorkdayChannel = 'notifications.workday.channel';
   static const todayAnswerCard = 'today.answer.card';
   static const todayAnswerFinished = 'today.answer.finished';
   static const todayAnswerBreak = 'today.answer.break';

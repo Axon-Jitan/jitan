@@ -89,6 +89,45 @@ class LocationListResponse {
   };
 }
 
+/// A place a phone watches (`GET /me/locations`): only what the phone needs
+/// to recognise it, its name, pin and area. No street or city: every phone
+/// receives every place until a place has a company (GAP-03), so it gets as
+/// little as possible (geofencing review, 2026-12-22).
+class WatchedPlace {
+  const WatchedPlace({required this.id, required this.name, required this.point, required this.radiusMeters});
+
+  factory WatchedPlace.of(Location location) =>
+      WatchedPlace(id: location.id, name: location.name, point: location.point!, radiusMeters: location.radiusMeters);
+
+  factory WatchedPlace.fromJson(Map<String, Object?> json) => WatchedPlace(
+    id: json.readInt('id'),
+    name: json.readString('name'),
+    point: GeoPoint.fromJson(json.readObject('point')),
+    radiusMeters: json.readInt('radiusMeters'),
+  );
+
+  final int id;
+  final String name;
+  final GeoPoint point;
+  final int radiusMeters;
+
+  Map<String, Object?> toJson() => {'id': id, 'name': name, 'point': point.toJson(), 'radiusMeters': radiusMeters};
+}
+
+/// Response body of `GET /me/locations`.
+class WatchedPlaceListResponse {
+  const WatchedPlaceListResponse({required this.places});
+
+  factory WatchedPlaceListResponse.fromJson(Map<String, Object?> json) =>
+      WatchedPlaceListResponse(places: json.readObjectList('locations').map(WatchedPlace.fromJson).toList());
+
+  final List<WatchedPlace> places;
+
+  Map<String, Object?> toJson() => {
+    'locations': [for (final place in places) place.toJson()],
+  };
+}
+
 /// Body of `POST /locations` and `PUT /locations/{id}`.
 class LocationRequest {
   const LocationRequest({

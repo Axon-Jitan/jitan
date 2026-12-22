@@ -232,11 +232,17 @@ class TimeRegistrationWriteService {
       await _requireStartBefore(tx, userId, at, local);
     }
 
-    if (existing == null && geofence && request.boundary == RegistrationBoundary.start) {
-      final running = await _runningStart(tx, userId, at, local);
-      if (running != null) {
+    // A start while the day runs, or a finish right after a finish, adds
+    // nothing and returns the one already there: a geofence arrival back from
+    // a short exit (D32), a second tap, a tap after an automatic start, or
+    // taps a frozen screen sent late (geofencing review, 2026-12-22). Times
+    // entered afterwards are the employee's own and go through as before.
+    if (existing == null && request.entry == RegistrationEntry.now) {
+      final latest = await _latestOfDay(tx, userId, at, local);
+      final same = latest != null && latest.isStart == (request.boundary == RegistrationBoundary.start);
+      if (same) {
         return (
-          registered: RegisteredTime(boundary: request.boundary, actualId: running.id, actualAt: running.at),
+          registered: RegisteredTime(boundary: request.boundary, actualId: latest.id, actualAt: latest.at),
           created: false,
         );
       }
@@ -335,8 +341,8 @@ class TimeRegistrationWriteService {
     return location.id;
   }
 
-  /// The latest start of the workplace day of [at] when no finish follows it.
-  Future<({int id, DateTime at})?> _runningStart(SqlExecutor tx, int userId, DateTime at, DateTime local) async {
+  /// The latest start or finish of the workplace day of [at], up to [at].
+  Future<({int id, DateTime at, bool isStart})?> _latestOfDay(SqlExecutor tx, int userId, DateTime at, DateTime local) async {
     Future<List<int>> ids(RegistrationBoundary boundary) async => [
       for (final method in TimeRegistrationMethod.values)
         ?await _repository.typeId(tx, TimeRegTypeNames.actual(boundary, method)),
@@ -347,7 +353,7 @@ class TimeRegistrationWriteService {
     if (starts.isEmpty) return null;
     final midnight = _clock.utcOf(DateTime(local.year, local.month, local.day));
     final latest = await _repository.latestOfTypes(tx, userId, [...starts, ...finishes], midnight, at);
-    return latest == null || finishes.contains(latest.typeId) ? null : (id: latest.id, at: latest.at);
+    return latest == null ? null : (id: latest.id, at: latest.at, isStart: starts.contains(latest.typeId));
   }
 
   /// The reason, trimmed: required for a corrected time (D30).

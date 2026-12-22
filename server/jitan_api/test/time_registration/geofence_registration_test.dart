@@ -82,6 +82,42 @@ void main() {
     expect((await app.post(_path, _body(at: '2026-10-22T07:00:00Z'))).statusCode, 200);
   });
 
+  test('a second Start work tap while the day runs adds nothing (geofencing review, 2026-12-22)', () async {
+    final app = await _app();
+    app.now = DateTime.utc(2026, 10, 22, 6, 5);
+    final first = await app.post(_path, _body(method: 'manual', addressId: null));
+    app.now = DateTime.utc(2026, 10, 22, 6, 6);
+
+    final again = await app.post(_path, _body(method: 'manual', addressId: null, at: '2026-10-22T06:06:00Z'));
+
+    expect(first.statusCode, 201);
+    expect(again.statusCode, 200);
+    expect(RegisteredTime.fromJson(await jsonBody(again)).actualAt, DateTime.utc(2026, 10, 22, 6, 4));
+    expect(app.timeRegistrationWrites.rows, hasLength(2));
+  });
+
+  test('a Start work tap after an automatic start adds nothing', () async {
+    final app = await _app();
+    await app.post(_path, _body());
+    app.now = DateTime.utc(2026, 10, 22, 7);
+
+    expect((await app.post(_path, _body(method: 'manual', addressId: null, at: '2026-10-22T07:00:00Z'))).statusCode, 200);
+    expect(app.timeRegistrationWrites.rows, hasLength(2));
+  });
+
+  test('a second Finish work tap adds nothing; a start after a finish still counts', () async {
+    final app = await _app();
+    await app.post(_path, _body());
+    app.now = DateTime.utc(2026, 10, 22, 14, 31);
+    await app.post(_path, _body(method: 'manual', addressId: null, boundary: 'finish', at: '2026-10-22T14:30:00Z'));
+    app.now = DateTime.utc(2026, 10, 22, 14, 32);
+
+    final again = await app.post(_path, _body(method: 'manual', addressId: null, boundary: 'finish', at: '2026-10-22T14:32:00Z'));
+
+    expect(again.statusCode, 200);
+    expect(app.timeRegistrationWrites.rows, hasLength(4));
+  });
+
   test('after a finish, an arrival starts again', () async {
     final app = await _app();
     await app.post(_path, _body());
@@ -142,7 +178,16 @@ void main() {
 
       final body = await jsonBody(await app.get('/me/locations'));
 
-      expect(LocationListResponse.fromJson(body).locations.map((l) => l.name), ['Almeco office']);
+      expect(WatchedPlaceListResponse.fromJson(body).places.map((l) => l.name), ['Almeco office']);
+    });
+
+    test('only what the phone needs: no street, number or city (geofencing review, 2026-12-22)', () async {
+      final app = await _app();
+
+      final body = await jsonBody(await app.get('/me/locations'));
+
+      final place = (body['locations']! as List<Object?>).single! as Map<String, Object?>;
+      expect(place.keys, unorderedEquals(['id', 'name', 'point', 'radiusMeters']));
     });
 
     test('needs no HR permission: every employee\'s phone reads it', () async {

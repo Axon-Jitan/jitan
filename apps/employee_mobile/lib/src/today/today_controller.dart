@@ -111,6 +111,7 @@ class TodayController extends ChangeNotifier {
   Future<void> load() async {
     try {
       final day = await _api.today();
+      await _presence.setWorkingOn(_clock(), running: phaseOf(day) == TodayPhase.working);
       away = await _awayOn(day);
       refreshFailed = false;
       _set(TodayLoaded(day));
@@ -128,17 +129,49 @@ class TodayController extends ChangeNotifier {
     }
   }
 
-  /// Being away only means something today, while the day runs or during a
-  /// break; otherwise it is forgotten.
+  /// Being away means something today while the day runs or during a
+  /// break. A leaving from the day before not answered yet is still asked
+  /// about while its day is open, up to [RegisterTimeRequest.detectedMaxAge]
+  /// after it (geofencing review, 2026-12-22): it used to be dropped at
+  /// midnight, leaving that day without a finish. Otherwise it is forgotten.
   Future<AwayFromWorkplace?> _awayOn(MyDay day) async {
     final remembered = await _presence.away();
     if (remembered == null) return null;
-    final left = remembered.leftAt.toLocal();
     final now = _clock();
-    final sameDay = left.year == now.year && left.month == now.month && left.day == now.day;
-    if (sameDay && (remembered.onBreak || phaseOf(day) == TodayPhase.working)) return remembered;
+    if (isSameDay(remembered.leftAt, now)) {
+      if (remembered.onBreak || phaseOf(day) == TodayPhase.working) return remembered;
+    } else if (!remembered.onBreak &&
+        now.difference(remembered.leftAt) < RegisterTimeRequest.detectedMaxAge &&
+        await _stillOpen(remembered.leftAt)) {
+      return remembered;
+    }
     await _forgetAway();
     return null;
+  }
+
+  /// Whether the day of [leftAt] still has no finish. Unknown (no
+  /// connection): kept, the answer then goes to the server, which decides.
+  Future<bool> _stillOpen(DateTime leftAt) async {
+    final local = leftAt.toLocal();
+    final date = DateTime(local.year, local.month, local.day);
+    try {
+      final period = await _api.period(from: date, to: date);
+      final day = period.days.firstOrNull?.day;
+      if (day == null || day.pending.any((p) => p.boundary == RegistrationBoundary.finish)) return false;
+      final registered = [
+        for (final e in day.events)
+          if (e.active && e.kind == TimeRecordEventKind.registered) e,
+      ];
+      return registered.lastOrNull?.boundary == RegistrationBoundary.start;
+    } on ApiClientException {
+      return true;
+    }
+  }
+
+  /// Whether [a] and [b] fall on the same local day.
+  static bool isSameDay(DateTime a, DateTime b) {
+    final x = a.toLocal(), y = b.toLocal();
+    return x.year == y.year && x.month == y.month && x.day == y.day;
   }
 
   Future<void> _forgetAway() async {
@@ -197,7 +230,7 @@ class TodayController extends ChangeNotifier {
     final left = away;
     if (left == null) return;
     await _finishAtLeaving(left);
-    await registerAt(RegistrationBoundary.finish, RegistrationEntry.corrected, hour, minute, reason: reason);
+    await registerAt(RegistrationBoundary.finish, RegistrationEntry.corrected, hour, minute, reason: reason, on: left.leftAt);
     await _forgetAway();
     await load();
   }
@@ -227,10 +260,18 @@ class TodayController extends ChangeNotifier {
   }
 
   /// A time the employee entered ([entry] corrected or first day) at
-  /// [hour]:[minute] on the phone's today. Throws [ApiClientException] for
-  /// the time entry screen to show; reloads the day after success.
-  Future<void> registerAt(RegistrationBoundary boundary, RegistrationEntry entry, int hour, int minute, {String? reason}) async {
-    final today = _clock();
+  /// [hour]:[minute] on the phone's today, or on the day of [on] (an answer
+  /// about the day before). Throws [ApiClientException] for the time entry
+  /// screen to show; reloads the day after success.
+  Future<void> registerAt(
+    RegistrationBoundary boundary,
+    RegistrationEntry entry,
+    int hour,
+    int minute, {
+    String? reason,
+    DateTime? on,
+  }) async {
+    final today = (on ?? _clock()).toLocal();
     try {
       await _api.register(
         RegisterTimeRequest(

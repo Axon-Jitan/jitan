@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:jitan_models/jitan_models.dart' as jitan;
 import 'package:logging/logging.dart';
 import 'package:native_geofence/native_geofence.dart';
@@ -11,7 +13,10 @@ import 'geofence_event_handler.dart';
 /// place that knows the geofencing plugin, with [onGeofenceEvent].
 abstract interface class LocationWatcher {
   /// Whether the phone accepted them.
-  Future<bool> watch(List<jitan.Location> locations);
+  Future<bool> watch(List<jitan.WatchedPlace> places);
+
+  /// How many places the phone can watch at once.
+  int get maxPlaces;
 
   /// Stops all detection (the employee is on QR / manual).
   Future<void> stop();
@@ -25,15 +30,19 @@ class NativeLocationWatcher implements LocationWatcher {
   static const _prefix = 'location-';
   static const _installKey = 'presence.installedAt';
 
+  /// Android's limit per app is 100 geofences, an iPhone's 20 regions.
+  @override
+  int get maxPlaces => Platform.isIOS ? 20 : 100;
+
   static String idOf(int addressId) => '$_prefix$addressId';
 
   /// The location of a geofence id; `null` for anything else.
   static int? addressIdOf(String id) => id.startsWith(_prefix) ? int.tryParse(id.substring(_prefix.length)) : null;
 
-  Geofence _geofence(jitan.Location location) => Geofence(
-    id: idOf(location.id),
-    location: Location(latitude: location.point!.latitude, longitude: location.point!.longitude),
-    radiusMeters: location.radiusMeters.toDouble(),
+  Geofence _geofence(jitan.WatchedPlace place) => Geofence(
+    id: idOf(place.id),
+    location: Location(latitude: place.point.latitude, longitude: place.point.longitude),
+    radiusMeters: place.radiusMeters.toDouble(),
     triggers: {GeofenceEvent.enter, GeofenceEvent.dwell, GeofenceEvent.exit},
     // Already inside when the geofence is added counts as entering.
     iosSettings: const IosGeofenceSettings(initialTrigger: true),
@@ -52,9 +61,9 @@ class NativeLocationWatcher implements LocationWatcher {
   /// geofences). The employee can still register by hand, and Profile /
   /// Location permission says so.
   @override
-  Future<bool> watch(List<jitan.Location> locations) async {
+  Future<bool> watch(List<jitan.WatchedPlace> places) async {
     try {
-      await _watch(locations);
+      await _watch(places);
       return true;
     } on NativeGeofenceException catch (e) {
       Logger('geofencing').warning('The phone refused the geofences: ${e.code.name}');
@@ -72,10 +81,10 @@ class NativeLocationWatcher implements LocationWatcher {
     await _store.write(_installKey, installed);
   }
 
-  Future<void> _watch(List<jitan.Location> locations) async {
+  Future<void> _watch(List<jitan.WatchedPlace> places) async {
     await NativeGeofenceManager.instance.initialize();
     await _restoreAfterInstall();
-    final wanted = {for (final location in locations) idOf(location.id): _geofence(location)};
+    final wanted = {for (final place in places) idOf(place.id): _geofence(place)};
     final active = await NativeGeofenceManager.instance.getRegisteredGeofences();
     for (final geofence in active) {
       final next = wanted[geofence.id];

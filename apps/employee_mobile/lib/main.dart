@@ -15,6 +15,7 @@ import 'src/geofencing/automatic_registration.dart';
 import 'src/geofencing/away_reminder.dart';
 import 'src/geofencing/geofence_event_handler.dart';
 import 'src/geofencing/location_watcher.dart';
+import 'src/geofencing/place_watcher.dart';
 import 'src/geofencing/workplace_presence.dart';
 import 'src/l10n/employee_text_keys.dart';
 
@@ -53,9 +54,10 @@ void main() {
         automaticRegistration: AutomaticRegistration(
           settings: const DeviceSettings(store),
           permissions: const PlatformPermissionsGateway(),
-          locations: locationsApi,
+          places: PlaceWatcher(locations: locationsApi, watcher: const NativeLocationWatcher(store), presence: presence),
           watcher: const NativeLocationWatcher(store),
           presence: presence,
+          reminder: reminder,
           events: GeofenceEventHandler(api: TimeRegistrationsApi(transport), activities: ActivityApi(transport), presence: presence, reminder: reminder),
         ),
         translationService: TranslationService(languagesApi),

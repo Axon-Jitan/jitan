@@ -147,6 +147,8 @@ class _EmployeeAppState extends State<EmployeeApp> {
   /// password changed elsewhere, access reset, account disabled).
   Future<void> _signOut() async {
     await _services.session.clear();
+    // Signed out: the phone no longer watches where they are.
+    await _services.automaticRegistration.stop();
     if (mounted) _startSignIn();
   }
 
@@ -195,7 +197,7 @@ class _EmployeeAppState extends State<EmployeeApp> {
             settings: _services.settings,
             permissions: _services.permissions,
             onReady: _services.automaticRegistration.start,
-            onReturn: _services.automaticRegistration.catchUp,
+            onReturn: _services.automaticRegistration.resume,
             clock: _services.clock,
             initialAccount: _account,
             onSessionEnded: _signOut,

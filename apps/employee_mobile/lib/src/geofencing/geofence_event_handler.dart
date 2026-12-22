@@ -14,10 +14,11 @@ enum GeofenceChange { entered, stayed, left }
 /// Turns the phone's geofence events into registrations (D32, D33). No time
 /// rule lives here: the server rounds, and adds nothing to a running day.
 ///
-/// - Entered: remember the moment. Back at a recognised location, the employee
-///   is no longer away.
+/// - Entered: remember the moment, per location. Back at a recognised
+///   location the same day, the employee is no longer away.
 /// - Stayed [arrivalDelay] inside: register the start, at the moment of
-///   entering.
+///   entering. Without that moment nothing is registered: Jitan never guesses
+///   an arrival (rule §10); Today still offers Start work.
 /// - Left: only remembered, while the day runs. Leaving is not a finish.
 /// - Stayed somewhere else than the location left: a trip, for the server to
 ///   judge (D40). Only passing through a location leaves them away from the
@@ -26,8 +27,9 @@ enum GeofenceChange { entered, stayed, left }
 /// Android may deliver "stayed" late or not at all, so [catchUp] (the app
 /// opens) and leaving apply the same rule from the stored moment of entering.
 ///
-/// A start that can't be sent is lost here and the Today screen still offers
-/// Start work; queueing waits for PRODUCT-CLARIFY-OFFLINE.
+/// Arrivals and trips are kept on the phone until the server answers: no
+/// connection, a server failure or an expired session keeps them for later;
+/// only a refusal drops them (geofencing review, 2026-12-22).
 class GeofenceEventHandler {
   GeofenceEventHandler({
     required this._api,
@@ -57,47 +59,72 @@ class GeofenceEventHandler {
   };
 
   Future<void> _entered(int addressId) async {
+    final now = _clock();
     // Told twice (geofences registered again): the first moment counts.
-    if (await _presence.enteredAt(addressId) == null) await _presence.entered(addressId, _clock());
+    if (await _presence.enteredAt(addressId) == null) await _presence.entered(addressId, now);
     await _presence.nowInside(addressId);
     final away = await _presence.away();
-    if (away != null && away.addressId != addressId && !away.onBreak) await _presence.rememberTripOrigin(away);
+    if (away == null) return;
+    // A leaving from an earlier day not answered yet stays: Today still asks
+    // about it, and it is no trip to today's place (geofencing review).
+    if (!_sameDay(away.leftAt, now) && !away.onBreak) return;
+    if (_sameDay(away.leftAt, now) && away.addressId != addressId && !away.onBreak) await _presence.rememberTripOrigin(away);
     await _presence.clearAway();
     await _reminder.cancel();
   }
 
-  /// Registers an arrival whose "stayed" event never came.
+  /// Sends what waits and registers an arrival whose "stayed" event never
+  /// came.
   Future<void> catchUp() async {
-    await _sendTrip();
-    final entered = await _presence.lastEntered();
-    if (entered != null && _longEnough(entered.at)) await _stayed(entered.addressId);
+    await _sendArrivals();
+    await _sendTrips();
+    for (final entered in await _presence.allEntered()) {
+      if (_longEnough(entered.at)) await _stayed(entered.addressId);
+    }
   }
 
   bool _longEnough(DateTime enteredAt) => _clock().difference(enteredAt) >= arrivalDelay;
 
   Future<void> _stayed(int addressId) async {
-    final at = await _presence.enteredAt(addressId) ?? _clock().subtract(arrivalDelay);
-    await _presence.clearEntered();
-    try {
-      await _api.register(
-        RegisterTimeRequest(
-          boundary: RegistrationBoundary.start,
-          method: TimeRegistrationMethod.geofence,
-          entry: RegistrationEntry.now,
-          at: at.toUtc(),
-          addressId: addressId,
-        ),
-      );
-    } on ApiClientException catch (e) {
-      _log.warning('The arrival could not be sent: ${e.kind.name} ${e.statusCode ?? ''}');
+    final at = await _presence.enteredAt(addressId);
+    await _presence.clearEntered(addressId);
+    if (at == null) {
+      _log.info('Stayed at a location without having seen the arrival: nothing registered.');
+      return;
     }
+    await _presence.holdArrival(
+      RegisterTimeRequest(
+        boundary: RegistrationBoundary.start,
+        method: TimeRegistrationMethod.geofence,
+        entry: RegistrationEntry.now,
+        at: at.toUtc(),
+        addressId: addressId,
+      ),
+    );
+    // The day runs from this arrival, even before the server has it.
+    await _presence.setWorkingOn(at.toLocal(), running: true);
+    await _sendArrivals();
     final origin = await _presence.tripOrigin();
     if (origin == null) return;
     await _presence.clearTripOrigin();
     await _presence.holdTrip(
       TripRequest(fromAddressId: origin.addressId, toAddressId: addressId, leftAt: origin.leftAt, arrivedAt: at),
     );
-    await _sendTrip();
+    await _sendTrips();
+  }
+
+  /// Sends the waiting arrivals, oldest first. A retry is one on the server
+  /// (the same moment, or a day already running, adds nothing).
+  Future<void> _sendArrivals() async {
+    for (final held in await _presence.heldArrivals()) {
+      try {
+        await _api.register(held.arrival);
+      } on ApiClientException catch (e) {
+        _log.warning('The arrival could not be sent: ${e.kind.name} ${e.statusCode ?? ''}');
+        if (_tryLater(e)) return;
+      }
+      await _presence.clearHeldArrival(held.key);
+    }
   }
 
   /// Sends the waiting trips, oldest first. Each is kept until the server
@@ -107,7 +134,7 @@ class GeofenceEventHandler {
   /// Each trip is confirmed by its own key, so a send running at the same
   /// time elsewhere (app and background) never removes another trip; a trip
   /// sent twice is one on the server (a retry changes nothing).
-  Future<void> _sendTrip() async {
+  Future<void> _sendTrips() async {
     for (final trip in await _presence.heldTrips()) {
       try {
         await _activities.registerTrip(trip);
@@ -119,16 +146,17 @@ class GeofenceEventHandler {
     }
   }
 
-  /// No answer, the server failed or is busy: the trip may still be stored.
+  /// No answer, the server failed or is busy, or the session expired (sent
+  /// once the employee signs in again): it may still be stored.
   static bool _tryLater(ApiClientException e) {
     final status = e.statusCode ?? 0;
-    return e.kind == ApiFailureKind.network || status >= 500 || status == 429 || status == 408;
+    return e.kind == ApiFailureKind.network || status >= 500 || status == 429 || status == 408 || status == 401;
   }
 
   Future<void> _left(int addressId) async {
     final entered = await _presence.enteredAt(addressId);
     if (entered != null && _longEnough(entered)) await _stayed(addressId);
-    await _presence.clearEntered();
+    await _presence.clearEntered(addressId);
     if (await _presence.inside() == addressId) await _presence.clearInside();
     // Only passing through: they are still away from where they came from.
     final origin = await _presence.tripOrigin();
@@ -137,16 +165,25 @@ class GeofenceEventHandler {
     final at = origin?.leftAt ?? _clock();
     try {
       final day = await _api.today();
-      if (TodayController.phaseOf(day) == TodayPhase.working) await _remember(from, at);
+      final running = TodayController.phaseOf(day) == TodayPhase.working;
+      await _presence.setWorkingOn(_clock(), running: running);
+      if (running) await _remember(from, at, ask: true);
     } on ApiClientException catch (e) {
-      // Offline: remember it. Today only shows it while the day is running.
+      // Offline: remembered, as Today only shows it while the day runs. The
+      // question is only set for a day the phone last saw running, so it
+      // never comes for one that isn't (geofencing review, 2026-12-22).
       _log.warning('The day could not be read on leaving: ${e.kind.name} ${e.statusCode ?? ''}');
-      await _remember(from, at);
+      await _remember(from, at, ask: await _presence.workingOn(_clock()));
     }
   }
 
-  Future<void> _remember(int addressId, DateTime at) async {
+  Future<void> _remember(int addressId, DateTime at, {required bool ask}) async {
     await _presence.left(addressId, at);
-    await _reminder.schedule(at.add(questionAfter));
+    if (ask) await _reminder.schedule(at.add(questionAfter));
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) {
+    final x = a.toLocal(), y = b.toLocal();
+    return x.year == y.year && x.month == y.month && x.day == y.day;
   }
 }

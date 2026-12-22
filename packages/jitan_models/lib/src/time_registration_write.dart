@@ -106,6 +106,12 @@ class RegisterTimeRequest {
 
   static const maxReasonLength = 500;
 
+  /// How old a time detected by the phone (arriving, leaving, a trip) may be
+  /// when it is sent as it happened: the leaving is sent when the employee
+  /// answers "What happened?", sometimes the next morning. The server refuses
+  /// anything older; the phone stops asking after it.
+  static const detectedMaxAge = Duration(hours: 24);
+
   static const fieldBoundary = 'boundary';
   static const fieldMethod = 'method';
   static const fieldEntry = 'entry';

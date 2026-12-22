@@ -18,12 +18,7 @@ class LocalAwayReminder implements AwayReminder {
   LocalAwayReminder();
 
   static const _id = 1;
-  static const _channel = AndroidNotificationDetails(
-    'workday',
-    'Workday confirmations',
-    importance: Importance.high,
-    priority: Priority.high,
-  );
+  static const _channelId = 'workday';
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
@@ -46,7 +41,14 @@ class LocalAwayReminder implements AwayReminder {
     await _plugin.zonedSchedule(
       id: _id,
       scheduledDate: tz.TZDateTime.from(at.toUtc(), tz.UTC),
-      notificationDetails: const NotificationDetails(android: _channel),
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channelId,
+          english.t(EmployeeTextKeys.notificationsWorkdayChannel),
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       title: english.t(EmployeeTextKeys.todayAnswerCard),
       body: english.t(EmployeeTextKeys.todayAnswerNotification),

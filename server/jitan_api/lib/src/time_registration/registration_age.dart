@@ -1,3 +1,5 @@
+import 'package:jitan_models/jitan_models.dart';
+
 /// How old a time sent "as it happened" may be (review H1, product owner
 /// 2026-11-16). Older times are refused: they go as a change with a reason,
 /// which HR approves (D30, D31).
@@ -9,7 +11,7 @@ abstract final class RegistrationAge {
   /// Detected by the phone (arriving, leaving, a trip): the leaving time is
   /// sent when the employee answers "What happened?", at least an hour later
   /// and sometimes the next morning.
-  static const detected = Duration(hours: 24);
+  static const detected = RegisterTimeRequest.detectedMaxAge;
 
   /// Whether [at] is too old to be sent as it happened at [now].
   static bool tooOld(DateTime at, DateTime now, {required bool detected}) =>
