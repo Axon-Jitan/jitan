@@ -15,17 +15,17 @@ void main() {
     'index.html': packed('<html>Jitan HR</html>'),
     'main.dart.js': packed('main();'),
     'canvaskit/canvaskit.wasm': packed('wasm'),
-    'employee/index.html': packed('<html>Jitan</html>'),
-    'employee/main.dart.js': packed('employee();'),
+    'employees/index.html': packed('<html>Jitan</html>'),
+    'employees/main.dart.js': packed('employee();'),
   });
 
   /// The website first, then a stand-in for the API.
   final app = Cascade().add(web.call).add((request) => Response.ok('api ${request.method} /${request.url.path}')).handler;
 
-  Request get(String path, {String method = 'GET', String? acceptEncoding}) => Request(
+  Request get(String path, {String method = 'GET', String? acceptEncoding, String? accept}) => Request(
     method,
     Uri.parse('https://jitan.test/$path'),
-    headers: {'accept-encoding': ?acceptEncoding},
+    headers: {'accept-encoding': ?acceptEncoding, 'accept': ?accept},
   );
 
   test('the page at "/" and its files, with the policy agreed with IT', () async {
@@ -43,16 +43,21 @@ void main() {
     expect(await wasm.readAsString(), 'wasm');
   });
 
-  test('the employee website at "/employee/"; without the slash, sent there', () async {
-    final page = await app(get('employee/'));
+  test('the employee website at "/employees/"', () async {
+    final page = await app(get('employees/'));
     expect(page.statusCode, 200);
     expect(await page.readAsString(), '<html>Jitan</html>');
     expect(page.headers['content-security-policy'], WebRoutes.contentSecurityPolicy);
-    expect(await (await app(get('employee/main.dart.js'))).readAsString(), 'employee();');
+    expect(await (await app(get('employees/main.dart.js'))).readAsString(), 'employee();');
+  });
 
-    final bare = await app(get('employee'));
-    expect(bare.statusCode, 302);
-    expect(bare.headers['location'], '/employee/');
+  test('"/employees" stays the API\'s; only a browser opening it as a page goes to the website', () async {
+    final browser = await app(get('employees', accept: 'text/html,application/xhtml+xml,*/*;q=0.8'));
+    expect(browser.statusCode, 302);
+    expect(browser.headers['location'], '/employees/');
+
+    expect(await (await app(get('employees', accept: 'application/json'))).readAsString(), 'api GET /employees');
+    expect(await (await app(get('employees', method: 'POST', accept: 'application/json'))).readAsString(), 'api POST /employees');
   });
 
   test('compressed when the browser accepts it, plain otherwise', () async {
@@ -75,7 +80,7 @@ void main() {
     expect(await (await app(get('me'))).readAsString(), 'api GET /me');
     expect(await (await app(get('companies/1/employees'))).readAsString(), 'api GET /companies/1/employees');
     expect(await (await app(get('employees'))).readAsString(), 'api GET /employees');
-    expect(await (await app(get('employee/nothing.js'))).readAsString(), 'api GET /employee/nothing.js');
+    expect(await (await app(get('employees/nothing.js'))).readAsString(), 'api GET /employees/nothing.js');
     expect(await (await app(get('index.html', method: 'POST'))).readAsString(), 'api POST /index.html');
   });
 

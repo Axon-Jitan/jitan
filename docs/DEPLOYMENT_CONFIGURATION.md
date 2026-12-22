@@ -202,9 +202,9 @@ one file. `dart run tool/build_release.dart --api-url https://10.1.101.65:8080` 
 served by Nginx instead.
 
 Since 0.0.3 (2026-12-22) the **employee website** (`apps/employee_web`) is built into
-`jitan-server` too, at `/employee/` (`--base-href=/employee/`, same
-`JITAN_API_BASE_URL=/`, same header). `/employee` redirects to `/employee/`. The API has
-no path under `employee/`. The two websites keep their sessions under different keys in
+`jitan-server` too, at `/employees/` (`--base-href=/employees/`, same
+`JITAN_API_BASE_URL=/`, same header). `/employees` itself stays the API's (HR's list of employees); only a browser opening it
+as a page (`Accept: text/html`) is sent on to `/employees/`. The API has no path under `employees/`. The two websites keep their sessions under different keys in
 the browser's local storage (`jitan.session.*` for HR, `jitan.employee.*`), so signing
 in on one doesn't sign anyone out on the other. The same release adds
 `jitan-terminal.apk`, pinned to the server's certificate the same way as the employee

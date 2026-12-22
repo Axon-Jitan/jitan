@@ -1,7 +1,7 @@
 // Builds what IT installs (DEPLOYMENT_CONFIGURATION), into build/release/:
 //
 // - jitan-server: the Linux x64 API with both websites built in, the HR
-//   website at `/` and the employee website at `/employee/`, so the websites
+//   website at `/` and the employee website at `/employees/`, so the websites
 //   and the API share one address and an update stays one file.
 // - jitan-first-hr: sets up the very first HR person in one step (Linux x64).
 // - jitan-employee.apk: the employee app (phone and tablet), talking to --api-url.
@@ -148,7 +148,7 @@ Future<void> _serverAndWebsites(Directory server, Directory adminWeb, Directory 
     'web',
     '--release',
     '--no-web-resources-cdn',
-    '--base-href=/employee/',
+    '--base-href=/employees/',
     '--dart-define=JITAN_API_BASE_URL=/',
     '--build-name=$jitanVersion',
   ], employeeWeb);
@@ -157,7 +157,7 @@ Future<void> _serverAndWebsites(Directory server, Directory adminWeb, Directory 
   try {
     stdout.writeln('3/6 Built into the server');
     File(_assetsFile).writeAsStringSync(
-      _embedded([(Directory('${adminWeb.path}/build/web'), ''), (Directory('${employeeWeb.path}/build/web'), 'employee/')], stub),
+      _embedded([(Directory('${adminWeb.path}/build/web'), ''), (Directory('${employeeWeb.path}/build/web'), 'employees/')], stub),
     );
 
     stdout.writeln('4/6 Linux x64 executables');

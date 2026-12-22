@@ -57,7 +57,7 @@ Then open the websites in a browser:
 | Address | Website |
 |---|---|
 | `https://10.1.101.65:8080/` | HR website |
-| `https://10.1.101.65:8080/employee/` | Employee website, where employees see and register their time |
+| `https://10.1.101.65:8080/employees/` | Employee website, where employees see and register their time |
 
 The browser warns about the certificate until it is trusted on that computer (the
 certificate is your own, self-signed). Both websites are in `jitan-server`; there is
@@ -107,7 +107,7 @@ send new ones.
   - Time records, with each day's detail and corrections;
   - Reports, with kilometres;
   - Projects, Locations with a map, and Terminals.
-- **Employee website** (new, at `/employee/`): employees sign in with their employee code
+- **Employee website** (new, at `/employees/`): employees sign in with their employee code
   and password, see their time and register it.
 - **Terminals** use your tables `tblDevice`, `tblDeviceType` and `tblUserDevice`. A
   terminal is a `tblDevice` row, and its tablet signs in as a kiosk user
