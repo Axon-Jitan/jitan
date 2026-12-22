@@ -22,6 +22,7 @@ import '../today/today_text.dart';
 import '../today/today_controller.dart';
 import '../today/today_widgets.dart';
 import '../widgets/employee_nav_icon.dart';
+import '../widgets/tablet_frame.dart';
 import 'home_clock.dart';
 import 'home_mode.dart';
 import 'home_today_view.dart';
@@ -256,7 +257,9 @@ class _HomeScreenState extends State<HomeScreen> {
       current: _activity.activity.current,
       activities: _activity.activity.today,
       breakdown: _activity.activity.enabled ? _activity.activity.breakdown : null,
-      initialView: _periodView,
+      // Held sideways, the tab opens the month with today beside it (Figma
+      // `1920:2`); "This week" still opens the week.
+      initialView: TabletFrame.hasRail(context) && _periodView == PeriodView.day ? PeriodView.month : _periodView,
     ),
     2 => MyQrScreen(
       meApi: widget.meApi,

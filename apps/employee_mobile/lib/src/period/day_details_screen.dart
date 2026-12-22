@@ -8,6 +8,7 @@ import '../l10n/employee_text_keys.dart';
 import '../today/today_text.dart';
 import '../widgets/day_split_bar.dart';
 import '../widgets/phone_widgets.dart';
+import '../widgets/tablet_frame.dart';
 import 'day_clock.dart';
 import 'day_total.dart';
 import 'missing_time_screen.dart';
@@ -32,7 +33,15 @@ class DayDetailsScreen extends StatefulWidget {
     required this.now,
     required this.onSessionEnded,
     this.bottomBar,
+    this.embedded = false,
+    this.onChanged,
   });
+
+  /// Beside Period's month on a tablet held sideways (Figma `1920:2`): no
+  /// back arrow and no page of its own; [onChanged] tells Period a time was
+  /// added.
+  final bool embedded;
+  final VoidCallback? onChanged;
 
   final TimeRegistrationsApi api;
   final DateTime date;
@@ -97,6 +106,7 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
   Future<void> _fix(MyPeriodDay day) async {
     if (await openMissingTime(context, api: widget.api, day: day) && mounted) {
       _changed = true;
+      widget.onChanged?.call();
       await _load();
     }
   }
@@ -106,65 +116,70 @@ class _DayDetailsScreenState extends State<DayDetailsScreen> {
     final day = _day;
     final fix = !_loading && _failure == null && day != null && canFixMissing(day);
     return PopScope(
-      canPop: false,
+      canPop: widget.embedded,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: Scaffold(
         backgroundColor: JitanColors.warmWhite,
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 6, 24, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: 44,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                      padding: EdgeInsets.zero,
-                      alignment: Alignment.centerLeft,
-                      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                      onPressed: () => Navigator.of(context).pop(_changed),
-                      icon: const PhoneBackIcon(),
+          child: TabletFrame(
+            bar: widget.bottomBar,
+            builder: (context, bar) => Padding(
+              padding: const EdgeInsets.fromLTRB(24, 6, 24, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!widget.embedded) ...[
+                    SizedBox(
+                      height: 44,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                          padding: EdgeInsets.zero,
+                          alignment: Alignment.centerLeft,
+                          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                          onPressed: () => Navigator.of(context).pop(_changed),
+                          icon: const PhoneBackIcon(),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _dateRow(context),
-                Expanded(
-                  // Swipe left for the next day, right for the previous one.
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onHorizontalDragEnd: (details) {
-                      final speed = details.primaryVelocity ?? 0;
-                      if (speed.abs() < 300) return;
-                      if (speed < 0 && _canGoForward) _step(1);
-                      if (speed > 0 && !_loading) _step(-1);
-                    },
-                    // The whole room takes the swipe, also under a short day.
-                    child: LayoutBuilder(
-                      builder: (context, room) => SingleChildScrollView(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(minHeight: room.maxHeight),
-                          child: _content(context),
+                    const SizedBox(height: 18),
+                  ],
+                  _dateRow(context),
+                  Expanded(
+                    // Swipe left for the next day, right for the previous one.
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragEnd: (details) {
+                        final speed = details.primaryVelocity ?? 0;
+                        if (speed.abs() < 300) return;
+                        if (speed < 0 && _canGoForward) _step(1);
+                        if (speed > 0 && !_loading) _step(-1);
+                      },
+                      // The whole room takes the swipe, also under a short day.
+                      child: LayoutBuilder(
+                        builder: (context, room) => SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(minHeight: room.maxHeight),
+                            child: _content(context),
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                if (!_loading && _failure != null) ...[
-                  JitanMobileButton(label: context.t(EmployeeTextKeys.todayTryAgain), size: JitanMobileButtonSize.phone, onPressed: _load),
-                  const SizedBox(height: 12),
+                  if (!_loading && _failure != null) ...[
+                    JitanMobileButton(label: context.t(EmployeeTextKeys.todayTryAgain), size: JitanMobileButtonSize.phone, onPressed: _load),
+                    const SizedBox(height: 12),
+                  ],
+                  if (fix) ...[
+                    JitanMobileButton(label: missingTimeAction(context, day), size: JitanMobileButtonSize.phone, onPressed: () => _fix(day)),
+                    const SizedBox(height: 12),
+                  ],
+                  ?bar,
                 ],
-                if (fix) ...[
-                  JitanMobileButton(label: missingTimeAction(context, day), size: JitanMobileButtonSize.phone, onPressed: () => _fix(day)),
-                  const SizedBox(height: 12),
-                ],
-                ?widget.bottomBar,
-              ],
+              ),
             ),
           ),
         ),

@@ -10,6 +10,7 @@ import '../l10n/employee_text_keys.dart';
 import '../today/today_controller.dart';
 import '../today/today_text.dart';
 import '../widgets/day_split_bar.dart';
+import '../widgets/tablet_frame.dart';
 import '../widgets/week_rings.dart';
 import 'day_details_screen.dart';
 import 'day_total.dart';
@@ -72,7 +73,15 @@ class _PeriodScreenState extends State<PeriodScreen> {
     super.dispose();
   }
 
+  /// The day beside the week or month on a tablet held sideways; today
+  /// until another is chosen.
+  DateTime? _chosen;
+
   Future<void> _open(DateTime date) async {
+    if (TabletFrame.hasRail(context)) {
+      setState(() => _chosen = date);
+      return;
+    }
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => DayDetailsScreen(
@@ -114,6 +123,8 @@ class _PeriodScreenState extends State<PeriodScreen> {
       return HomePage(
         navBar: navBar,
         onRefresh: _controller.load,
+        side: _side(context),
+        sideScrolls: false,
         title: context.t(EmployeeTextKeys.periodTitle),
         subtitle: switch (_controller.view) {
           PeriodView.day => PeriodText.dayMonth(context, from),
@@ -134,6 +145,24 @@ class _PeriodScreenState extends State<PeriodScreen> {
       );
     },
   );
+
+  /// Beside the week or the month on a tablet held sideways (Figma
+  /// `1920:2`): the chosen day, as its own page shows it. The day view
+  /// stands alone.
+  Widget? _side(BuildContext context) {
+    if (!TabletFrame.hasRail(context) || _controller.view == PeriodView.day) return null;
+    final date = _chosen ?? _controller.today;
+    return DayDetailsScreen(
+      key: ValueKey(date),
+      api: widget.api,
+      date: date,
+      today: _controller.today,
+      now: _controller.now,
+      onSessionEnded: widget.onSessionEnded,
+      embedded: true,
+      onChanged: _controller.load,
+    );
+  }
 
   /// Nothing registered today and not working (Figma `1900:214`): the
   /// empty clock fills the room instead of a 0h 00m and one line.

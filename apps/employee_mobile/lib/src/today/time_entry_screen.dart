@@ -9,6 +9,7 @@ import 'entry_clock.dart';
 import 'registration_failure_text.dart';
 import 'time_entry_parts.dart';
 import 'time_digits.dart';
+import '../widgets/tablet_frame.dart';
 
 /// "When did you arrive?" / "When did you finish?" (Figma `1858:2`,
 /// 2026-12-19) and the first day's "When did you arrive?": the clock under
@@ -167,90 +168,93 @@ class _TimeEntryScreenState extends State<TimeEntryScreen> {
       // In place of Home on the first day: the logo, no way back.
       appBar: widget.bottomBar == null ? phoneAppBar(context) : null,
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(24, widget.bottomBar == null ? 0 : 10, 24, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (widget.bottomBar != null) ...[
-                        const Align(alignment: Alignment.centerLeft, child: JitanWordmark()),
-                        const SizedBox(height: 26),
-                      ],
-                      Semantics(header: true, child: Text(context.t(title), style: JitanMobileTextStyles.pageTitle)),
-                      const SizedBox(height: 8),
-                      Text(context.t(text), style: JitanMobileTextStyles.pageSubtitle),
-                      const SizedBox(height: 24),
-                      EntryClock(time: _time, planned: widget.planned),
-                      const SizedBox(height: 24),
-                      Text(
-                        context.t(_isStart ? EmployeeTextKeys.entryStartTime : EmployeeTextKeys.entryFinishTime),
-                        style: JitanMobileTextStyles.label,
-                      ),
-                      const SizedBox(height: 8),
-                      TimeDigits(hours: _hours, minutes: _minutes, error: _future || _beforeStart),
-                      if (_future || _beforeStart) ...[
+        child: TabletFrame(
+          bar: widget.bottomBar,
+          builder: (context, bar) => Padding(
+            padding: EdgeInsets.fromLTRB(24, widget.bottomBar == null ? 0 : 10, 24, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (bar != null) ...[
+                          const Align(alignment: Alignment.centerLeft, child: JitanWordmark()),
+                          const SizedBox(height: 26),
+                        ],
+                        Semantics(header: true, child: Text(context.t(title), style: JitanMobileTextStyles.pageTitle)),
                         const SizedBox(height: 8),
+                        Text(context.t(text), style: JitanMobileTextStyles.pageSubtitle),
+                        const SizedBox(height: 24),
+                        EntryClock(time: _time, planned: widget.planned),
+                        const SizedBox(height: 24),
                         Text(
-                          _future
-                              ? context.t(EmployeeTextKeys.entryTimeFuture)
-                              : context.t(EmployeeTextKeys.entryTimeBeforeStart, args: {'time': widget.startedAt ?? ''}),
-                          style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong, fontWeight: FontWeight.w500),
+                          context.t(_isStart ? EmployeeTextKeys.entryStartTime : EmployeeTextKeys.entryFinishTime),
+                          style: JitanMobileTextStyles.label,
                         ),
-                      ],
-                      if (widget.scheduled case final scheduled?)
-                        firstDay
-                            ? Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
-                                child: Text(
-                                  context.t(EmployeeTextKeys.entryScheduleStartsAt, args: {'time': scheduled}),
-                                  style: JitanMobileTextStyles.detail.copyWith(fontSize: 14),
+                        const SizedBox(height: 8),
+                        TimeDigits(hours: _hours, minutes: _minutes, error: _future || _beforeStart),
+                        if (_future || _beforeStart) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            _future
+                                ? context.t(EmployeeTextKeys.entryTimeFuture)
+                                : context.t(EmployeeTextKeys.entryTimeBeforeStart, args: {'time': widget.startedAt ?? ''}),
+                            style: JitanMobileTextStyles.detail.copyWith(color: JitanColors.errorStrong, fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                        if (widget.scheduled case final scheduled?)
+                          firstDay
+                              ? Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+                                  child: Text(
+                                    context.t(EmployeeTextKeys.entryScheduleStartsAt, args: {'time': scheduled}),
+                                    style: JitanMobileTextStyles.detail.copyWith(fontSize: 14),
+                                  ),
+                                )
+                              : ScheduledTimeRow(
+                                  label:
+                                      '${context.t(_isStart ? EmployeeTextKeys.entryScheduledStart : EmployeeTextKeys.entryScheduledFinish)} $scheduled',
+                                  useLabel: context.t(EmployeeTextKeys.entryUseScheduled),
+                                  onUse: _busy
+                                      ? null
+                                      : () {
+                                          final time = _parse(scheduled);
+                                          if (time != null) _set(time.$1, time.$2);
+                                        },
                                 ),
-                              )
-                            : ScheduledTimeRow(
-                                label:
-                                    '${context.t(_isStart ? EmployeeTextKeys.entryScheduledStart : EmployeeTextKeys.entryScheduledFinish)} $scheduled',
-                                useLabel: context.t(EmployeeTextKeys.entryUseScheduled),
-                                onUse: _busy
-                                    ? null
-                                    : () {
-                                        final time = _parse(scheduled);
-                                        if (time != null) _set(time.$1, time.$2);
-                                      },
-                              ),
-                      if (_needsReason) ...[
-                        // "Use it" is a full touch target, so less is left
-                        // to make the 24 between the blocks.
-                        SizedBox(height: widget.scheduled == null ? 24 : 10),
-                        Text(context.t(EmployeeTextKeys.entryReason), style: JitanMobileTextStyles.label),
-                        const SizedBox(height: 8),
-                        EntryReasonField(controller: _reason, hint: context.t(EmployeeTextKeys.entryReasonHint)),
-                        const SizedBox(height: 8),
-                        Text(context.t(EmployeeTextKeys.entryReasonHelp), style: JitanMobileTextStyles.detail),
+                        if (_needsReason) ...[
+                          // "Use it" is a full touch target, so less is left
+                          // to make the 24 between the blocks.
+                          SizedBox(height: widget.scheduled == null ? 24 : 10),
+                          Text(context.t(EmployeeTextKeys.entryReason), style: JitanMobileTextStyles.label),
+                          const SizedBox(height: 8),
+                          EntryReasonField(controller: _reason, hint: context.t(EmployeeTextKeys.entryReasonHint)),
+                          const SizedBox(height: 8),
+                          Text(context.t(EmployeeTextKeys.entryReasonHelp), style: JitanMobileTextStyles.detail),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              if (failure != null) ...[
-                PhoneErrorNote(
-                  title: context.t(_isStart ? EmployeeTextKeys.todaySaveStartFailed : EmployeeTextKeys.todaySaveFinishFailed),
-                  message: context.t(registrationFailureKey(failure)),
+                if (failure != null) ...[
+                  PhoneErrorNote(
+                    title: context.t(_isStart ? EmployeeTextKeys.todaySaveStartFailed : EmployeeTextKeys.todaySaveFinishFailed),
+                    message: context.t(registrationFailureKey(failure)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                JitanMobileButton(
+                  label: context.t(confirm),
+                  size: JitanMobileButtonSize.phone,
+                  busy: _busy,
+                  onPressed: _ready && !_future && !_beforeStart ? _confirm : null,
                 ),
-                const SizedBox(height: 12),
+                if (bar case final bar?) ...[const SizedBox(height: 16), bar],
               ],
-              JitanMobileButton(
-                label: context.t(confirm),
-                size: JitanMobileButtonSize.phone,
-                busy: _busy,
-                onPressed: _ready && !_future && !_beforeStart ? _confirm : null,
-              ),
-              if (widget.bottomBar case final bar?) ...[const SizedBox(height: 16), bar],
-            ],
+            ),
           ),
         ),
       ),

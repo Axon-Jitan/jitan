@@ -11,9 +11,11 @@ import '../today/time_entry_screen.dart';
 import '../today/today_controller.dart';
 import '../today/today_text.dart';
 import '../widgets/phone_widgets.dart';
+import '../widgets/tablet_frame.dart';
 import 'early_finish.dart';
 import 'finish_early_sheet.dart';
 import 'home_clock.dart';
+import 'home_day_pane.dart';
 import 'home_day_split.dart';
 import 'home_mode.dart';
 import 'home_page.dart';
@@ -148,8 +150,22 @@ class HomeTodayView extends StatelessWidget {
         note: _saveFailure(context),
         action: action,
         link: link,
+        side: _side(context),
         children: children,
       );
+
+  /// On a tablet, today's timeline beside Home (Figma `1919:82`); held
+  /// sideways, This week goes there too.
+  Widget? _side(BuildContext context) {
+    final state = today.state;
+    if (!TabletFrame.isTablet(context) || state is! TodayLoaded) return null;
+    return HomeDayPane(
+      day: state.day,
+      activities: activity.activity.today,
+      now: today.now(),
+      week: TabletFrame.hasRail(context) ? _weekOf(state.day) : null,
+    );
+  }
 
   /// "of 8h 00m".
   static String? _ofPlanned(BuildContext context, MyDay day) => switch (HomeText.plannedMinutes(day)) {
@@ -187,10 +203,16 @@ class HomeTodayView extends StatelessWidget {
     return HomeClockLine(strong: total, rest: '${ofPlanned == null ? ' · ' : ' '}${rest.join(' · ')}');
   }
 
-  /// This week at the bottom, once it loaded.
-  List<Widget> _week(MyDay day) => switch ((week, onOpenWeek)) {
-    (final week?, final open?) => [const SizedBox(height: 24), HomeWeek(week: week, today: day.date, onOpen: open)],
+  /// This week at the bottom, once it loaded; beside Home on a tablet held
+  /// sideways.
+  List<Widget> _week(BuildContext context, MyDay day) => switch (_weekOf(day)) {
+    final week? when !TabletFrame.hasRail(context) => [const SizedBox(height: 24), week],
     _ => const [],
+  };
+
+  Widget? _weekOf(MyDay day) => switch ((week, onOpenWeek)) {
+    (final week?, final open?) => HomeWeek(week: week, today: day.date, onOpen: open),
+    _ => null,
   };
 
   /// How the day's work splits, when there are two or more kinds.
@@ -229,7 +251,7 @@ class HomeTodayView extends StatelessWidget {
       }),
       children: [
         _dayClock(day, HomeClockLine(rest: HomeText.plannedSpan(context, day))),
-        ..._week(day),
+        ..._week(context, day),
       ],
       action: switch (mode) {
         HomeMode.automatic => null,
@@ -378,7 +400,7 @@ class HomeTodayView extends StatelessWidget {
             until: shownTime(day.day, RegistrationBoundary.finish).local,
           ),
         ],
-        ..._week(day),
+        ..._week(context, day),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:jitan_ui/jitan_ui.dart';
 
+import '../widgets/tablet_frame.dart';
 import 'home_clock.dart';
 
 /// The layout of every Home state (Figma `1836:2`): the logo, a title and a
@@ -24,9 +25,18 @@ class HomePage extends StatelessWidget {
     this.note,
     this.action,
     this.link,
+    this.side,
+    this.sideScrolls = true,
   });
 
   final Widget navBar;
+
+  /// On a tablet held sideways, the pane beside the page (Home's day,
+  /// Figma `1919:82`); on a tablet held upright, it follows the content.
+  final Widget? side;
+
+  /// `false` for a [side] that scrolls itself (Period's day).
+  final bool sideScrolls;
   final Future<void> Function() onRefresh;
 
   /// Above the title: the initials on Profile.
@@ -56,36 +66,44 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: JitanColors.warmWhite,
     body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 10, 24, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                color: JitanColors.ink,
-                onRefresh: onRefresh,
-                child: LayoutBuilder(
-                  // A card scrolling under the button fades out instead of
-                  // being cut through.
-                  builder: (context, viewport) => ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (bounds) => LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: const [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
-                      stops: [0, bounds.height <= _fade ? 0 : 1 - _fade / bounds.height, 1],
-                    ).createShader(bounds),
-                    child: SingleChildScrollView(physics: const AlwaysScrollableScrollPhysics(), child: _content(viewport.maxHeight)),
+      child: TabletFrame(
+        bar: navBar,
+        side: side,
+        sideScrolls: sideScrolls,
+        builder: (context, bar) => Padding(
+          padding: TabletFrame.isTablet(context) ? const EdgeInsets.fromLTRB(48, 32, 48, 24) : const EdgeInsets.fromLTRB(24, 10, 24, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  color: JitanColors.ink,
+                  onRefresh: onRefresh,
+                  child: LayoutBuilder(
+                    // A card scrolling under the button fades out instead of
+                    // being cut through.
+                    builder: (context, viewport) => ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: const [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+                        stops: [0, bounds.height <= _fade ? 0 : 1 - _fade / bounds.height, 1],
+                      ).createShader(bounds),
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: _content(viewport.maxHeight, rail: bar == null, upright: TabletFrame.isTablet(context) && bar != null),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (note case final note?) ...[note, const SizedBox(height: 12)],
-            ?action,
-            if (link case final link?) Center(child: link) else const SizedBox(height: 12),
-            navBar,
-          ],
+              if (note case final note?) ...[note, const SizedBox(height: 12)],
+              ?action,
+              if (link case final link?) Center(child: link) else const SizedBox(height: 12),
+              ?bar,
+            ],
+          ),
         ),
       ),
     ),
@@ -93,12 +111,13 @@ class HomePage extends StatelessWidget {
 
   static const _fade = 24.0;
 
-  Widget _content(double viewportHeight) {
+  /// [rail]: the wordmark is on the rail, not here. [upright]: a tablet
+  /// held upright, where the [side] follows the content.
+  Widget _content(double viewportHeight, {required bool rail, required bool upright}) {
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Align(alignment: Alignment.centerLeft, child: JitanWordmark()),
-        const SizedBox(height: 24),
+        if (!rail) ...[const Align(alignment: Alignment.centerLeft, child: JitanWordmark()), const SizedBox(height: 24)],
         if (above case final above?) ...[Align(alignment: Alignment.centerLeft, child: above), const SizedBox(height: 16)],
         if (title case final title?) Semantics(header: true, child: Text(title, style: JitanMobileTextStyles.pageTitle)),
         if (subtitleSpan case final span?) ...[
@@ -111,6 +130,7 @@ class HomePage extends StatelessWidget {
         if (notice case final notice?) ...[const SizedBox(height: 4), notice],
         if (title != null || subtitle != null || subtitleSpan != null) const SizedBox(height: 24),
         ...children,
+        if (side case final side? when upright) ...[const SizedBox(height: 32), side],
         if (fill case final fill?)
           Expanded(child: fill)
         else

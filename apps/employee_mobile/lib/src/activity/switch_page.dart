@@ -3,6 +3,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/employee_text_keys.dart';
 import '../widgets/phone_widgets.dart';
+import '../widgets/tablet_frame.dart';
 
 /// The page Switch and its search share (Figma `1848:2`): the title, "Your
 /// workday goes on.", the rows, and a red note at the bottom when a switch
@@ -25,33 +26,36 @@ class SwitchPage extends StatelessWidget {
     backgroundColor: JitanColors.warmWhite,
     appBar: phoneAppBar(context),
     body: SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(title, style: JitanMobileTextStyles.pageTitle),
-                ),
-                const SizedBox(height: 8),
-                Text(context.t(EmployeeTextKeys.activitySwitchText), style: JitanMobileTextStyles.pageSubtitle),
-                const SizedBox(height: 24),
-                ...children,
-              ],
-            ),
-          ),
-          if (failed)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 22),
-              child: PhoneErrorNote(
-                title: context.t(EmployeeTextKeys.activitySwitchFailed),
-                message: context.t(EmployeeTextKeys.todayCheckConnection),
+      child: TabletFrame(
+        bar: null,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: JitanMobileTextStyles.pageTitle),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(context.t(EmployeeTextKeys.activitySwitchText), style: JitanMobileTextStyles.pageSubtitle),
+                  const SizedBox(height: 24),
+                  ...children,
+                ],
               ),
             ),
-        ],
+            if (failed)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 22),
+                child: PhoneErrorNote(
+                  title: context.t(EmployeeTextKeys.activitySwitchFailed),
+                  message: context.t(EmployeeTextKeys.todayCheckConnection),
+                ),
+              ),
+          ],
+        ),
       ),
     ),
   );

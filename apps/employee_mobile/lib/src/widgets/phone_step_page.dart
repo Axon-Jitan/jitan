@@ -3,6 +3,7 @@ import 'package:jitan_ui/jitan_ui.dart';
 
 import '../l10n/employee_text_keys.dart';
 import 'phone_widgets.dart';
+import 'tablet_frame.dart';
 
 /// The layout of the first-run screens: onboarding (Figma `1591:356`) and
 /// sign-in and recovery (`1592:211`), 2026-11-13. The wordmark or a back
@@ -69,74 +70,82 @@ class PhoneStepPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: JitanColors.warmWhite,
     body: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 6, 24, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, viewport) => SingleChildScrollView(
-                  child: _fill(
-                    viewport.maxHeight,
-                    Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      height: 44,
-                      child: Row(
-                        children: [
-                          if (showBack)
-                            IconButton(
-                              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                              onPressed: onBack,
-                              padding: EdgeInsets.zero,
-                              alignment: Alignment.centerLeft,
-                              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-                              icon: const PhoneBackIcon(),
-                            )
-                          else
-                            const JitanWordmark(),
-                          const Spacer(),
-                          if (step case final n?)
-                            Text(
-                              context.t(EmployeeTextKeys.step, args: {'n': n, 'total': stepCount}),
-                              style: JitanMobileTextStyles.label,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (title case final title?) ...[
-                      const SizedBox(height: 22),
-                      if (above case final above?) ...[above, const SizedBox(height: 10)],
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          title,
-                          style: large
-                              ? JitanMobileTextStyles.pageTitle.copyWith(fontSize: 34, letterSpacing: -1, height: 40 / 34)
-                              : JitanMobileTextStyles.pageTitle,
+      child: TabletFrame(
+        bar: bottomBar,
+        compact: bottomBar == null,
+        builder: (context, bar) => Padding(
+          padding: const EdgeInsets.fromLTRB(24, 6, 24, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            // On a tablet the short column hugs its content, the button right
+            // under it (Figma `1920:680`).
+            mainAxisSize: _hugs(context) ? MainAxisSize.min : MainAxisSize.max,
+            children: [
+              Flexible(
+                fit: _hugs(context) ? FlexFit.loose : FlexFit.tight,
+                child: LayoutBuilder(
+                  builder: (context, viewport) => SingleChildScrollView(
+                    child: _fill(
+                      viewport.maxHeight,
+                      Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 44,
+                        child: Row(
+                          children: [
+                            if (showBack)
+                              IconButton(
+                                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                                onPressed: onBack,
+                                padding: EdgeInsets.zero,
+                                alignment: Alignment.centerLeft,
+                                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                                icon: const PhoneBackIcon(),
+                              )
+                            else
+                              const JitanWordmark(),
+                            const Spacer(),
+                            if (step case final n?)
+                              Text(
+                                context.t(EmployeeTextKeys.step, args: {'n': n, 'total': stepCount}),
+                                style: JitanMobileTextStyles.label,
+                              ),
+                          ],
                         ),
                       ),
-                      if (subtitle case final subtitle?) ...[
-                        const SizedBox(height: 8),
-                        Text(subtitle, style: JitanMobileTextStyles.pageSubtitle),
+                      if (title case final title?) ...[
+                        const SizedBox(height: 22),
+                        if (above case final above?) ...[above, const SizedBox(height: 10)],
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            title,
+                            style: large
+                                ? JitanMobileTextStyles.pageTitle.copyWith(fontSize: 34, letterSpacing: -1, height: 40 / 34)
+                                : JitanMobileTextStyles.pageTitle,
+                          ),
+                        ),
+                        if (subtitle case final subtitle?) ...[
+                          const SizedBox(height: 8),
+                          Text(subtitle, style: JitanMobileTextStyles.pageSubtitle),
+                        ],
+                        SizedBox(height: contentGap),
                       ],
-                      SizedBox(height: contentGap),
+                      ...children,
+                      const SizedBox(height: 16),
                     ],
-                    ...children,
-                    const SizedBox(height: 16),
-                  ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            if (note case final note?) ...[note, const SizedBox(height: 12)],
-            ?action,
-            if (link case final link?) ...[if (action != null) const SizedBox(height: 4), Center(child: link)],
-            if (bottomBar case final bar?) ...[const SizedBox(height: 12), bar],
-          ],
+              if (note case final note?) ...[note, const SizedBox(height: 12)],
+              ?action,
+              if (link case final link?) ...[if (action != null) const SizedBox(height: 4), Center(child: link)],
+              if (bar case final bar?) ...[const SizedBox(height: 12), bar],
+            ],
+          ),
         ),
       ),
     ),
@@ -144,6 +153,9 @@ class PhoneStepPage extends StatelessWidget {
 }
 
 extension on PhoneStepPage {
+  /// Sign-in, setup and their errors on a tablet.
+  bool _hugs(BuildContext context) => bottomBar == null && TabletFrame.isTablet(context);
+
   Widget _fill(double height, Widget column) => fillsRoom
       ? ConstrainedBox(
           constraints: BoxConstraints(minHeight: height),

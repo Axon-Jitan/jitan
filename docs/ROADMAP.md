@@ -374,6 +374,13 @@ Platform-specific work remains for:
 - secure storage
 - app lifecycle handling
 
+**On an employee's own tablet** (product owner, 2026-12-22; Figma section `1919:81`): the same
+app, not the Terminal. A tablet is a screen whose shortest side is at least 600; `TabletFrame`
+lays out every page. In landscape the tab bar becomes a rail on the left (`EmployeeNavRail`), Home
+shows today's timeline and This week beside it (`HomeDayPane`, from the day already loaded), and
+Period shows the month with the chosen day's details on the right. Upright, pages sit in a centred
+column with the tab bar under it. Sign in, setup, My QR and Profile are centred. No new API.
+
 ---
 
 ## 11. Mobile Onboarding

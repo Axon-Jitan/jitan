@@ -101,15 +101,18 @@ class PeriodViewSwitch extends StatelessWidget {
 /// A day's timeline with its stamps: the time, a dot on a line, the title
 /// and how or where under it (Figma `1595:362`).
 class PeriodTimeline extends StatelessWidget {
-  const PeriodTimeline({super.key, required this.stamps});
+  const PeriodTimeline({super.key, required this.stamps, this.label = EmployeeTextKeys.periodTimelineLabel});
 
   final List<PeriodStamp> stamps;
+
+  /// The heading's text key: "Timeline", or "Today" beside Home on a tablet.
+  final String label;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(context.t(EmployeeTextKeys.periodTimelineLabel), style: JitanMobileTextStyles.label),
+      Text(context.t(label), style: JitanMobileTextStyles.label),
       const SizedBox(height: 12),
       for (final (i, stamp) in stamps.indexed) _stamp(stamp, last: i == stamps.length - 1),
     ],
