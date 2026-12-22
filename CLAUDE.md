@@ -319,7 +319,8 @@ the `/terminal/` routes.
 - **Offline queueing is not built** (PRODUCT-CLARIFY-OFFLINE, open): Mobile and Terminal
   send events only while online, and an event that can't be sent is not kept. When the
   queue is built, an event's actual timestamp is the moment it happened, not the moment
-  it synced.
+  it synced. Exception (2026-12-22): what the phone detects on Automatic (an arrival, a
+  trip) is kept on the phone until the server answers, at the moment it happened.
 - Authorization: role → modules via `tblUserCredGroup` + `tblAppModulesCredGroup`;
   capabilities via `tblUserFunction`. HR and Admin seeing the same screens in V1 is a data
   configuration, not a code branch. Keep permission checks in one place.

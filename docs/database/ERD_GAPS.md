@@ -171,6 +171,11 @@ Recorded so they aren't raised again.
    place.
 7. **Seen by every employee (product owner, 2026-11-16, review L5):** the phone lists every
    company's places and projects to every employee. Accepted as it is; no database change.
+8. **As little as possible (geofencing review, 2026-12-22):** `GET /me/locations` sends a
+   phone only each place's id, name, pin and area (`WatchedPlace`), no street or city, and the
+   phone watches the nearest it can (100 on Android, 20 on an iPhone). D40's "their company's
+   locations and their own projects" can't be done: no table links an employee to a project
+   (projects come from SAP) or a place to a company.
 
 ## GAP-04: Employee onboarding QR
 **RESOLVED (IT decision 2026-10-08): temporary QR codes, not stored in MySQL.** Supersedes

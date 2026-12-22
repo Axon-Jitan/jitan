@@ -431,6 +431,15 @@ Admin/HR controls which methods are available; the employee chooses among availa
 
 One of the most important parts of Jitan.
 
+**Geofencing review (2026-12-22).** Closed in the phone and the server: arrivals are kept until
+the server answers, like trips; no arrival time is guessed; overlapping places keep their own
+moments; "What happened?" comes only for a day known to be running, and a leaving not answered
+the day before is still asked about ("yesterday at 17:00") while that day is open, up to 24
+hours; signing out stops watching; losing the location permission stops watching; the phone
+watches the nearest places it can and reloads them every few hours, also in the background; a
+second Start or Finish sent as it happened adds nothing on the server. Open: arrivals on an
+iPhone (PRODUCT-CLARIFY-IOS-ARRIVAL).
+
 ```text
 Employee enters geofence
 → dwell/accuracy validation

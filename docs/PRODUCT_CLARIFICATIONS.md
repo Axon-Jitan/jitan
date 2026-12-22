@@ -35,6 +35,38 @@ To define before offline registration is implemented:
 Related: [ENGINEERING_RULES.md](ENGINEERING_RULES.md) §21 (no fake success) and §26
 (offline behaviour must be explicit).
 
+**Decided for what the phone detects (product owner, 2026-12-22, geofencing review):** an
+arrival and a trip are kept on the phone until the server answers, each under its own key: no
+connection, a server failure or an expired session keeps them; only a refusal drops them. Each
+carries the moment it happened, and a retry adds nothing on the server (the same moment, or a
+day already running). The server refuses a detected time older than 24 hours
+(`RegisterTimeRequest.detectedMaxAge`). Taps (Start work, Finish work) and terminal scans are
+still not queued: the rest of this clarification stays open.
+
+---
+
+## PRODUCT-CLARIFY-IOS-ARRIVAL: Arrivals on an iPhone
+Status: `OPEN`, decide before the iOS app (geofencing review, 2026-12-22)
+
+**Affects:** automatic registration on iOS. **Does not block:** Android, which works today.
+
+An iPhone reports only entering and leaving a place, never "stayed" (Android's dwell), and
+wakes a closed app for about 10 seconds, so the phone can't wait the 5 minutes of D33 itself.
+With today's code an arrival on an iPhone is sent only when the app is opened or when the
+employee leaves, often hours late: Home and HR's dashboard show them as not started until then.
+An iPhone also watches at most 20 places and needs "Always" and Precise Location.
+
+Options:
+
+- **(a) Recommended: the server waits.** On entering, the phone tells the server at once; the
+  server registers the start, at the moment of entering, unless the phone reports leaving
+  within 5 minutes. Works the same on Android. Needs somewhere to keep the arrivals waiting:
+  memory (lost on a restart) or a proposed table for IT.
+- **(b) Apple's visits.** iOS reports a stay with its arrival time, but 5 to 15 minutes late
+  and less precisely.
+- **(c) Start on entering.** Driving past would store starts that can never be removed (actual
+  time is never deleted). Not advised.
+
 ---
 
 ## PRODUCT-CLARIFY-TWO-SCHEDULES: Two schedules for one group
