@@ -1,7 +1,7 @@
 name: employee_web
 description: Jitan Employee Web, the employee's own time in a browser.
 publish_to: none
-version: 0.0.3
+version: 0.0.2
 resolution: workspace
 
 environment:

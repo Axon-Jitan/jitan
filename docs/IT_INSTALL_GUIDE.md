@@ -1,13 +1,13 @@
-# Jitan 0.0.3: installing the update
+# Jitan 0.0.2: installing the update
 
 Hi Chef Kevin,
 
-Here is Jitan 0.0.3, the update for `agapp05`. Everything you need is in this guide. It
+Here is Jitan 0.0.2, the update for `agapp05`. Everything you need is in this guide. It
 should take about ten minutes, and you don't have to change any settings.
 
 ## 1. What this is
 
-Jitan 0.0.3 replaces 0.0.1 on `agapp05` (`https://10.1.101.65:8080`), connected to the
+Jitan 0.0.2 replaces 0.0.1 on `agapp05` (`https://10.1.101.65:8080`), connected to the
 development database `jitandev`. **Nothing changes on your side:** no new settings in
 `/etc/jitan/app.env`, no change to the database structure, and the certificates stay as
 they are.
@@ -151,7 +151,7 @@ It never changes the database structure and never deletes rows.
   sudo systemctl start jitan
   ```
 
-  Use the folder name `install.sh` printed. The data written by 0.0.3 stays in the
+  Use the folder name `install.sh` printed. The data written by 0.0.2 stays in the
   database.
 - **`/health/ready` says the database isn't reachable.** The database's certificate or
   password has probably changed. Nothing in this update touches them.

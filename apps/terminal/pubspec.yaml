@@ -1,7 +1,7 @@
 name: terminal
 description: Jitan Terminal, the shared tablet where employees scan in and out.
 publish_to: none
-version: 0.0.3+3
+version: 0.0.2+2
 resolution: workspace
 
 environment:
